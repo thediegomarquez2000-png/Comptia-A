@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rack & Stack A+</title>
+<meta name="description" content="Duolingo-style CompTIA A+ 220-1201/1202 study app with lessons, flashcards, labs and practice exams.">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}img{max-width:100%}</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a patch-panel learning path. Accents borrow the four T568B pair colors. */
+:root{
+  --bg:#EEF2F0; --surface:#FFFFFF; --sunk:#E2E8E5; --ink:#14201B; --muted:#56665F; --line:#CFD8D4;
+  --orange:#D9661F; --green:#23915A; --blue:#2C66CF; --brown:#8A5A3B; --red:#C93A3A; --amber:#B7791F;
+  --orange-soft:#FBE7DA; --green-soft:#DDF2E6; --blue-soft:#DFE8FA; --red-soft:#F8DEDE;
+  --term-bg:#0E1512; --term-ink:#C9F0D8;
+  --display:"Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --r:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1412; --surface:#172019; --sunk:#111915; --ink:#E4EDE8; --muted:#92A39B; --line:#2A3832;
+  --orange:#F0853F; --green:#3DBA78; --blue:#6E9BF0; --brown:#C08B66; --red:#EF6B6B; --amber:#E0A847;
+  --orange-soft:#3A2617; --green-soft:#16301F; --blue-soft:#18233A; --red-soft:#3A1A1A;
+  --term-bg:#070B09; --term-ink:#B5EDCB; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1412; --surface:#172019; --sunk:#111915; --ink:#E4EDE8; --muted:#92A39B; --line:#2A3832;
+  --orange:#F0853F; --green:#3DBA78; --blue:#6E9BF0; --brown:#C08B66; --red:#EF6B6B; --amber:#E0A847;
+  --orange-soft:#3A2617; --green-soft:#16301F; --blue-soft:#18233A; --red-soft:#3A1A1A;
+  --term-bg:#070B09; --term-ink:#B5EDCB; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.2}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:880px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.topbar{display:flex;align-items:center;gap:12px;padding-block:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:.02em;text-decoration:none;color:var(--ink)}
+.brand .jack{width:26px;height:22px;border:2px solid var(--ink);border-radius:4px;position:relative}
+.brand .jack::after{content:"";position:absolute;left:5px;right:5px;bottom:-2px;height:7px;border:2px solid var(--ink);border-bottom:0;background:var(--surface)}
+.stats{margin-left:auto;display:flex;gap:14px;font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
+.stat{display:flex;align-items:center;gap:5px}
+.stat svg{width:18px;height:18px}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+nav.tabs a{flex:none;padding:7px 12px;border-radius:999px;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px}
+nav.tabs a.on{background:var(--ink);color:var(--surface)}
+main{padding-block:20px 80px}
+.muted{color:var(--muted)}
+.eyebrow{font-family:var(--display);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:11px 18px;font-weight:600;background:var(--sunk);color:var(--ink);text-decoration:none;box-shadow:0 3px 0 var(--line)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.btn.primary{background:var(--green);color:#fff;box-shadow:0 3px 0 color-mix(in srgb,var(--green) 60%,#000)}
+.btn.orange{background:var(--orange);color:#fff;box-shadow:0 3px 0 color-mix(in srgb,var(--orange) 60%,#000)}
+.btn.blue{background:var(--blue);color:#fff;box-shadow:0 3px 0 color-mix(in srgb,var(--blue) 60%,#000)}
+.btn.ghost{background:transparent;box-shadow:none;border:1px solid var(--line)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--sunk);color:var(--muted)}
+.pill.ok{background:var(--green-soft);color:var(--green)} .pill.warn{background:var(--orange-soft);color:var(--orange)} .pill.bad{background:var(--red-soft);color:var(--red)}
+.seg{display:inline-flex;background:var(--sunk);border-radius:10px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;padding:7px 14px;border-radius:8px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0 / .15)}
+input[type=text],input[type=search],input[type=date],input[type=number],select{font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0}
+/* home path */
+.hero{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}
+@media (max-width:560px){.hero{grid-template-columns:1fr}}
+.goal{height:10px;background:var(--sunk);border-radius:99px;overflow:hidden}
+.goal>i{display:block;height:100%;background:var(--orange);border-radius:99px}
+.unit{margin-top:26px}
+.unithead{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--r);color:#fff;background:var(--c)}
+.unithead h2{font-size:19px}
+.unithead .meta{margin-left:auto;font-size:13px;opacity:.9;text-align:right}
+.path{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0 4px}
+.node{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:var(--ink);transform:translateX(var(--x,0))}
+.jackbtn{width:74px;height:64px;border-radius:12px;background:var(--surface);border:2px solid var(--line);position:relative;display:grid;place-items:center;box-shadow:0 5px 0 var(--line)}
+.jackbtn .port{width:40px;height:30px;border:2px solid var(--muted);border-radius:4px;position:relative;background:var(--sunk)}
+.jackbtn .port::after{content:"";position:absolute;left:9px;right:9px;bottom:-2px;height:8px;background:var(--surface);border:2px solid var(--muted);border-bottom:0}
+.jackbtn .led{position:absolute;top:7px;width:8px;height:8px;border-radius:50%;background:var(--line)}
+.jackbtn .led.l{left:9px}.jackbtn .led.r{right:9px}
+.node.done .jackbtn{border-color:var(--c);box-shadow:0 5px 0 var(--c)}
+.node.done .led.l{background:var(--green);box-shadow:0 0 6px var(--green)}
+.node.s3 .led.r,.node.s2 .led.r{background:var(--amber);box-shadow:0 0 6px var(--amber)}
+.node.next .jackbtn{border-color:var(--c);animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 5px 0 var(--c),0 0 0 7px color-mix(in srgb,var(--c) 22%,transparent)}}
+@media (prefers-reduced-motion:reduce){.node.next .jackbtn{animation:none}}
+.node .lbl{font-size:13px;font-weight:600;max-width:170px;text-align:center;line-height:1.25}
+.node .obj{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.stars{font-size:12px;color:var(--amber);letter-spacing:1px;min-height:14px}
+/* lesson player */
+.player{max-width:680px;margin:0 auto}
+.phead{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.bar{flex:1;height:14px;background:var(--sunk);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .3s}
+.hearts{display:flex;align-items:center;gap:4px;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums}
+.xbtn{border:0;background:none;font-size:22px;color:var(--muted);padding:4px 8px}
+.qtitle{font-size:21px;margin-bottom:18px}
+.teach h2{font-size:24px;margin-bottom:8px}
+.teach .lead{font-size:16px;max-width:62ch}
+.teach ul{padding-left:0;list-style:none;display:flex;flex-direction:column;gap:9px;margin:16px 0 0}
+.teach li{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:8px;padding:10px 12px;max-width:66ch}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{text-align:left;border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:13px 15px;font-size:15px;box-shadow:0 3px 0 var(--line);display:flex;gap:10px;align-items:flex-start}
+.opt .k{font-family:var(--mono);font-size:12px;border:1.5px solid var(--line);border-radius:6px;padding:0 6px;color:var(--muted);flex:none;margin-top:2px}
+.opt.sel{border-color:var(--blue);background:var(--blue-soft)}
+.opt.right{border-color:var(--green);background:var(--green-soft)}
+.opt.wrong{border-color:var(--red);background:var(--red-soft)}
+.opt[disabled]{cursor:default}
+.tf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fill input{width:100%;font-size:18px;font-family:var(--mono);padding:13px}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.match .col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.chip{border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:10px;text-align:left;box-shadow:0 3px 0 var(--line);font-size:14px;min-height:46px;overflow-wrap:anywhere}
+.chip.sel{border-color:var(--blue);background:var(--blue-soft)}
+.chip.gone{opacity:.28;box-shadow:none;border-style:dashed;pointer-events:none}
+.chip.bad{border-color:var(--red);background:var(--red-soft);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.order .slot{min-height:56px;border:2px dashed var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.order .bank{display:flex;flex-wrap:wrap;gap:8px}
+.order .chip{flex:0 1 auto}
+.feedback{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border-top:2px solid var(--line);background:var(--surface)}
+.feedback.ok{background:var(--green-soft);border-color:var(--green)}
+.feedback.no{background:var(--red-soft);border-color:var(--red)}
+.feedback .in{max-width:680px;margin:0 auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.feedback h3{font-size:19px}
+.feedback.ok h3{color:var(--green)} .feedback.no h3{color:var(--red)}
+.feedback p{margin:4px 0 0;max-width:60ch}
+.feedback .btn{margin-left:auto;min-width:140px}
+.actionbar{display:flex;justify-content:flex-end;margin-top:22px}
+.done-screen{text-align:center;padding-top:30px}
+.big{font-family:var(--display);font-size:44px;font-weight:700}
+.kpis{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:22px 0}
+.kpi{border:2px solid var(--line);border-radius:12px;padding:10px 18px;min-width:110px;background:var(--surface)}
+.kpi b{display:block;font-family:var(--display);font-size:24px;font-variant-numeric:tabular-nums}
+/* glossary */
+.gl-list{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.gl-item{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:12px;padding:11px 14px;border-top:1px solid var(--line)}
+.gl-item:first-child{border-top:0}
+.gl-item b{font-family:var(--mono);font-size:14px;overflow-wrap:anywhere}
+@media (max-width:520px){.gl-item{grid-template-columns:1fr;gap:2px}}
+.flash{perspective:1200px;max-width:520px;margin:0 auto}
+.flash .inner{position:relative;height:260px;transition:transform .45s;transform-style:preserve-3d;cursor:pointer}
+.flash.flip .inner{transform:rotateY(180deg)}
+@media (prefers-reduced-motion:reduce){.flash .inner{transition:none}}
+.face{position:absolute;inset:0;backface-visibility:hidden;border:2px solid var(--line);border-radius:16px;background:var(--surface);display:grid;place-items:center;padding:24px;text-align:center;box-shadow:0 6px 0 var(--line)}
+.face.back{transform:rotateY(180deg);background:var(--blue-soft);border-color:var(--blue)}
+.face .t{font-family:var(--display);font-size:28px;font-weight:700;overflow-wrap:anywhere}
+.face .d{font-size:18px;max-width:40ch}
+.boxes{display:flex;gap:6px;justify-content:center;margin-top:14px}
+.boxes span{font-size:12px;font-family:var(--mono);padding:3px 8px;border-radius:6px;background:var(--sunk)}
+/* labs */
+.labcard{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:var(--ink)}
+.labcard .ic{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;color:#fff;font-family:var(--mono);font-weight:600}
+.term{background:var(--term-bg);color:var(--term-ink);font-family:var(--mono);font-size:13.5px;border-radius:12px;padding:14px;height:380px;overflow-y:auto;overflow-x:hidden;white-space:pre-wrap;word-break:break-word}
+.term .in{display:flex;gap:6px;align-items:center}
+.term input{flex:1;background:transparent;border:0;color:var(--term-ink);font:inherit;outline:none;padding:0;min-width:0}
+.term .ok{color:#7CE0A3}.term .err{color:#FF9B9B}.term .dim{color:#7E9C8C}
+.missions{display:flex;flex-direction:column;gap:6px;max-height:380px;overflow:auto}
+.mission{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px;background:var(--surface)}
+.mission.cur{border-color:var(--blue);background:var(--blue-soft)}
+.mission.done{opacity:.6}
+.mission b{display:block;font-size:14px}
+.labgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}
+@media (max-width:760px){.labgrid{grid-template-columns:1fr}}
+.board-wrap{overflow-x:auto}
+svg.board{width:100%;max-width:640px;display:block;margin:0 auto}
+.zone{cursor:pointer}
+.zone rect.hit{fill:transparent;stroke:transparent;stroke-width:3}
+.zone.avail rect.hit{stroke:var(--blue);stroke-dasharray:6 4;fill:color-mix(in srgb,var(--blue) 12%,transparent)}
+.parts{display:flex;flex-wrap:wrap;gap:8px}
+.part{border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;box-shadow:0 3px 0 var(--line)}
+.part.sel{border-color:var(--blue);background:var(--blue-soft)}
+.part.used{opacity:.35;pointer-events:none;text-decoration:line-through}
+.log{font-size:13.5px;display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+.log div{padding:7px 10px;border-radius:8px;background:var(--sunk)}
+.log .g{background:var(--green-soft)} .log .r{background:var(--red-soft)} .log .y{background:var(--orange-soft)}
+.pins{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;max-width:520px;margin:0 auto}
+.pin{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pin .w{width:100%;height:120px;border-radius:6px;border:2px dashed var(--line);display:block}
+.pin .n{font-family:var(--mono);font-size:12px}
+.pin.ok .w{outline:3px solid var(--green);outline-offset:2px} .pin.no .w{outline:3px solid var(--red);outline-offset:2px}
+.wires{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.wirebtn{display:flex;align-items:center;gap:6px;border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600}
+.wirebtn i{width:16px;height:30px;border-radius:4px;display:block;border:1px solid var(--line)}
+.wirebtn.sel{border-color:var(--blue);background:var(--blue-soft)}
+.disks{display:flex;gap:8px;flex-wrap:wrap}
+.disk{width:76px;border:2px solid var(--line);border-radius:10px;background:var(--surface);padding:6px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+.disk.failed{border-color:var(--red);background:var(--red-soft);opacity:.75}
+.disk .blk{height:16px;border-radius:3px;font-size:10px;font-family:var(--mono);color:#fff;display:grid;place-items:center}
+.disk .cap{font-size:11px;text-align:center;font-family:var(--mono)}
+.router{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.router .rh{background:#22313A;color:#E7F0F5;padding:10px 14px;font-family:var(--mono);font-size:13px;display:flex;justify-content:space-between}
+.router .sect{padding:12px 14px;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center}
+@media (max-width:520px){.router .sect{grid-template-columns:1fr}}
+.router label{font-weight:600;font-size:14px}
+.router .hint{font-size:12px;color:var(--muted);font-weight:400;display:block}
+/* exam */
+.qnav{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:5px}
+.qnav button{border:1.5px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 0;font-size:12px;font-family:var(--mono)}
+.qnav button.ans{background:var(--blue-soft);border-color:var(--blue)}
+.qnav button.flag{border-color:var(--orange);box-shadow:inset 0 -3px 0 var(--orange)}
+.qnav button.cur{outline:2px solid var(--ink)}
+.qnav button.r{background:var(--green-soft);border-color:var(--green)} .qnav button.w{background:var(--red-soft);border-color:var(--red)}
+.timer{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600}
+.domrow{display:grid;grid-template-columns:minmax(0,1fr) 120px 48px;gap:10px;align-items:center;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.domrow .bar{height:10px}
+.selectline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.selectline select{max-width:100%}
+/* plan */
+.week{margin-top:14px}
+.week summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px}
+.week summary::-webkit-details-marker{display:none}
+.week .wk{font-family:var(--display);font-weight:700;font-size:13px;background:var(--c);color:#fff;border-radius:8px;padding:6px 10px;flex:none}
+.task{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.task input{margin-top:3px;width:18px;height:18px;flex:none;accent-color:var(--green)}
+.task a{color:var(--blue)}
+.task.auto .tag{margin-left:auto;flex:none}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:10px;font-weight:600;z-index:40;max-width:calc(100% - 32px)}
+.empty{text-align:center;padding:40px 10px}
+.sync{font-size:12px;color:var(--muted)}
+.mono{font-family:var(--mono)}
+</style>
+
+</head><body>
+<header class="top">
+  <div class="wrap">
+    <div class="topbar">
+      <a class="brand" href="#home"><span class="jack" aria-hidden="true"></span>Rack &amp; Stack A+</a>
+      <div class="stats" aria-label="Your stats">
+        <span class="stat" title="Day streak"><svg viewBox="0 0 24 24" fill="var(--orange)" aria-hidden="true"><path d="M13 2s1 4-2 7-4 5-4 8a5 5 0 0 0 10 0c0-2-1-4-2-5 0 2-1 3-2 3 1-3 1-8-0-13z"/></svg><span id="sStreak">0</span></span>
+        <span class="stat" title="Total XP"><svg viewBox="0 0 24 24" fill="var(--amber)" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span id="sXp">0</span></span>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <a href="#home" data-v="home">Learn</a>
+      <a href="#review" data-v="review">Review</a>
+      <a href="#glossary" data-v="glossary">Glossary</a>
+      <a href="#labs" data-v="labs">Labs</a>
+      <a href="#exam" data-v="exam">Practice exam</a>
+      <a href="#plan" data-v="plan">8-week plan</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap" id="app"><div class="empty"><p class="eyebrow">Loading</p><p class="muted">Racking the lessons…</p></div></main>
+
+<script>
+(function(){
+"use strict";
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const dayNum=s=>Math.floor(new Date(s+"T12:00:00").getTime()/864e5);
+const norm=s=>String(s).toLowerCase().replace(/[\u201c\u201d"']/g,"").replace(/\s+/g,"");
+const app=$("#app");
+let toastT;function toast(m){let t=$(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.appendChild(t)}t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2200)}
+const UNIT_COLORS=["var(--orange)","var(--green)","var(--blue)","var(--brown)","var(--orange)"];
+const C1W=[13,23,25,11,28], C2W=[28,28,23,21];
+const PASS={1:675,2:700};
+
+/* ---------- state & persistence ---------- */
+const LSK="rackstack-aplus-v1";
+const blank=()=>({v:1,xp:0,days:{},lessons:{},miss:{},cards:{},labs:{},exams:[],match:{},plan:{start:today(),checks:{}},core:1});
+let S=blank(), C=null, dbDoc=null, syncMode="local";
+try{const raw=localStorage.getItem(LSK);if(raw)S=Object.assign(blank(),JSON.parse(raw))}catch(e){}
+let saveT=null, saving=false, pending=false;
+function save(){try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){} if(!dbDoc)return; clearTimeout(saveT); saveT=setTimeout(flush,1200)}
+async function flush(){if(saving){pending=true;return}saving=true;try{await dbDoc.set(JSON.parse(JSON.stringify(S)))}catch(e){}saving=false;if(pending){pending=false;flush()}}
+const SB_URL="https://bpzlqgdvgirqcmxotelf.supabase.co", SB_KEY="sb_publishable_Qt4g_9Pt7kmtTn7De-tCjw_NeNYFlb8", CODEK="rackstack-aplus-code";
+function genCode(){const a="abcdefghjkmnpqrstuvwxyz23456789";const r=new Uint8Array(24);crypto.getRandomValues(r);return [...r].map(x=>a[x%a.length]).join("").replace(/(.{6})(?=.)/g,"$1-")}
+let CODE=null;try{CODE=localStorage.getItem(CODEK)}catch(e){}
+if(!CODE){CODE=genCode();try{localStorage.setItem(CODEK,CODE)}catch(e){}}
+async function rpc(fn,body){const r=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw new Error("sync "+r.status);return r.json()}
+const dbDocRemote={set:async d=>{await rpc("aplus_save_progress",{p_code:CODE,p_data:d});syncMode="account";lastSync=new Date()}};
+let lastSync=null;
+async function initSync(){
+  try{
+    const remote=await rpc("aplus_get_progress",{p_code:CODE});
+    dbDoc=dbDocRemote; syncMode="account";
+    if(remote&&typeof remote==="object"&&(remote.xp||0)>=(S.xp||0)){S=Object.assign(blank(),remote);try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}}
+    else save();
+    lastSync=new Date();renderStats();route();
+  }catch(e){syncMode="local"}
+}
+async function useCode(c){
+  c=c.trim().toLowerCase();if(c.replace(/-/g,"").length<20){toast("That code looks too short.");return}
+  try{const remote=await rpc("aplus_get_progress",{p_code:c});if(!remote){toast("No progress found for that code.");return}
+    CODE=c;try{localStorage.setItem(CODEK,c);localStorage.setItem(LSK,JSON.stringify(remote))}catch(e){}
+    S=Object.assign(blank(),remote);dbDoc=dbDocRemote;syncMode="account";renderStats();toast("Progress loaded from your other device.");route()}
+  catch(e){toast("Couldn't reach the sync server. Try again.")}
+}
+function syncPanel(){
+  return `<div class="card" style="margin-top:30px"><h3>Sync between devices</h3><p class="muted" style="margin:4px 0 10px">${syncMode==="account"?"Progress is backed up to the cloud with this private code. Enter it on your phone or another computer to pick up where you left off.":"Cloud sync is unavailable right now, so progress is saved in this browser."} Keep it secret, since anyone with the code can load your progress.</p>
+  <div class="row"><code class="mono" style="font-size:15px;background:var(--sunk);padding:8px 10px;border-radius:8px;user-select:all">${esc(CODE)}</code><button class="btn ghost" id="cpy">Copy code</button></div>
+  <div class="row" style="margin-top:12px"><input type="text" id="codein" placeholder="Paste a code from another device" aria-label="Sync code from another device" autocomplete="off" style="flex:1;min-width:200px"><button class="btn blue" id="usecode">Load progress</button></div></div>`;
+}
+function wireSync(){const c=$("#cpy");if(!c)return;c.onclick=()=>{navigator.clipboard.writeText(CODE).then(()=>toast("Code copied"),()=>toast("Select the code and copy it"))};$("#usecode").onclick=()=>useCode($("#codein").value)}
+function addXp(n){S.xp+=n;const d=today();S.days[d]=(S.days[d]||0)+n;save();renderStats()}
+function streak(){let n=0;let d=dayNum(today());const has=k=>Object.keys(S.days).some(x=>dayNum(x)===k&&S.days[x]>0);if(!has(d))d--;while(has(d)){n++;d--}return n}
+function renderStats(){$("#sXp").textContent=S.xp;$("#sStreak").textContent=streak()}
+
+/* ---------- content index ---------- */
+let LESSONS={}, QUESTIONS={}, LBYOBJ={};
+function indexContent(){
+  C.units.forEach((u,ui)=>{u.color=UNIT_COLORS[(u.d-1)%UNIT_COLORS.length];u.lessons.forEach(l=>{l.unit=u;LESSONS[l.id]=l;LBYOBJ["c"+u.core+":"+l.obj]=l;l.steps.forEach(s=>{if(s.k!=="T"){s.lesson=l;QUESTIONS[s.id]=s}})})});
+}
+
+/* ---------- router ---------- */
+function route(){
+  if(!C)return;
+  const h=(location.hash||"#home").slice(1); const [v,arg]=h.split("--");
+  $$("#tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===v||(v==="lesson"&&a.dataset.v==="home")||(v==="lab"&&a.dataset.v==="labs")));
+  stopTimers();
+  window.scrollTo(0,0);
+  ({home:viewHome,lesson:()=>viewLesson(arg),review:viewReview,glossary:viewGlossary,labs:viewLabs,lab:()=>viewLab(arg),exam:viewExam,plan:viewPlan}[v]||viewHome)();
+}
+let timers=[];function stopTimers(){timers.forEach(clearInterval);timers=[];document.onkeydown=null;const f=$(".feedback");if(f)f.remove()}
+window.addEventListener("hashchange",route);
+
+/* ---------- HOME ---------- */
+function viewHome(){
+  const core=S.core||1; const units=C.units.filter(u=>u.core===core);
+  const allL=units.flatMap(u=>u.lessons); const doneN=allL.filter(l=>S.lessons[l.id]).length;
+  const next=allL.find(l=>!S.lessons[l.id]);
+  const todayXp=S.days[today()]||0, goal=30;
+  let h=`<section class="hero"><div><p class="eyebrow">CompTIA A+ ${core===1?"220-1201 Core 1":"220-1202 Core 2"}</p>
+  <h1 style="font-size:30px;margin:4px 0 6px">${core===1?"Hardware, networking and troubleshooting":"Operating systems, security and procedures"}</h1>
+  <p class="muted" style="margin:0 0 12px">${doneN} of ${allL.length} lessons complete. Daily goal: ${Math.min(todayXp,goal)} / ${goal} XP.</p>
+  <div class="goal" role="progressbar" aria-valuenow="${Math.min(todayXp,goal)}" aria-valuemax="${goal}" aria-label="Daily XP goal"><i style="width:${Math.min(100,todayXp/goal*100)}%"></i></div></div>
+  <div class="row" style="justify-content:flex-end"><div class="seg" role="tablist" aria-label="Choose exam"><button class="${core===1?"on":""}" data-core="1">Core 1</button><button class="${core===2?"on":""}" data-core="2">Core 2</button></div>
+  ${next?`<a class="btn primary" href="#lesson--${next.id}">Continue: ${esc(next.obj)}</a>`:`<a class="btn orange" href="#exam">Take a practice exam</a>`}</div></section>`;
+  const offsets=[0,40,64,40,0,-40,-64,-40];
+  units.forEach(u=>{
+    const ud=u.lessons.filter(l=>S.lessons[l.id]).length;
+    h+=`<section class="unit" style="--c:${u.color}"><div class="unithead"><div><div class="eyebrow" style="color:#fff;opacity:.85">Domain ${u.d}.0</div><h2>${esc(u.name)}</h2></div><div class="meta">${u.weight}% of exam<br>${ud}/${u.lessons.length} lessons</div></div><div class="path">`;
+    u.lessons.forEach((l,i)=>{const p=S.lessons[l.id];const isNext=next&&next.id===l.id;
+      h+=`<a class="node ${p?"done s"+p.stars:""} ${isNext?"next":""}" href="#lesson--${l.id}" style="--x:${offsets[i%8]}px"><span class="jackbtn"><span class="led l"></span><span class="led r"></span><span class="port"></span></span><span class="obj">${esc(l.obj)}</span><span class="lbl">${esc(l.title)}</span><span class="stars" aria-label="${p?p.stars+" of 3 stars":"not started"}">${p?"★".repeat(p.stars)+"☆".repeat(3-p.stars):""}</span></a>`});
+    h+=`</div></section>`});
+  h+=syncPanel();
+  app.innerHTML=h;
+  $$(".seg button[data-core]").forEach(b=>b.onclick=()=>{S.core=+b.dataset.core;save();viewHome()});
+  wireSync();
+}
+
+/* ---------- QUESTION RENDERING (shared by lessons, review, exam) ---------- */
+// Each renderer returns {el, check():{ok, answerText}, ready():bool}
+function renderQ(q,onChange,locked){
+  const el=document.createElement("div");
+  const head=t=>`<h2 class="qtitle">${esc(t)}</h2>`;
+  let st={};
+  if(q.k==="MC"||q.k==="MS"){
+    const opts=q._opts||(q._opts=shuffle([].concat(q.a,q.w)));
+    const multi=q.k==="MS"; const need=multi?q.a.length:1; st.sel=new Set(q._sel||[]);
+    el.innerHTML=head(q.q)+(multi?`<p class="muted" style="margin:-8px 0 12px">Choose ${need}.</p>`:"")+`<div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}" aria-pressed="false"><span class="k">${i+1}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
+    const paint=()=>$$(".opt",el).forEach(b=>{const on=st.sel.has(+b.dataset.i);b.classList.toggle("sel",on);b.setAttribute("aria-pressed",on)});
+    $$(".opt",el).forEach(b=>b.onclick=()=>{if(locked&&locked())return;const i=+b.dataset.i;if(multi){st.sel.has(i)?st.sel.delete(i):st.sel.size<need&&st.sel.add(i)}else st.sel=new Set([i]);q._sel=[...st.sel];paint();onChange&&onChange()});
+    paint();
+    return {el,ready:()=>st.sel.size===need,check:()=>{const chosen=[...st.sel].map(i=>opts[i]);const ok=chosen.length===need&&chosen.every(c=>[].concat(q.a).includes(c));return{ok,answer:[].concat(q.a).join(" + ")}},reveal:()=>{$$(".opt",el).forEach(b=>{const o=opts[+b.dataset.i];b.disabled=true;if([].concat(q.a).includes(o))b.classList.add("right");else if(st.sel.has(+b.dataset.i))b.classList.add("wrong")})},keys:n=>{const b=$$(".opt",el)[n-1];b&&b.click()}};
+  }
+  if(q.k==="TF"){
+    st.v=q._sel;
+    el.innerHTML=head(q.q)+`<div class="tf"><button class="opt" data-v="1"><span class="k">1</span>True</button><button class="opt" data-v="0"><span class="k">2</span>False</button></div>`;
+    const paint=()=>$$(".opt",el).forEach(b=>b.classList.toggle("sel",st.v!==undefined&&(b.dataset.v==="1")===st.v));
+    $$(".opt",el).forEach(b=>b.onclick=()=>{if(locked&&locked())return;st.v=b.dataset.v==="1";q._sel=st.v;paint();onChange&&onChange()});paint();
+    return {el,ready:()=>st.v!==undefined,check:()=>({ok:st.v===q.v,answer:q.v?"True":"False"}),reveal:()=>$$(".opt",el).forEach(b=>{b.disabled=true;const v=b.dataset.v==="1";if(v===q.v)b.classList.add("right");else if(v===st.v)b.classList.add("wrong")}),keys:n=>{const b=$$(".opt",el)[n-1];b&&b.click()}};
+  }
+  if(q.k==="FI"){
+    el.innerHTML=head(q.q)+`<div class="fill"><label class="muted" for="fi-${q.id}" style="font-size:13px">Type your answer</label><input id="fi-${q.id}" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(q._sel||"")}"></div>`;
+    const inp=$("input",el);inp.oninput=()=>{q._sel=inp.value;onChange&&onChange()};setTimeout(()=>inp.focus(),30);
+    return {el,ready:()=>inp.value.trim().length>0,check:()=>({ok:q.ans.some(a=>norm(a)===norm(inp.value)),answer:q.ans[0]}),reveal:()=>{inp.disabled=true},enterSubmits:true};
+  }
+  if(q.k==="MA"){
+    const left=q._l||(q._l=shuffle(q.pairs.map(p=>p[0]))), right=q._r||(q._r=shuffle(q.pairs.map(p=>p[1])));
+    st.done=new Set();st.miss=0;let selL=null,selR=null;
+    el.innerHTML=head(q.q||"Match the pairs")+`<p class="muted" style="margin:-8px 0 12px">Tap an item on the left, then its match on the right.</p><div class="match"><div class="col">${left.map((t,i)=>`<button class="chip" data-s="l" data-i="${i}">${esc(t)}</button>`).join("")}</div><div class="col">${right.map((t,i)=>`<button class="chip" data-s="r" data-i="${i}">${esc(t)}</button>`).join("")}</div></div>`;
+    const pairOf=l=>q.pairs.find(p=>p[0]===l)[1];
+    const tryPair=()=>{if(selL===null||selR===null)return;const lb=$(`[data-s=l][data-i="${selL}"]`,el),rb=$(`[data-s=r][data-i="${selR}"]`,el);
+      if(pairOf(left[selL])===right[selR]){lb.classList.add("gone");rb.classList.add("gone");st.done.add(selL)}else{st.miss++;[lb,rb].forEach(b=>{b.classList.add("bad");setTimeout(()=>b.classList.remove("bad"),350)})}
+      lb.classList.remove("sel");rb.classList.remove("sel");selL=selR=null;onChange&&onChange()};
+    $$(".chip",el).forEach(b=>b.onclick=()=>{if(locked&&locked())return;const i=+b.dataset.i;if(b.dataset.s==="l"){$$("[data-s=l]",el).forEach(x=>x.classList.remove("sel"));selL=i}else{$$("[data-s=r]",el).forEach(x=>x.classList.remove("sel"));selR=i}b.classList.add("sel");tryPair()});
+    return {el,ready:()=>st.done.size===left.length,check:()=>({ok:st.miss===0,answer:"All pairs matched"+(st.miss?` (${st.miss} wrong tr${st.miss>1?"ies":"y"})`:"")}),reveal:()=>{},auto:true};
+  }
+  if(q.k==="OR"){
+    const bank=q._b||(q._b=shuffle(q.items.map((t,i)=>i))); st.seq=q._seq?q._seq.slice():[];
+    el.innerHTML=head(q.q)+`<div class="order"><div class="slot" aria-label="Your order"></div><div class="bank"></div></div>`;
+    const draw=()=>{$(".slot",el).innerHTML=st.seq.length?st.seq.map((i,n)=>`<button class="chip" data-i="${i}"><span class="mono muted">${n+1}.</span> ${esc(q.items[i])}</button>`).join(""):`<span class="muted" style="padding:8px">Tap items below in the correct order.</span>`;
+      $(".bank",el).innerHTML=bank.map(i=>`<button class="chip ${st.seq.includes(i)?"gone":""}" data-i="${i}">${esc(q.items[i])}</button>`).join("");
+      $$(".slot .chip",el).forEach(b=>b.onclick=()=>{if(locked&&locked())return;st.seq=st.seq.filter(x=>x!==+b.dataset.i);q._seq=st.seq.slice();draw();onChange&&onChange()});
+      $$(".bank .chip",el).forEach(b=>b.onclick=()=>{if(locked&&locked())return;st.seq.push(+b.dataset.i);q._seq=st.seq.slice();draw();onChange&&onChange()})};
+    draw();
+    return {el,ready:()=>st.seq.length===q.items.length,check:()=>({ok:st.seq.every((v,i)=>v===i),answer:q.items.map((t,i)=>`${i+1}. ${t}`).join("  ")}),reveal:()=>{$$(".chip",el).forEach(b=>b.disabled=true)}};
+  }
+}
+function clearSel(q){delete q._sel;delete q._seq;delete q._opts;delete q._l;delete q._r;delete q._b}
+
+/* ---------- LESSON / SESSION PLAYER ---------- */
+function runSession(cfg){
+  // cfg: {title, steps:[...], hearts:true, onDone(stats), exitHref}
+  let queue=cfg.steps.slice(), idx=0, hearts=cfg.hearts?5:Infinity, correct=0, answered=0, firstWrong=new Set(), total=queue.filter(s=>s.k!=="T").length, gained=0;
+  queue.forEach(clearSel);
+  const draw=()=>{
+    stopTimers();
+    const s=queue[idx];
+    if(!s)return finish();
+    const pct=Math.round(idx/queue.length*100);
+    app.innerHTML=`<div class="player"><div class="phead"><button class="xbtn" aria-label="Exit">✕</button><div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemax="100"><i style="width:${pct}%"></i></div>${cfg.hearts?`<span class="hearts" aria-label="${hearts} hearts left"><svg width="22" height="22" viewBox="0 0 24 24" fill="var(--red)" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>${hearts}</span>`:""}</div><div id="stage"></div></div>`;
+    $(".xbtn").onclick=()=>location.hash=cfg.exitHref||"#home";
+    const stage=$("#stage");
+    if(s.k==="T"){
+      stage.innerHTML=`<div class="teach"><p class="eyebrow">Learn · ${esc(cfg.tag||"")}</p><h2>${esc(s.h)}</h2><p class="lead">${esc(s.b)}</p><ul>${s.l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="actionbar"><button class="btn primary" id="go">Continue</button></div></div>`;
+      $("#go").onclick=()=>{idx++;draw()};document.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();idx++;draw()}};return;
+    }
+    let checked=false;
+    const r=renderQ(s,()=>{btn.disabled=!r.ready();if(r.auto&&r.ready()&&!checked)doCheck()},()=>checked);
+    stage.appendChild(r.el);
+    const bar=document.createElement("div");bar.className="actionbar";bar.innerHTML=`<button class="btn primary" disabled>Check</button>`;stage.appendChild(bar);
+    const btn=$("button",bar); btn.disabled=!r.ready();
+    const doCheck=()=>{if(checked||!r.ready())return;checked=true;bar.remove();const res=r.check();r.reveal();
+      answered++;
+      if(res.ok){ if(!firstWrong.has(s.id)){correct++;gained++} if(cfg.onRight)cfg.onRight(s)}
+      else{ firstWrong.add(s.id); if(cfg.hearts)hearts--; if(cfg.onWrong)cfg.onWrong(s); if(!cfg.noRequeue){const c=Object.assign({},s);c.id=s.id;clearSel(c);queue.push(c)} }
+      feedback(res, s, ()=>{ if(cfg.hearts&&hearts<=0)return outOfHearts(); idx++;draw()});
+    };
+    btn.onclick=doCheck;
+    document.onkeydown=e=>{if(e.target.tagName==="INPUT"&&e.key!=="Enter")return; if(e.key==="Enter"){e.preventDefault();doCheck()} else if(/^[1-9]$/.test(e.key)&&r.keys)r.keys(+e.key)};
+  };
+  const feedback=(res,s,next)=>{
+    const f=document.createElement("div");f.className="feedback "+(res.ok?"ok":"no");f.setAttribute("role","status");
+    f.innerHTML=`<div class="in"><div style="flex:1;min-width:0"><h3>${res.ok?pick(["Nice work","Correct","Link up","Solid"]):"Not quite"}</h3>${!res.ok?`<p><b>Answer:</b> ${esc(res.answer)}</p>`:""}${s.x?`<p class="muted">${esc(s.x)}</p>`:""}</div><button class="btn ${res.ok?"primary":"orange"}">Continue</button></div>`;
+    document.body.appendChild(f);const b=$("button",f);b.focus();b.onclick=()=>{f.remove();next()};
+    document.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();b.click()}};
+  };
+  const outOfHearts=()=>{stopTimers();app.innerHTML=`<div class="player done-screen"><p class="big" style="color:var(--red)">Out of hearts</p><p class="muted">Review the teaching cards and try again. Missed questions were saved to your Review list.</p><div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" id="again">Restart lesson</button><a class="btn ghost" href="${cfg.exitHref||"#home"}">Back</a></div></div>`;$("#again").onclick=()=>runSession(cfg)};
+  const finish=()=>{stopTimers();const acc=total?Math.round(correct/total*100):100;const xp=cfg.xpBase+gained;addXp(xp);const extra=cfg.onDone?cfg.onDone({acc,correct,total}):"";
+    app.innerHTML=`<div class="player done-screen"><p class="eyebrow">${esc(cfg.title)}</p><p class="big">${acc>=90?"Lesson aced":acc>=75?"Lesson complete":"Done. Keep at it"}</p><div class="kpis"><div class="kpi"><b>+${xp}</b>XP</div><div class="kpi"><b>${acc}%</b>first-try accuracy</div><div class="kpi"><b>${streak()}</b>day streak</div></div>${extra||""}<div class="row" style="justify-content:center"><a class="btn primary" href="${cfg.nextHref||cfg.exitHref||"#home"}">${cfg.nextHref?"Next lesson":"Continue"}</a><a class="btn ghost" href="${cfg.exitHref||"#home"}">Back to path</a></div></div>`};
+  draw();
+}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+function viewLesson(id){
+  const l=LESSONS[id]; if(!l){location.hash="#home";return}
+  const all=C.units.filter(u=>u.core===l.unit.core).flatMap(u=>u.lessons); const nx=all[all.indexOf(l)+1];
+  runSession({title:`${l.obj} ${l.title}`,tag:`Core ${l.unit.core} · ${l.obj}`,steps:l.steps,hearts:true,xpBase:10,exitHref:"#home",nextHref:nx?"#lesson--"+nx.id:null,
+    onWrong:s=>{S.miss[s.id]=(S.miss[s.id]||0)+1},
+    onRight:s=>{},
+    onDone:({acc})=>{const stars=acc>=90?3:acc>=75?2:1;const prev=S.lessons[l.id];S.lessons[l.id]={stars:Math.max(stars,prev?prev.stars:0),best:Math.max(acc,prev?prev.best:0),at:today()};S.core=l.unit.core;save();return `<p class="stars" style="font-size:28px">${"★".repeat(stars)}${"☆".repeat(3-stars)}</p>`}});
+}
+
+/* ---------- REVIEW ---------- */
+function viewReview(){
+  const missIds=Object.keys(S.miss).filter(id=>QUESTIONS[id]);
+  const doneQs=Object.keys(S.lessons).flatMap(id=>LESSONS[id]?LESSONS[id].steps.filter(s=>s.k!=="T").map(s=>s.id):[]);
+  const weak=C.units.map(u=>({u,acc:u.lessons.filter(l=>S.lessons[l.id]).map(l=>S.lessons[l.id].best)})).filter(x=>x.acc.length).map(x=>({u:x.u,avg:Math.round(x.acc.reduce((a,b)=>a+b,0)/x.acc.length)})).sort((a,b)=>a.avg-b.avg);
+  app.innerHTML=`<p class="eyebrow">Review</p><h1 style="font-size:28px;margin:4px 0 16px">Fix your weak spots</h1>
+  <div class="grid2"><div class="card"><h3>Mistakes</h3><p class="muted">${missIds.length} question${missIds.length===1?"":"s"} you've missed. Answer one right and it leaves this list.</p><button class="btn orange" id="rvMiss" ${missIds.length?"":"disabled"}>Practice mistakes</button></div>
+  <div class="card"><h3>Mixed quiz</h3><p class="muted">15 random questions from lessons you've finished (${doneQs.length} available).</p><button class="btn blue" id="rvMix" ${doneQs.length>=5?"":"disabled"}>Start quiz</button></div></div>
+  <div class="card" style="margin-top:12px"><h3>Domain accuracy</h3>${weak.length?weak.map(w=>`<div class="domrow"><span>Core ${w.u.core} · ${esc(w.u.name)}</span><span class="bar"><i style="width:${w.avg}%;background:${w.avg>=85?"var(--green)":w.avg>=70?"var(--amber)":"var(--red)"}"></i></span><span class="mono">${w.avg}%</span></div>`).join(""):`<p class="muted">Finish a few lessons to see your accuracy by domain.</p>`}</div>`;
+  $("#rvMiss").onclick=()=>runSession({title:"Mistake review",tag:"Review",steps:shuffle(missIds).slice(0,12).map(id=>QUESTIONS[id]),hearts:false,xpBase:5,exitHref:"#review",noRequeue:true,onRight:s=>{delete S.miss[s.id];save()},onWrong:s=>{S.miss[s.id]=(S.miss[s.id]||0)+1;save()}});
+  $("#rvMix").onclick=()=>runSession({title:"Mixed quiz",tag:"Review",steps:shuffle(doneQs).slice(0,15).map(id=>QUESTIONS[id]),hearts:false,xpBase:5,exitHref:"#review",noRequeue:true,onWrong:s=>{S.miss[s.id]=(S.miss[s.id]||0)+1;save()}});
+}
+
+/* ---------- GLOSSARY / FLASHCARDS / MATCH ---------- */
+let gTab="list", gCore="all", gDom="all", gQ="";
+const domName=(c,d)=>{const u=C.units.find(u=>u.core===c&&u.d===d);return u?u.name:""};
+function gFiltered(){return C.glossary.filter(g=>(gCore==="all"||g.c===+gCore)&&(gDom==="all"||g.dm===+gDom)&&(!gQ||(g.t+" "+g.d).toLowerCase().includes(gQ.toLowerCase())))}
+function viewGlossary(){
+  const domOpts=gCore==="all"?"":C.units.filter(u=>u.core===+gCore).map(u=>`<option value="${u.d}" ${String(u.d)===gDom?"selected":""}>${u.d}.0 ${esc(u.name)}</option>`).join("");
+  app.innerHTML=`<p class="eyebrow">Glossary</p><h1 style="font-size:28px;margin:4px 0 12px">${C.glossary.length} terms, three ways to learn them</h1>
+  <div class="row" style="margin-bottom:12px"><div class="seg" role="tablist" aria-label="Glossary mode"><button data-t="list" class="${gTab==="list"?"on":""}">List</button><button data-t="cards" class="${gTab==="cards"?"on":""}">Flashcards</button><button data-t="match" class="${gTab==="match"?"on":""}">Word match</button></div></div>
+  <div class="selectline"><label class="muted" for="gcore">Exam</label><select id="gcore"><option value="all">Both cores</option><option value="1" ${gCore==="1"?"selected":""}>Core 1</option><option value="2" ${gCore==="2"?"selected":""}>Core 2</option></select>
+  ${gCore!=="all"?`<label class="muted" for="gdom">Domain</label><select id="gdom"><option value="all">All domains</option>${domOpts}</select>`:""}
+  ${gTab==="list"?`<input id="gq" type="search" placeholder="Search terms" value="${esc(gQ)}" aria-label="Search terms" style="flex:1;min-width:160px">`:""}</div><div id="gbody" style="margin-top:12px"></div>`;
+  $$("[data-t]").forEach(b=>b.onclick=()=>{gTab=b.dataset.t;viewGlossary()});
+  $("#gcore").onchange=e=>{gCore=e.target.value;gDom="all";viewGlossary()};
+  if($("#gdom"))$("#gdom").onchange=e=>{gDom=e.target.value;viewGlossary()};
+  if(gTab==="list"){const q=$("#gq");q.oninput=()=>{gQ=q.value;drawList()};drawList()}
+  if(gTab==="cards")drawCards();
+  if(gTab==="match")drawMatch();
+}
+function drawList(){const items=gFiltered();$("#gbody").innerHTML=items.length?`<p class="muted" style="font-size:13px">${items.length} terms</p><div class="gl-list">${items.map(g=>`<div class="gl-item"><b>${esc(g.t)}</b><span>${esc(g.d)} <span class="pill">C${g.c} · ${g.dm}.0</span></span></div>`).join("")}</div>`:`<div class="empty muted">No terms match.</div>`}
+function drawCards(){
+  const dn=dayNum(today());
+  const pool=gFiltered(); const due=pool.filter(g=>{const c=S.cards[g.id];return !c||c.due<=dn}).sort((a,b)=>((S.cards[a.id]||{b:0}).b)-((S.cards[b.id]||{b:0}).b));
+  const counts=[0,0,0,0,0,0];pool.forEach(g=>counts[(S.cards[g.id]||{b:0}).b]++);
+  const body=$("#gbody");
+  if(!due.length){body.innerHTML=`<div class="empty"><p class="big" style="font-size:30px">All caught up</p><p class="muted">Every card in this set is scheduled for a later day. Pick another domain, or come back tomorrow.</p></div>`;return}
+  let i=0;const deck=due.slice(0,40);
+  const show=()=>{const g=deck[i];if(!g){addXp(5);return drawCards()}
+    body.innerHTML=`<p class="muted" style="text-align:center;font-size:13px">Card ${i+1} of ${deck.length} due · tap the card to flip</p><div class="flash" id="fc"><div class="inner" tabindex="0" role="button" aria-label="Flip card"><div class="face"><div><div class="t">${esc(g.t)}</div><p class="muted" style="margin-top:8px">Core ${g.c} · ${esc(domName(g.c,g.dm))}</p></div></div><div class="face back"><div class="d">${esc(g.d)}</div></div></div></div>
+    <div class="row" style="justify-content:center;margin-top:22px"><button class="btn orange" id="again">Again</button><button class="btn primary" id="got">Got it</button></div>
+    <div class="boxes" aria-label="Leitner boxes">${counts.map((n,b)=>`<span>${b===0?"New":"Box "+b}: ${n}</span>`).join("")}</div>`;
+    const fc=$("#fc");$(".inner",fc).onclick=()=>fc.classList.toggle("flip");$(".inner",fc).onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();fc.classList.toggle("flip")}};
+    const grade=ok=>{const c=S.cards[g.id]||{b:0};const nb=ok?Math.min(5,c.b+1):1;S.cards[g.id]={b:nb,due:dn+(ok?[0,1,2,4,7,14][nb]:0)};save();i++;show()};
+    $("#again").onclick=()=>grade(false);$("#got").onclick=()=>grade(true)};
+  show();
+}
+function drawMatch(){
+  const pool=gFiltered();const body=$("#gbody");
+  if(pool.length<6){body.innerHTML=`<div class="empty muted">Pick a larger set (at least 6 terms).</div>`;return}
+  const key=gCore+":"+gDom; const best=S.match[key];
+  body.innerHTML=`<div class="card" style="text-align:center"><h3>Word match</h3><p class="muted">Match 6 terms to their definitions as fast as you can. Wrong matches add 3 seconds.</p><p>${best?`Best time for this set: <b class="mono">${best.toFixed(1)}s</b>`:"No best time yet."}</p><button class="btn primary" id="mstart">Start round</button></div>`;
+  $("#mstart").onclick=()=>{
+    const set=shuffle(pool).slice(0,6);const L=shuffle(set),R=shuffle(set);let selL=null,selR=null,done=0,pen=0;const t0=performance.now();
+    body.innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="timer" id="mt">0.0s</span><span class="muted" id="mp">0 / 6</span></div><div class="match"><div class="col">${L.map(g=>`<button class="chip" data-s="l" data-id="${g.id}" style="font-family:var(--mono)">${esc(g.t)}</button>`).join("")}</div><div class="col">${R.map(g=>`<button class="chip" data-s="r" data-id="${g.id}">${esc(g.d)}</button>`).join("")}</div></div>`;
+    const tick=setInterval(()=>{$("#mt").textContent=((performance.now()-t0)/1000+pen).toFixed(1)+"s"},100);timers.push(tick);
+    const tryP=()=>{if(!selL||!selR)return;const a=$(`[data-s=l][data-id="${selL}"]`),b=$(`[data-s=r][data-id="${selR}"]`);
+      if(selL===selR){a.classList.add("gone");b.classList.add("gone");done++;$("#mp").textContent=done+" / 6"}else{pen+=3;[a,b].forEach(x=>{x.classList.add("bad");setTimeout(()=>x.classList.remove("bad"),350)})}
+      a.classList.remove("sel");b.classList.remove("sel");selL=selR=null;
+      if(done===6){clearInterval(tick);const t=(performance.now()-t0)/1000+pen;const nb=!S.match[key]||t<S.match[key];if(nb)S.match[key]=t;addXp(5);save();
+        body.innerHTML=`<div class="card" style="text-align:center"><p class="big">${t.toFixed(1)}s</p><p>${nb?"New best time for this set.":"Best: "+S.match[key].toFixed(1)+"s"}</p><div class="row" style="justify-content:center"><button class="btn primary" id="mstart">Play again</button></div></div>`;$("#mstart").onclick=()=>{drawMatch();$("#mstart").click()}}};
+    $$(".chip",body).forEach(b=>b.onclick=()=>{if(b.dataset.s==="l"){$$("[data-s=l]").forEach(x=>x.classList.remove("sel"));selL=b.dataset.id}else{$$("[data-s=r]").forEach(x=>x.classList.remove("sel"));selR=b.dataset.id}b.classList.add("sel");tryP()});
+  };
+}
+
+/* ---------- LABS ---------- */
+const LABS=[
+ {id:"pcbuild",name:"PC build bench",ic:"CPU",c:"var(--orange)",core:"Core 1 · 3.3 to 3.6",d:"Assemble a desktop on an ATX board: ESD, CPU, thermal paste, dual-channel RAM, NVMe, GPU and power cables, then POST."},
+ {id:"wiring",name:"RJ45 termination",ic:"568",c:"var(--green)",core:"Core 1 · 3.2",d:"Terminate a cable to T568A or T568B, pin by pin, like you would at the rack."},
+ {id:"raid",name:"RAID array builder",ic:"R5",c:"var(--blue)",core:"Core 1 · 3.4",d:"Build arrays, calculate usable capacity, then fail drives to see what survives."},
+ {id:"wincli",name:"Windows command prompt",ic:">_",c:"var(--brown)",core:"Core 1 5.5 · Core 2 1.5",d:"Fix a 'no internet' ticket with ipconfig and ping, then repair, map drives and apply policy."},
+ {id:"linux",name:"Linux terminal",ic:"$",c:"var(--green)",core:"Core 2 · 1.9",d:"Navigate, read logs, set chmod permissions, install packages and check disk space."},
+ {id:"soho",name:"SOHO router hardening",ic:"Wi",c:"var(--orange)",core:"Core 2 · 2.3, 2.10",d:"Audit a badly configured home-office router and lock it down."},
+];
+function viewLabs(){
+  app.innerHTML=`<p class="eyebrow">Hands-on labs</p><h1 style="font-size:28px;margin:4px 0 6px">Practice like you're on the data center floor</h1><p class="muted" style="margin:0 0 16px;max-width:62ch">Simulations of the hands-on parts of A+. The real exam opens with performance-based questions much like these.</p>
+  <div class="grid2">${LABS.map(l=>`<a class="card labcard" href="#lab--${l.id}"><span class="row"><span class="ic" style="background:${l.c}">${l.ic}</span>${S.labs[l.id]?`<span class="pill ok">Completed</span>`:`<span class="pill">Not done</span>`}</span><h3>${l.name}</h3><span class="muted" style="font-size:14px">${l.d}</span><span class="eyebrow">${l.core}</span></a>`).join("")}</div>`;
+}
+function labDone(id){if(!S.labs[id]){S.labs[id]=today();addXp(15);toast("Lab complete: +15 XP")}save()}
+function viewLab(id){const L=LABS.find(l=>l.id===id);if(!L){location.hash="#labs";return}
+  app.innerHTML=`<p><a href="#labs" class="muted">← All labs</a></p><p class="eyebrow">${L.core}</p><h1 style="font-size:26px;margin:4px 0 14px">${L.name}</h1><div id="lab"></div>`;
+  ({pcbuild:labPC,wiring:labWiring,raid:labRaid,wincli:()=>labTerm("win"),linux:()=>labTerm("linux"),soho:labSoho})[id]($("#lab"));}
+
+/* PC build */
+function labPC(root){
+  const zones={socket:{x:250,y:70,w:110,h:110,l:"CPU socket (LGA)"},dimmA1:{x:400,y:50,w:14,h:170,l:"A1"},dimmA2:{x:422,y:50,w:14,h:170,l:"A2"},dimmB1:{x:444,y:50,w:14,h:170,l:"B1"},dimmB2:{x:466,y:50,w:14,h:170,l:"B2"},atx24:{x:510,y:120,w:26,h:100,l:"24-pin ATX"},eps:{x:250,y:16,w:60,h:22,l:"8-pin CPU (EPS)"},m2:{x:150,y:250,w:200,h:24,l:"M.2 (PCIe x4 NVMe)"},pcie16:{x:80,y:300,w:330,h:20,l:"PCIe x16"},pcie1:{x:80,y:350,w:110,h:16,l:"PCIe x1"},sata:{x:500,y:320,w:36,h:60,l:"SATA ports"},front:{x:430,y:410,w:70,h:20,l:"Front panel header"},cmos:{x:300,y:360,w:34,h:34,l:"CMOS battery"}};
+  const parts=[
+   {id:"strap",n:"Anti-static wrist strap",to:["chassis"]},
+   {id:"cpu",n:"CPU (LGA1700)",to:["socket"]},
+   {id:"paste",n:"Thermal paste",to:["socket"],need:["cpu"]},
+   {id:"cooler",n:"CPU cooler",to:["socket"],need:["cpu"]},
+   {id:"ram1",n:"DDR5 DIMM #1",to:["dimmA1","dimmA2","dimmB1","dimmB2"]},
+   {id:"ram2",n:"DDR5 DIMM #2",to:["dimmA1","dimmA2","dimmB1","dimmB2"]},
+   {id:"ddr4",n:"DDR4 DIMM (spare)",to:[],bad:"DDR4 won't fit a DDR5 slot. The key notch is in a different place."},
+   {id:"sodimm",n:"SO-DIMM (laptop RAM)",to:[],bad:"SO-DIMM is laptop memory. Desktops take full-size DIMMs."},
+   {id:"nvme",n:"M.2 NVMe SSD",to:["m2"]},
+   {id:"gpu",n:"Graphics card",to:["pcie16"],wrong:{pcie1:"A GPU needs the x16 slot. An x1 slot doesn't have the lanes (or the length)."}},
+   {id:"p24",n:"24-pin ATX cable",to:["atx24"]},
+   {id:"p8",n:"8-pin EPS cable",to:["eps"]},
+   {id:"pcie8",n:"8-pin PCIe cable",to:["pcie16"],need:["gpu"]},
+   {id:"fp",n:"Front panel connectors",to:["front"]},
+  ];
+  const st={placed:{},ram:[],log:[],sel:null,errors:0};
+  const has=id=>!!st.placed[id];
+  function log(m,c){st.log.unshift({m,c});}
+  function render(){
+    const ramSlots=["dimmA1","dimmA2","dimmB1","dimmB2"];
+    const avail=st.sel?(st.sel.to||[]).concat(st.sel.wrong?Object.keys(st.sel.wrong):[]):[];
+    let svg=`<svg class="board" viewBox="0 0 620 460" role="img" aria-label="ATX motherboard"><rect x="20" y="8" width="580" height="440" rx="10" fill="#1F4D3A" stroke="#123326" stroke-width="3"/>
+      <text x="34" y="440" fill="#9FD3B6" font-size="12" font-family="monospace">ATX · DDR5 · dual channel: use A2 + B2 first</text>`;
+    for(const [k,z] of Object.entries(zones)){
+      let fill="#2C6A50",stroke="#9FD3B6",label=z.l,extra="";
+      if(k==="socket"){fill=has("cpu")?"#B9C2C9":"#3A7A5E";if(has("cooler"))fill="#6B7780";label=has("cooler")?"Cooler installed":has("paste")?"CPU + paste":has("cpu")?"CPU seated":z.l;if(has("paste")&&!has("cooler"))extra=`<circle cx="${z.x+z.w/2}" cy="${z.y+z.h/2}" r="8" fill="#ddd"/>`}
+      if(ramSlots.includes(k)){fill=st.ram.includes(k)?"#3B6FD8":"#173E2E"}
+      if(k==="m2"&&has("nvme"))fill="#222";
+      if(k==="pcie16"&&has("gpu")){fill="#333";label="GPU"+(has("pcie8")?" + 8-pin power":" (needs power)")}
+      if(k==="atx24"&&has("p24"))fill="#E0A847";
+      if(k==="eps"&&has("p8"))fill="#E0A847";
+      if(k==="front"&&has("fp"))fill="#E0A847";
+      svg+=`<g class="zone ${avail.includes(k)?"avail":""}" data-z="${k}" tabindex="0" role="button" aria-label="${esc(z.l)}"><rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>${extra}<rect class="hit" x="${z.x-4}" y="${z.y-4}" width="${z.w+8}" height="${z.h+8}" rx="6"/>${ramSlots.includes(k)?`<text x="${z.x+7}" y="${z.y+z.h+14}" fill="#CFEBDD" font-size="10" text-anchor="middle" font-family="monospace">${z.l}</text>`:`<text x="${z.x+z.w/2}" y="${z.y+z.h/2+4}" fill="#E8F5EE" font-size="11" text-anchor="middle" font-family="sans-serif">${esc(label)}</text>`}</g>`;
+    }
+    svg+=`<g class="zone ${avail.includes("chassis")?"avail":""}" data-z="chassis" tabindex="0" role="button" aria-label="Bare metal chassis"><rect x="540" y="14" width="56" height="40" rx="4" fill="#8A9AA3"/><rect class="hit" x="536" y="10" width="64" height="48" rx="6"/><text x="568" y="38" fill="#111" font-size="10" text-anchor="middle">Chassis</text></g>`;
+    svg+=`</svg>`;
+    const done=parts.filter(p=>!p.bad).every(p=>has(p.id));
+    root.innerHTML=`<div class="labgrid"><div class="card"><div class="board-wrap">${svg}</div></div><div class="card"><h3 style="margin-bottom:6px">Parts tray</h3><p class="muted" style="font-size:13px;margin:0 0 10px">Pick a part, then click where it goes. Order matters.</p><div class="parts">${parts.map(p=>`<button class="part ${st.sel&&st.sel.id===p.id?"sel":""} ${has(p.id)||(p.id.startsWith("ram")&&has(p.id))?"used":""}" data-p="${p.id}">${esc(p.n)}</button>`).join("")}</div>
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="post" ${done?"":"disabled"}>Power on (POST)</button><button class="btn ghost" id="reset">Reset bench</button></div><h3 style="margin:16px 0 8px;font-size:15px">Bench log</h3><div class="log">${st.log.map(l=>`<div class="${l.c||""}">${esc(l.m)}</div>`).join("")||`<div>Start by grounding yourself.</div>`}</div></div></div>`;
+    $$(".part",root).forEach(b=>b.onclick=()=>{const p=parts.find(x=>x.id===b.dataset.p);if(p.bad){st.errors++;log(p.bad,"r");st.sel=null}else st.sel=p;render()});
+    $$(".zone",root).forEach(g=>{const act=()=>place(g.dataset.z);g.onclick=act;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();act()}}});
+    $("#reset").onclick=()=>labPC(root);
+    $("#post").onclick=()=>{const ch=st.ram.slice().sort().join("+");const dual=ch==="dimmA2+dimmB2";
+      log(dual?"Memory running in dual-channel (A2 + B2).":"Memory is in "+st.ram.map(s=>zones[s].l).join(" + ")+". Check the manual: A2 + B2 enables dual-channel on most boards.",dual?"g":"y");
+      log(`POST passed. Beep! Entering UEFI setup. Mistakes on the bench: ${st.errors}.`,"g");
+      if(st.errors<=2&&dual)log("Clean build. Ready to install an OS.","g");
+      labDone("pcbuild");render()};
+  }
+  function place(z){
+    const p=st.sel;if(!p){log("Pick a part from the tray first.","y");return render()}
+    if(p.wrong&&p.wrong[z]){st.errors++;log(p.wrong[z],"r");return render()}
+    if(!p.to.includes(z)){st.errors++;log(`${p.n} doesn't go in ${(zones[z]||{l:z}).l}.`,"r");return render()}
+    if(!has("strap")&&p.id!=="strap"){st.errors++;log("ESD risk! Put on the anti-static strap and clip it to bare chassis metal before you touch components.","r");return render()}
+    if(p.need&&!p.need.every(has)){st.errors++;log(`Install ${p.need.join(", ")} first.`,"r");return render()}
+    if(p.id==="cooler"&&!has("paste")){st.errors++;log("Cooler mounted with no thermal paste. That CPU will overheat and shut down. Remove it, add a pea-sized drop of paste, and remount.","r");return render()}
+    if(p.id==="paste"&&has("cooler")){log("The cooler is already on.","y");return render()}
+    if(p.id.startsWith("ram")){if(st.ram.includes(z)){log("That slot is taken.","y");return render()}st.ram.push(z)}
+    st.placed[p.id]=z;st.sel=null;
+    const msgs={strap:"Wrist strap clipped to the chassis. You're grounded.",cpu:"CPU aligned with the triangle marker and dropped in. Retention arm closed. No force needed.",paste:"Pea-sized dot of thermal paste applied.",cooler:"Cooler mounted and the fan plugged into CPU_FAN.",nvme:"NVMe SSD seated at an angle and secured with one screw.",gpu:"GPU clicked into the top PCIe x16 slot.",p24:"24-pin ATX power connected.",p8:"8-pin EPS CPU power connected.",pcie8:"8-pin PCIe power (150 W) connected to the GPU.",fp:"Power switch, reset and LED leads connected to the front panel header.",ram1:"DIMM seated in "+zones[z]?.l+". Both latches clicked.",ram2:"DIMM seated in "+zones[z]?.l+". Both latches clicked."};
+    log(msgs[p.id]||"Installed.","g");render();
+  }
+  render();
+}
+
+/* Wiring */
+function labWiring(root){
+  const COL={wo:["White/Orange","linear-gradient(90deg,#fff 0 40%,#E8742A 40% 60%,#fff 60%)"],o:["Orange","#E8742A"],wg:["White/Green","linear-gradient(90deg,#fff 0 40%,#2F9E5B 40% 60%,#fff 60%)"],g:["Green","#2F9E5B"],wb:["White/Blue","linear-gradient(90deg,#fff 0 40%,#2F6FDB 40% 60%,#fff 60%)"],b:["Blue","#2F6FDB"],wbr:["White/Brown","linear-gradient(90deg,#fff 0 40%,#8A5A3B 40% 60%,#fff 60%)"],br:["Brown","#8A5A3B"]};
+  const STD={B:["wo","o","wg","b","wb","g","wbr","br"],A:["wg","g","wo","b","wb","o","wbr","br"]};
+  let std=Math.random()<.5?"A":"B",pins=Array(8).fill(null),sel=null,checked=null,wins=S.labs.wiringWins||0;
+  const draw=()=>{root.innerHTML=`<div class="card"><p>Ticket: <b>Terminate this patch cable to T568${std}.</b> Pick a wire, then the pin it goes to. The clip faces away from you and pin 1 is on the left.</p>
+   <div class="pins">${pins.map((p,i)=>`<button class="pin ${checked?(checked[i]?"ok":"no"):""}" data-i="${i}" aria-label="Pin ${i+1}: ${p?COL[p][0]:"empty"}"><span class="w" style="${p?`background:${COL[p][1]};border-style:solid`:""}"></span><span class="n">${i+1}</span></button>`).join("")}</div>
+   <div class="wires">${Object.keys(COL).map(k=>`<button class="wirebtn ${sel===k?"sel":""}" data-w="${k}" ${pins.includes(k)?"disabled style='opacity:.35'":""}><i style="background:${COL[k][1]}"></i>${COL[k][0]}</button>`).join("")}</div>
+   <div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" id="chk" ${pins.every(Boolean)?"":"disabled"}>Crimp and test</button><button class="btn ghost" id="clr">Clear</button><button class="btn ghost" id="sw">Switch to T568${std==="A"?"B":"A"}</button></div>
+   <p class="muted" id="res" style="text-align:center;margin-top:12px">${checked?(checked.every(Boolean)?`Cable tester: all 8 pins pass. T568${std} wired correctly.`:`Cable tester: ${checked.filter(x=>!x).length} pin(s) miswired. Tip: A and B swap only the orange and green pairs.`):`Correct terminations: ${wins}. Do one of each standard to finish the lab.`}</p></div>`;
+   $$(".wirebtn",root).forEach(b=>b.onclick=()=>{sel=b.dataset.w;draw()});
+   $$(".pin",root).forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(checked)checked=null;if(sel){pins=pins.map(p=>p===sel?null:p);pins[i]=sel;sel=null}else pins[i]=null;draw()});
+   $("#clr").onclick=()=>{pins=Array(8).fill(null);checked=null;draw()};
+   $("#sw").onclick=()=>{std=std==="A"?"B":"A";pins=Array(8).fill(null);checked=null;draw()};
+   $("#chk").onclick=()=>{checked=pins.map((p,i)=>p===STD[std][i]);if(checked.every(Boolean)){wins++;S.labs.wiringWins=wins;S.labs["wiring"+std]=1;if(S.labs.wiringA&&S.labs.wiringB)labDone("wiring");else save();addXp(3)}draw()};};
+  draw();
+}
+
+/* RAID */
+function labRaid(root){
+  const LV={"0":{min:2,ft:0,cap:n=>n,d:"Striping. Fast, zero redundancy."},"1":{min:2,ft:n=>n-1,cap:n=>1,d:"Mirroring. Every disk holds a full copy."},"5":{min:3,ft:1,cap:n=>n-1,d:"Striping with single distributed parity."},"6":{min:4,ft:2,cap:n=>n-2,d:"Striping with double parity."},"10":{min:4,ft:"1 per mirror pair",cap:n=>n/2,d:"Stripe of mirrors. Needs an even number of drives."}};
+  const CH=[{q:"You have six 4 TB drives. The array must survive ANY two simultaneous failures. Which level gives the most usable space?",a:"6",n:6,s:4,cap:16},{q:"Three 2 TB drives, maximize capacity but survive one failure.",a:"5",n:3,s:2,cap:4},{q:"Two 8 TB drives for an OS boot volume that must survive one failure.",a:"1",n:2,s:8,cap:8},{q:"Four 4 TB drives: best write performance AND redundancy, capacity is secondary.",a:"10",n:4,s:4,cap:8}];
+  let lv="5",n=4,size=4,failed=new Set(),ci=0,score=S.labs.raidScore||0;
+  const draw=()=>{const L=LV[lv];const valid=n>=L.min&&!(lv==="10"&&n%2);
+    let status="Healthy",cls="ok";const f=failed.size;
+    if(valid&&f){if(lv==="0"){status="FAILED: all data lost";cls="bad"}else if(lv==="1"){status=f>=n?"FAILED":"Degraded";cls=f>=n?"bad":"warn"}else if(lv==="5"){status=f>1?"FAILED: data lost":"Degraded: replace the drive and rebuild";cls=f>1?"bad":"warn"}else if(lv==="6"){status=f>2?"FAILED":"Degraded";cls=f>2?"bad":"warn"}else{const pairs=[];for(let i=0;i<n;i+=2)pairs.push(failed.has(i)&&failed.has(i+1));status=pairs.some(Boolean)?"FAILED: a whole mirror pair is gone":"Degraded";cls=pairs.some(Boolean)?"bad":"warn"}}
+    const blocks=i=>{let out=[];for(let r=0;r<4;r++){let t="D",c="var(--blue)";if(lv==="1"){t="M";c="var(--green)"}else if(lv==="5"&&(r%n)===(n-1-i)%n){t="P";c="var(--orange)"}else if(lv==="6"&&((r+i)%n===0||(r+i)%n===1)){t=(r+i)%n?"Q":"P";c="var(--orange)"}else if(lv==="10"){t=i%2?"M":"D";c=i%2?"var(--green)":"var(--blue)"}out.push(`<span class="blk" style="background:${c}">${t}</span>`)}return out.join("")};
+    const ch=CH[ci%CH.length];
+    root.innerHTML=`<div class="labgrid"><div class="card"><div class="selectline"><label for="lv">RAID level</label><select id="lv">${Object.keys(LV).map(k=>`<option ${k===lv?"selected":""} value="${k}">RAID ${k}</option>`).join("")}</select><label for="nd">Drives</label><input id="nd" type="number" min="2" max="8" value="${n}" style="width:70px"><label for="sz">TB each</label><select id="sz">${[1,2,4,8].map(s=>`<option ${s===size?"selected":""}>${s}</option>`).join("")}</select></div>
+     <p class="muted" style="margin:8px 0">${L.d} Minimum drives: <b>${L.min}</b>.</p>
+     ${valid?`<div class="disks">${Array.from({length:n},(_,i)=>`<button class="disk ${failed.has(i)?"failed":""}" data-d="${i}" aria-label="Disk ${i}${failed.has(i)?" failed":""}. Click to toggle failure">${blocks(i)}<span class="cap">Disk ${i}<br>${size} TB</span></button>`).join("")}</div>
+     <p style="margin-top:12px">Usable: <b class="mono">${L.cap(n)*size} TB</b> of ${n*size} TB raw · Survives: <b>${typeof L.ft==="function"?L.ft(n):L.ft} drive failure(s)</b></p><p>Status: <span class="pill ${cls}">${status}</span> <span class="muted" style="font-size:13px">Click a disk to fail it.</span></p>`:`<p class="pill bad">RAID ${lv} needs at least ${L.min} drives${lv==="10"?" and an even number":""}.</p>`}
+     <p class="muted" style="font-size:13px">Legend: D = data, M = mirror copy, P/Q = parity. RAID is not a backup.</p></div>
+     <div class="card"><h3>Challenge ${ci%CH.length+1} of ${CH.length}</h3><p>${ch.q}</p><div class="opts">${Object.keys(LV).map(k=>`<button class="opt" data-a="${k}">RAID ${k}</button>`).join("")}</div><p id="cr" class="muted" style="margin-top:10px">Score: ${score}/${CH.length}</p></div></div>`;
+    $("#lv").onchange=e=>{lv=e.target.value;failed.clear();draw()};$("#nd").onchange=e=>{n=Math.max(2,Math.min(8,+e.target.value||2));failed.clear();draw()};$("#sz").onchange=e=>{size=+e.target.value;draw()};
+    $$(".disk",root).forEach(b=>b.onclick=()=>{const i=+b.dataset.d;failed.has(i)?failed.delete(i):failed.add(i);draw()});
+    $$("[data-a]",root).forEach(b=>b.onclick=()=>{const ok=b.dataset.a===ch.a;b.classList.add(ok?"right":"wrong");$$("[data-a]",root).forEach(x=>x.disabled=true);
+      $("#cr").innerHTML=(ok?"Correct. ":"Not quite. ")+`RAID ${ch.a} gives ${ch.cap} TB usable here. <button class="btn ghost" id="nx" style="padding:6px 10px">Next challenge</button>`;
+      if(ok){score++;S.labs.raidScore=score;if(score>=CH.length)labDone("raid");else save()}
+      $("#nx").onclick=()=>{ci++;lv=ch.a;n=ch.n;size=ch.s;failed.clear();draw()}});
+  };draw();
+}
+
+/* Terminals */
+function labTerm(kind){
+  const root=$("#lab");
+  const W={ip:"169.254.88.12",mask:"255.255.0.0",gw:"",admin:true,renewed:false,mapped:false};
+  const lin={cwd:"/home/tech",perms:{"/home/tech/backup.sh":"-rw-r--r--"},installed:new Set()};
+  const missions=kind==="win"?[
+   {t:"Ticket 4471: 'No internet'",p:"Check this PC's IP configuration.",m:/^ipconfig$/},
+   {t:"Spot the clue",p:"169.254.x.x is APIPA, so DHCP failed. The cable's back in, so release the old address.",m:/^ipconfig \/release$/},
+   {t:"Get a new lease",p:"Ask DHCP for a fresh address.",m:/^ipconfig \/renew$/},
+   {t:"Test the local stack",p:"Ping the loopback address.",m:/^ping( -n \d+)? 127\.0\.0\.1$/},
+   {t:"Test the gateway",p:"Ping the default gateway you saw in ipconfig.",m:/^ping( -n \d+)? 192\.168\.1\.1$/},
+   {t:"Test past the router",p:"Ping Quad9 at 9.9.9.9.",m:/^ping( -n \d+)? 9\.9\.9\.9$/},
+   {t:"Check name resolution",p:"Look up www.example.com in DNS.",m:/^nslookup www\.example\.com$/},
+   {t:"Map the path",p:"Trace the route to 9.9.9.9.",m:/^tracert 9\.9\.9\.9$/},
+   {t:"Full details",p:"Show the DNS servers and MAC address too.",m:/^ipconfig \/all$/},
+   {t:"Ticket 4472: shared drive",p:"Map H: to \\\\fs01\\shared",m:/^net use h: \\\\fs01\\shared$/},
+   {t:"Ticket 4473: corrupt system files",p:"Repair protected Windows files.",m:/^sfc \/scannow$/},
+   {t:"Fix file system errors",p:"Check C: and fix logical errors.",m:/^chkdsk( c:)? \/f$/},
+   {t:"Policy didn't apply",p:"Force a Group Policy refresh.",m:/^gpupdate \/force$/},
+   {t:"Verify policies",p:"Show the applied policy summary.",m:/^gpresult \/r$/},
+   {t:"Who's signed in?",p:"Show the current user and groups.",m:/^whoami( \/all)?$/},
+   {t:"Close the ticket",p:"Record the device name for the ticket.",m:/^hostname$/},
+  ]:[
+   {t:"Where am I?",p:"Print the working directory.",m:/^pwd$/},
+   {t:"Look around",p:"List files with permissions (long format).",m:/^ls -l$/},
+   {t:"Read the manual",p:"Open the manual page for ls.",m:/^man ls$/},
+   {t:"Make the script runnable",p:"backup.sh must be rwx for the owner and read-only for group and others.",m:/^chmod 744 backup\.sh$|^chmod u\+x,go=r backup\.sh$/},
+   {t:"Confirm it",p:"List the files again to check the permissions.",m:/^ls -l$/,after:3},
+   {t:"Go to the logs",p:"Change to /var/log.",m:/^cd \/var\/log\/?$/},
+   {t:"Hunt failed logins",p:"Search auth.log for the word failed.",m:/^grep failed auth\.log$/},
+   {t:"Check DNS settings",p:"Show the resolver config file.",m:/^cat \/etc\/resolv\.conf$/},
+   {t:"Check the interface",p:"Show this host's IP addresses.",m:/^ip (a|addr|address)( show)?$/},
+   {t:"DNS lookup",p:"Query DNS for example.com with the detailed tool.",m:/^dig example\.com$/},
+   {t:"Disk space alert",p:"Show free space per file system, human-readable.",m:/^df -h$/},
+   {t:"What's eating /var/log?",p:"Show disk usage of the current directory, human-readable.",m:/^du -h( \.)?$|^du -sh( \.)?$/},
+   {t:"Install a tool",p:"Install wireshark with the Ubuntu package manager (as superuser).",m:/^sudo apt (install|-y install|install -y) wireshark$/},
+   {t:"Running processes",p:"List every running process.",m:/^ps (-e|-ef|aux)$/},
+   {t:"Live resources",p:"Open the live process and resource monitor.",m:/^top$/},
+  ];
+  let mi=0; const lines=[]; const hist=[];let hi=0;
+  const prompt=()=>kind==="win"?"C:\\Users\\tech>":`tech@srv01:${lin.cwd.replace("/home/tech","~")}$`;
+  const out=(t,c)=>lines.push({t,c});
+  const pingOut=(host,ok)=>ok?`\nPinging ${host} with 32 bytes of data:\nReply from ${host}: bytes=32 time=${host.startsWith("127")?"<1":host.startsWith("192")?"1":"18"}ms TTL=${host.startsWith("9.")?"57":"128"}\nReply from ${host}: bytes=32 time=${host.startsWith("9.")?"17":"1"}ms TTL=${host.startsWith("9.")?"57":"128"}\nReply from ${host}: bytes=32 time=${host.startsWith("9.")?"19":"1"}ms TTL=${host.startsWith("9.")?"57":"128"}\nReply from ${host}: bytes=32 time=${host.startsWith("9.")?"18":"1"}ms TTL=${host.startsWith("9.")?"57":"128"}\n\nPing statistics for ${host}:\n    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)`:`\nPinging ${host} with 32 bytes of data:\nPING: transmit failed. General failure.\nPING: transmit failed. General failure.\n\nPing statistics for ${host}:\n    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss)`;
+  function win(cmd){
+    const c=cmd.trim().toLowerCase().replace(/\s+/g," ");
+    if(c==="help")return out("Try: ipconfig, ipconfig /all, ipconfig /release, ipconfig /renew, ping, tracert, pathping, nslookup, netstat -a/-b/-n, net use, net user, hostname, whoami, winver, sfc /scannow, chkdsk /f, gpupdate /force, gpresult /r, dir, cd, md, cls","dim");
+    if(c==="cls"){lines.length=0;return}
+    if(c==="ipconfig"||c==="ipconfig /all"){let s=`\nWindows IP Configuration\n${c.endsWith("all")?"\n   Host Name . . . . . . . . . . . . : WS-TECH-042\n":""}\nEthernet adapter Ethernet:\n\n${c.endsWith("all")?"   Description . . . . . . . . . . . : Intel(R) Ethernet Connection I219-V\n   Physical Address. . . . . . . . . : 3C-52-82-1A-7F-09\n   DHCP Enabled. . . . . . . . . . . : Yes\n":""}   IPv4 Address. . . . . . . . . . . : ${W.ip}\n   Subnet Mask . . . . . . . . . . . : ${W.mask}\n   Default Gateway . . . . . . . . . : ${W.gw}${c.endsWith("all")&&W.renewed?"\n   DHCP Server . . . . . . . . . . . : 192.168.1.1\n   DNS Servers . . . . . . . . . . . : 192.168.1.10\n                                       9.9.9.9":""}`;return out(s)}
+    if(c==="ipconfig /release"){W.ip="0.0.0.0";W.mask="0.0.0.0";W.gw="";return out("\nEthernet adapter Ethernet:\n\n   IPv4 Address. . . . . . . . . . . : 0.0.0.0 (released)")}
+    if(c==="ipconfig /renew"){W.ip="192.168.1.57";W.mask="255.255.255.0";W.gw="192.168.1.1";W.renewed=true;return out("\nEthernet adapter Ethernet:\n\n   IPv4 Address. . . . . . . . . . . : 192.168.1.57\n   Subnet Mask . . . . . . . . . . . : 255.255.255.0\n   Default Gateway . . . . . . . . . : 192.168.1.1","ok")}
+    if(c==="ipconfig /flushdns")return out("\nWindows IP Configuration\n\nSuccessfully flushed the DNS Resolver Cache.");
+    let m=c.match(/^ping(?: -[tn](?: \d+)?)? (\S+)$/);if(m){const h=m[1];const ok=h==="127.0.0.1"||(W.renewed&&(h.startsWith("192.168.1.")||h==="9.9.9.9"||h==="8.8.8.8"||h.includes(".com")));return out(pingOut(h.includes(".com")?"93.184.215.14":h,ok),ok?"":"err")}
+    m=c.match(/^(tracert|pathping) (\S+)$/);if(m){if(!W.renewed)return out("Unable to contact destination: General failure.","err");return out(`\nTracing route to ${m[2]} over a maximum of 30 hops\n\n  1    <1 ms    <1 ms    <1 ms  192.168.1.1\n  2     8 ms     7 ms     9 ms  100.64.0.1\n  3    12 ms    11 ms    12 ms  isp-core-01.example.net [203.0.113.9]\n  4    17 ms    18 ms    17 ms  dns9.quad9.net [9.9.9.9]\n\nTrace complete.${m[1]==="pathping"?"\n\nComputing statistics for 100 seconds...\n  Hop  RTT    Lost  Address\n  1    0ms    0%    192.168.1.1\n  4    17ms   0%    9.9.9.9":""}`)}
+    m=c.match(/^nslookup (\S+)$/);if(m){if(!W.renewed)return out("DNS request timed out.\n    timeout was 2 seconds.\n*** Can't find server name for address 192.168.1.10: Timed out","err");return out(`Server:  dc01.corp.local\nAddress:  192.168.1.10\n\nNon-authoritative answer:\nName:    ${m[1]}\nAddresses:  2606:2800:21f:cb07:6820:80da:af6b:8b2c\n          93.184.215.14`)}
+    if(/^netstat( -[abn]+)*$/.test(c))return out(`\nActive Connections\n\n  Proto  Local Address          Foreign Address        State\n  TCP    192.168.1.57:49712     20.42.65.92:443        ESTABLISHED${c.includes("b")?"\n [msedge.exe]":""}\n  TCP    192.168.1.57:49720     192.168.1.20:445       ESTABLISHED${c.includes("b")?"\n [System]":""}\n  TCP    0.0.0.0:3389           0.0.0.0:0              LISTENING${c.includes("b")?"\n  TermService\n [svchost.exe]":""}`);
+    m=c.match(/^net use (\w:) (\\\\\S+)$/);if(m){if(!W.renewed)return out("System error 53 has occurred.\n\nThe network path was not found.","err");W.mapped=true;return out("The command completed successfully.","ok")}
+    if(c==="net use")return out(W.mapped?"Status       Local     Remote\n-------------------------------------------\nOK           H:        \\\\fs01\\shared":"There are no entries in the list.");
+    if(/^net user/.test(c))return out("User name                    tech\nFull Name                    Field Technician\nAccount active               Yes\nLocal Group Memberships      *Administrators  *Users\nThe command completed successfully.");
+    if(c==="hostname")return out("WS-TECH-042");
+    if(/^whoami/.test(c))return out(c.includes("/all")?"USER INFORMATION\n----------------\nUser Name      SID\ncorp\\tech      S-1-5-21-3623811015-3361044348-30300820-1013\n\nGROUP INFORMATION\n-----------------\nBUILTIN\\Administrators\nCORP\\Domain Users\nCORP\\Field Techs":"corp\\tech");
+    if(c==="winver")return out("[About Windows dialog opened]  Windows 11 Pro  Version 24H2 (OS Build 26100.2314)","dim");
+    if(c==="sfc /scannow")return out("\nBeginning system scan.  This process will take some time.\nVerification 100% complete.\n\nWindows Resource Protection found corrupt files and successfully repaired them.","ok");
+    if(/^chkdsk( c:)? \/[fr]$/.test(c))return out("The type of the file system is NTFS.\nCannot lock current drive.\n\nChkdsk cannot run because the volume is in use by another process. Would you like to schedule this volume to be checked the next time the system restarts? (Y/N) Y\n\nThis volume will be checked the next time the system restarts.","ok");
+    if(c==="chkdsk")return out("The type of the file system is NTFS.\nWARNING!  /F parameter not specified.\nRunning CHKDSK in read-only mode.\n...\nWindows has scanned the file system and found no problems.");
+    if(c==="gpupdate /force"||c==="gpupdate")return out("Updating policy...\n\nComputer Policy update has completed successfully.\nUser Policy update has completed successfully.","ok");
+    if(/^gpresult \/r/.test(c))return out("COMPUTER SETTINGS\n------------------\n    Applied Group Policy Objects\n    -----------------------------\n        Default Domain Policy\n        Workstation Baseline\n\nUSER SETTINGS\n--------------\n    Applied Group Policy Objects\n        Map Shared Drives\n        Field Tech Desktop");
+    if(c==="dir")return out(" Volume in drive C is OS\n Directory of C:\\Users\\tech\n\n11/30/2026  09:14 AM    <DIR>          Desktop\n11/30/2026  09:14 AM    <DIR>          Documents\n11/30/2026  09:14 AM    <DIR>          Downloads\n               0 File(s)              0 bytes\n               3 Dir(s)  212,448,256,000 bytes free");
+    if(/^(cd|md|mkdir|rd|rmdir)\b/.test(c))return out("");
+    if(/^format|^diskpart/.test(c))return out("Let's not wipe anything on a training PC. (In real life: format and diskpart can destroy data. Double-check the target.)","err");
+    return out(`'${cmd.split(" ")[0]}' is not recognized as an internal or external command,\noperable program or batch file.`,"err");
+  }
+  const LFS={"/home/tech":["backup.sh","notes.txt","reports"],"/var/log":["auth.log","syslog","apt"],"/etc":["hosts","resolv.conf","fstab","passwd","shadow"]};
+  function lnx(cmd){
+    const c=cmd.trim().replace(/\s+/g," ");
+    if(c==="help")return out("Try: pwd, ls -l, cd, cat, grep, find, chmod, chown, man, ip address, ping, dig, curl, df -h, du -h, ps -e, top, sudo apt install, clear","dim");
+    if(c==="clear"){lines.length=0;return}
+    if(c==="pwd")return out(lin.cwd);
+    if(/^ls( -l| -la| -al)?$/.test(c)){const f=LFS[lin.cwd]||[];if(!c.includes("-l"))return out(f.join("  "));return out(f.map(n=>{const p=lin.perms[lin.cwd+"/"+n]||(n==="reports"||n==="apt"?"drwxr-xr-x":n==="shadow"?"-rw-r-----":"-rw-r--r--");return `${p} 1 ${n==="shadow"?"root shadow":"tech tech "} ${String(n.length*97).padStart(5)} Nov 30 09:14 ${n}`}).join("\n"))}
+    let m=c.match(/^cd ?(.*)$/);if(m){let t=m[1]||"/home/tech";if(t==="~")t="/home/tech";if(t===".."){lin.cwd=lin.cwd.split("/").slice(0,-1).join("/")||"/";return}t=t.replace(/\/$/,"");if(!t.startsWith("/"))t=lin.cwd+"/"+t;if(LFS[t]||t==="/"||t==="/home"||t==="/var"){lin.cwd=t;return}return out(`bash: cd: ${m[1]}: No such file or directory`,"err")}
+    m=c.match(/^man (\S+)$/);if(m)return out(`${m[1].toUpperCase()}(1)                User Commands               ${m[1].toUpperCase()}(1)\n\nNAME\n       ${m[1]} - ${({ls:"list directory contents",chmod:"change file mode bits",grep:"print lines that match patterns",df:"report file system space usage"})[m[1]]||"command reference"}\n\nSYNOPSIS\n       ${m[1]} [OPTION]... [FILE]...\n\n(press q to quit)`,"dim");
+    m=c.match(/^chmod (\S+) (\S+)$/);if(m){const f=lin.cwd+"/"+m[2];if(!(LFS[lin.cwd]||[]).includes(m[2]))return out(`chmod: cannot access '${m[2]}': No such file or directory`,"err");const map={"7":"rwx","6":"rw-","5":"r-x","4":"r--","0":"---","3":"-wx","2":"-w-","1":"--x"};if(/^[0-7]{3}$/.test(m[1]))lin.perms[f]="-"+[...m[1]].map(d=>map[d]).join("");else if(m[1]==="u+x")lin.perms[f]=(lin.perms[f]||"-rw-r--r--").replace(/^(-..)-/,"$1x");else if(m[1]==="u+x,go=r")lin.perms[f]="-rwxr--r--";return}
+    m=c.match(/^grep (\S+) (\S+)$/);if(m){if(m[2]!=="auth.log"||lin.cwd!=="/var/log")return out(`grep: ${m[2]}: No such file or directory`,"err");return out(`Nov 30 03:12:44 srv01 sshd[2211]: ${m[1]} password for root from 203.0.113.77 port 51122 ssh2\nNov 30 03:12:47 srv01 sshd[2211]: ${m[1]} password for root from 203.0.113.77 port 51122 ssh2\nNov 30 03:12:51 srv01 sshd[2214]: ${m[1]} password for admin from 203.0.113.77 port 51130 ssh2\n\n(Brute force against root over SSH: disable root login and use key auth.)`)}
+    m=c.match(/^cat (\S+)$/);if(m){const files={"/etc/resolv.conf":"nameserver 192.168.1.10\nnameserver 9.9.9.9\nsearch corp.local","/etc/hosts":"127.0.0.1   localhost\n192.168.1.20  fs01.corp.local fs01","/etc/fstab":"UUID=8c1f...  /      ext4  defaults  0 1\nUUID=91ab...  /data  xfs   defaults  0 2","/etc/passwd":"root:x:0:0:root:/root:/bin/bash\ntech:x:1000:1000:Field Tech:/home/tech:/bin/bash","/etc/shadow":null};let p=m[1].startsWith("/")?m[1]:lin.cwd+"/"+m[1];if(p in files){if(files[p]===null)return out("cat: /etc/shadow: Permission denied (try sudo)","err");return out(files[p])}if(p==="/home/tech/notes.txt")return out("TODO: fix backup.sh perms, check /var/log for failed logins");if(p==="/home/tech/backup.sh")return out("#!/bin/bash\nrsync -a /data /mnt/backup");return out(`cat: ${m[1]}: No such file or directory`,"err")}
+    if(/^ip (a|addr|address)( show)?$/.test(c))return out("1: lo: <LOOPBACK,UP> mtu 65536\n    inet 127.0.0.1/8 scope host lo\n2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500\n    link/ether 52:54:00:3a:9c:11\n    inet 192.168.1.30/24 brd 192.168.1.255 scope global eth0\n    inet6 fe80::5054:ff:fe3a:9c11/64 scope link");
+    if(c==="ip route")return out("default via 192.168.1.1 dev eth0\n192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.30");
+    m=c.match(/^ping( -c \d+)? (\S+)$/);if(m)return out(`PING ${m[2]} 56(84) bytes of data.\n64 bytes from ${m[2]}: icmp_seq=1 ttl=57 time=17.9 ms\n64 bytes from ${m[2]}: icmp_seq=2 ttl=57 time=18.2 ms\n64 bytes from ${m[2]}: icmp_seq=3 ttl=57 time=17.6 ms\n--- ${m[2]} ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss`);
+    m=c.match(/^dig (\S+)$/);if(m)return out(`; <<>> DiG 9.18 <<>> ${m[1]}\n;; ANSWER SECTION:\n${m[1]}.     300   IN   A   93.184.215.14\n\n;; Query time: 21 msec\n;; SERVER: 192.168.1.10#53`);
+    if(/^traceroute /.test(c))return out(" 1  192.168.1.1  0.4 ms\n 2  100.64.0.1  7.9 ms\n 3  9.9.9.9  17.3 ms");
+    if(/^curl /.test(c))return out("<!doctype html>\n<html><head><title>Example Domain</title></head>...");
+    if(c==="df -h"||c==="df")return out("Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda2        98G   91G  2.1G  98% /\n/dev/sdb1       1.8T  640G  1.1T  37% /data\ntmpfs           3.9G     0  3.9G   0% /dev/shm",c.includes("h")?"":"dim");
+    if(/^du -s?h( \.)?$/.test(c))return out(lin.cwd==="/var/log"?"12M\t./apt\n38G\t./journal\n2.1M\t./auth.log\n41G\t.\n\n(The journal is huge. Rotate/vacuum it to free space.)":"4.0K\t./reports\n24K\t.");
+    m=c.match(/^sudo apt (?:-y )?install(?: -y)? (\S+)$/);if(m){lin.installed.add(m[1]);return out(`[sudo] password for tech: ********\nReading package lists... Done\nThe following NEW packages will be installed:\n  ${m[1]}\nSetting up ${m[1]} ...\nDone.`,"ok")}
+    if(/^apt install/.test(c))return out("E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)\nE: Are you root? (Hint: use sudo)","err");
+    if(/^sudo dnf install/.test(c))return out("sudo: dnf: command not found  (This is Ubuntu. It uses apt. dnf is for Red Hat/Fedora.)","err");
+    if(/^ps( -e| -ef| aux)?$/.test(c))return out("  PID TTY          TIME CMD\n    1 ?        00:00:03 systemd\n  412 ?        00:00:00 sshd\n  877 ?        00:12:41 rsync\n 1203 pts/0    00:00:00 bash\n 1290 pts/0    00:00:00 ps");
+    if(c==="top")return out("top - 09:20:11 up 41 days,  load average: 0.42, 0.37, 0.30\nTasks: 112 total,   1 running\n%Cpu(s):  6.1 us,  2.0 sy, 91.6 id\nMiB Mem :   7951.2 total,   1204.9 free\n\n  PID USER   %CPU %MEM COMMAND\n  877 tech   38.2  4.1 rsync\n    1 root    0.3  0.2 systemd\n(press q to quit)");
+    if(/^sudo su|^su( -)?$/.test(c))return out("Password: ******** (You are now root until you type exit. Prefer sudo for single commands.)","dim");
+    if(/^find /.test(c))return out("./backup.sh");
+    if(/^chown /.test(c))return out("chown: changing ownership: Operation not permitted (use sudo)","err");
+    if(/^(nano|vi|vim) /.test(c))return out("[editor opened, then closed with Ctrl+X]","dim");
+    return out(`${c.split(" ")[0]}: command not found`,"err");
+  }
+  function draw(){
+    const done=mi>=missions.length;
+    root.innerHTML=`<div class="labgrid"><div><div class="term" id="term" aria-live="polite">${lines.map(l=>`<div class="${l.c||""}">${esc(l.t)}</div>`).join("")}<div class="in"><span>${esc(prompt())}</span><input id="cmd" aria-label="Command" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div><p class="muted" style="font-size:13px">Type <span class="mono">help</span> for commands. Up arrow recalls history. ${kind==="win"?"Windows commands are case-insensitive.":"Linux commands are case-sensitive."}</p></div>
+    <div class="card"><h3 style="margin-bottom:8px">${done?"All missions complete":"Missions"}</h3><div class="missions">${missions.map((m,i)=>`<div class="mission ${i<mi?"done":i===mi?"cur":""}"><b>${i<mi?"✓ ":""}${esc(m.t)}</b>${i<=mi?esc(m.p):""}</div>`).join("")}</div></div></div>`;
+    const t=$("#term");t.scrollTop=t.scrollHeight;const inp=$("#cmd");inp.focus({preventScroll:true});
+    t.onclick=()=>inp.focus();
+    inp.onkeydown=e=>{if(e.key==="ArrowUp"){if(hist.length){hi=Math.max(0,hi-1);inp.value=hist[hi]}e.preventDefault()}else if(e.key==="ArrowDown"){hi=Math.min(hist.length,hi+1);inp.value=hist[hi]||"";e.preventDefault()}else if(e.key==="Enter"){const v=inp.value;hist.push(v);hi=hist.length;out(prompt()+" "+v);if(v.trim()){kind==="win"?win(v):lnx(v);const m=missions[mi];if(m){const nv=v.trim().replace(/\s+/g," ");if(m.m.test(kind==="win"?nv.toLowerCase():nv)){mi++;out("✓ Mission complete: "+m.t,"ok");addXp(1);if(mi>=missions.length){out("All missions complete. Nice troubleshooting.","ok");labDone(kind==="win"?"wincli":"linux")}}}}draw()}};
+  }
+  out(kind==="win"?"Microsoft Windows [Version 10.0.26100.2314]\n(c) Microsoft Corporation. All rights reserved.\n":"Ubuntu 24.04 LTS srv01 tty1\nLast login: Sun Nov 30 08:58 from 192.168.1.57\n","dim");
+  draw();
+}
+
+/* SOHO */
+function labSoho(root){
+  const F=[
+   {id:"pw",l:"Admin password",h:"Router admin login",type:"sel",o:["admin (factory default)","Unique 16+ character passphrase"],good:1,why:"Default credentials are published online. Change them first."},
+   {id:"fw",l:"Firmware",h:"Installed: 1.0.4 (2021) · Available: 1.3.2",type:"sel",o:["Keep current version","Update to 1.3.2"],good:1,why:"Firmware updates patch known vulnerabilities."},
+   {id:"sec",l:"Wi-Fi security",h:"Main SSID",type:"sel",o:["Open","WEP","WPA2-Personal (TKIP)","WPA3-Personal (SAE/AES)"],good:3,why:"WPA3 (or at least WPA2-AES) is required. WEP and TKIP are broken."},
+   {id:"ssid",l:"SSID name",h:"Network name",type:"sel",o:["NETGEAR-4F2A (default)","Custom name, no company info"],good:1,why:"Default SSIDs reveal the router model. Don't advertise your company or address either."},
+   {id:"wps",l:"WPS",h:"Wi-Fi Protected Setup push-button/PIN",type:"sel",o:["Enabled","Disabled"],good:1,why:"The WPS PIN can be brute-forced. Disable it."},
+   {id:"upnp",l:"UPnP",h:"Let devices open ports automatically",type:"sel",o:["Enabled","Disabled"],good:1,why:"UPnP lets any device, malware included, open inbound ports."},
+   {id:"remote",l:"Remote management",h:"Admin page reachable from the internet",type:"sel",o:["Enabled on WAN port 8080","Disabled"],good:1,why:"Exposing the admin page to the internet invites attacks."},
+   {id:"pf",l:"Port forwarding",h:"Rule: TCP 3389 → 192.168.1.15 (old PC)",type:"sel",o:["Keep rule","Delete rule"],good:1,why:"Forwarding RDP to the internet is a top ransomware entry point. Use a VPN instead."},
+   {id:"guest",l:"Guest network",h:"For visitors",type:"sel",o:["Guest can reach the LAN","Guest isolated from the LAN"],good:1,why:"Isolate guest and IoT traffic from business devices."},
+   {id:"cf",l:"Content filtering",h:"Block known malicious and adult categories",type:"sel",o:["Off","On"],good:1,why:"Content and DNS filtering block known-bad sites."},
+  ];
+  const st={};F.forEach(f=>st[f.id]=0);let audit=null;
+  const draw=()=>{root.innerHTML=`<div class="router"><div class="rh"><span>SOHO-AX3000 · Admin console</span><span>192.168.1.1</span></div>${F.map(f=>`<div class="sect"><label for="s-${f.id}">${f.l}<span class="hint">${f.h}</span></label><div><select id="s-${f.id}" style="width:100%">${f.o.map((o,i)=>`<option value="${i}" ${st[f.id]===i?"selected":""}>${esc(o)}</option>`).join("")}</select>${audit?`<div style="margin-top:6px;font-size:13px" class="${audit[f.id]?"":"muted"}"><span class="pill ${audit[f.id]?"ok":"bad"}">${audit[f.id]?"Secure":"Fix this"}</span> ${esc(f.why)}</div>`:""}</div></div>`).join("")}</div>
+   <div class="row" style="margin-top:14px"><button class="btn primary" id="aud">Run security audit</button><span id="ascore" class="muted">${audit?`${Object.values(audit).filter(Boolean).length} / ${F.length} settings secure`:""}</span></div>`;
+   F.forEach(f=>$("#s-"+f.id).onchange=e=>{st[f.id]=+e.target.value;audit=null;draw()});
+   $("#aud").onclick=()=>{audit={};F.forEach(f=>audit[f.id]=st[f.id]===f.good);if(Object.values(audit).every(Boolean))labDone("soho");draw()};};
+  draw();
+}
+
+/* ---------- PRACTICE EXAM ---------- */
+let EX=null;
+function buildExam(core){
+  const units=C.units.filter(u=>u.core===core), W=core===1?C1W:C2W;
+  const pool=d=>shuffle(units.find(u=>u.d===d).lessons.flatMap(l=>l.steps.filter(s=>["MC","MS","TF","FI"].includes(s.k))));
+  const pbqPool=shuffle(units.flatMap(u=>u.lessons.flatMap(l=>l.steps.filter(s=>s.k==="MA"||s.k==="OR"))));
+  const pbq=pbqPool.slice(0,4);
+  const nonPbq=86; const qs=[];
+  W.forEach((w,i)=>{const n=Math.round(nonPbq*w/100);const p=pool(i+1);qs.push(...p.slice(0,n));
+    if(p.length<n){const g=shuffle(C.glossary.filter(x=>x.c===core&&x.dm===i+1)).slice(0,n-p.length);g.forEach(t=>{const others=shuffle(C.glossary.filter(x=>x.c===core&&x.id!==t.id)).slice(0,3);qs.push({k:"MC",id:"gq-"+t.id,q:`Which term matches this description: "${t.d}"?`,a:t.t,w:others.map(o=>o.t),x:`${t.t}: ${t.d}.`,lesson:{unit:units[i],obj:"Glossary"}})})}});
+  const all=pbq.concat(shuffle(qs)).slice(0,90).map(q=>Object.assign({},q));
+  all.forEach(clearSel);
+  return {core,qs:all,ans:{},flags:{},cur:0,start:Date.now(),limit:90*60*1000,done:false};
+}
+function viewExam(){
+  if(EX&&!EX.done)return drawExam();
+  const hist=S.exams.slice(-8).reverse();
+  app.innerHTML=`<p class="eyebrow">Practice exam</p><h1 style="font-size:28px;margin:4px 0 6px">Full-length simulation</h1><p class="muted" style="max-width:64ch">90 questions in 90 minutes, weighted like the real exam by domain. It opens with 4 performance-style items (matching and ordering), just like the real thing. Questions come from the lessons, so the more you've studied the more you'll recognize, but they're drawn from every domain.</p>
+  <div class="grid2" style="margin-top:14px"><div class="card"><h3>Core 1 · 220-1201</h3><p class="muted">Mobile 13% · Networking 23% · Hardware 25% · Virtualization/Cloud 11% · Troubleshooting 28%. Passing score: 675 / 900.</p><button class="btn primary" data-core="1">Start Core 1 exam</button></div>
+  <div class="card"><h3>Core 2 · 220-1202</h3><p class="muted">Operating Systems 28% · Security 28% · Software Troubleshooting 23% · Operational Procedures 21%. Passing score: 700 / 900.</p><button class="btn primary" data-core="2">Start Core 2 exam</button></div></div>
+  <div class="card" style="margin-top:12px"><h3>History</h3>${hist.length?hist.map(e=>`<div class="domrow"><span>${e.date} · Core ${e.c}</span><span class="bar"><i style="width:${e.pct}%;background:${e.score>=PASS[e.c]?"var(--green)":"var(--red)"}"></i></span><span class="mono">${e.score}</span></div>`).join(""):`<p class="muted">No attempts yet. Aim for 85% or more on two practice exams before you book the real one.</p>`}</div>
+  <p class="muted" style="font-size:13px;margin-top:12px">The 100 to 900 score here is an estimate (scaled linearly from your percent correct). CompTIA's real scaling isn't published, so use it as a guide.</p>`;
+  $$("[data-core]").forEach(b=>b.onclick=()=>{EX=buildExam(+b.dataset.core);drawExam()});
+}
+function drawExam(){
+  stopTimers();
+  const e=EX,q=e.qs[e.cur];
+  const remain=()=>Math.max(0,e.limit-(Date.now()-e.start));
+  const fmt=ms=>{const s=Math.floor(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
+  app.innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="eyebrow">Core ${e.core} practice exam · Question ${e.cur+1} of ${e.qs.length}${e.cur<4?" · Performance-based":""}</span><span class="timer" id="tm">${fmt(remain())}</span></div>
+  <div class="labgrid"><div class="card" id="qbox"></div><div class="card"><div class="qnav">${e.qs.map((x,i)=>`<button class="${e.ans[i]!==undefined?"ans":""} ${e.flags[i]?"flag":""} ${i===e.cur?"cur":""}" data-j="${i}" aria-label="Question ${i+1}">${i+1}</button>`).join("")}</div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" id="flag">${e.flags[e.cur]?"Unflag":"Flag for review"}</button><button class="btn orange" id="submit">Submit exam</button></div><p class="muted" style="font-size:13px">${Object.keys(e.ans).length} answered · ${Object.keys(e.flags).filter(k=>e.flags[k]).length} flagged</p></div></div>`;
+  const r=renderQ(q,()=>{e.ans[e.cur]=r.ready()?r.check().ok:undefined;if(!r.ready())delete e.ans[e.cur];$$(".qnav button")[e.cur].classList.toggle("ans",r.ready())});
+  e._r=r;$("#qbox").appendChild(r.el);
+  const nav=document.createElement("div");nav.className="row";nav.style.marginTop="16px";nav.innerHTML=`<button class="btn ghost" id="prev" ${e.cur?"":"disabled"}>Previous</button><button class="btn blue" id="next" style="margin-left:auto">${e.cur<e.qs.length-1?"Next":"Review and submit"}</button>`;$("#qbox").appendChild(nav);
+  const go=j=>{e.cur=j;drawExam()};
+  $("#prev").onclick=()=>go(e.cur-1);$("#next").onclick=()=>e.cur<e.qs.length-1?go(e.cur+1):$("#submit").click();
+  $$(".qnav button").forEach(b=>b.onclick=()=>go(+b.dataset.j));
+  $("#flag").onclick=()=>{e.flags[e.cur]=!e.flags[e.cur];drawExam()};
+  $("#submit").onclick=()=>{const un=e.qs.length-Object.keys(e.ans).length;const box=$("#qbox");box.innerHTML=`<h2 class="qtitle">Submit now?</h2><p>${un?`You have <b>${un}</b> unanswered question${un>1?"s":""}. Wrong answers don't count against you, so guess rather than leave blanks.`:"All questions answered."}</p><div class="row"><button class="btn orange" id="yes">Submit exam</button><button class="btn ghost" id="no">Keep working</button></div>`;$("#yes").onclick=gradeExam;$("#no").onclick=()=>drawExam()};
+  const tick=setInterval(()=>{const t=$("#tm");if(!t)return;t.textContent=fmt(remain());if(remain()<=0){clearInterval(tick);gradeExam()}},1000);timers.push(tick);
+  document.onkeydown=ev=>{if(ev.target.tagName==="INPUT")return;if(/^[1-9]$/.test(ev.key)&&r.keys)r.keys(+ev.key)};
+}
+function gradeExam(){
+  stopTimers();const e=EX;e.done=true;
+  const res=e.qs.map((q,i)=>!!e.ans[i]);const right=res.filter(Boolean).length;const pct=Math.round(right/e.qs.length*100);const score=Math.round(100+800*right/e.qs.length);
+  const dom={};e.qs.forEach((q,i)=>{const u=q.lesson.unit;const k=u.d+". "+u.name;dom[k]=dom[k]||[0,0];dom[k][1]++;if(res[i])dom[k][0]++;if(!res[i]&&QUESTIONS[q.id])S.miss[q.id]=(S.miss[q.id]||0)+1});
+  S.exams.push({c:e.core,score,pct,date:today()});addXp(30);save();
+  const pass=score>=PASS[e.core];
+  app.innerHTML=`<div class="done-screen"><p class="eyebrow">Core ${e.core} practice exam</p><p class="big" style="color:${pass?"var(--green)":"var(--red)"}">${score} / 900</p><p>${pass?"Above the passing line of "+PASS[e.core]+".":"Below the passing line of "+PASS[e.core]+". Target your weakest domain below."} You got ${right} of ${e.qs.length} (${pct}%).</p></div>
+  <div class="card" style="margin-top:12px"><h3>By domain</h3>${Object.entries(dom).sort().map(([k,v])=>{const p=Math.round(v[0]/v[1]*100);return `<div class="domrow"><span>${esc(k)}</span><span class="bar"><i style="width:${p}%;background:${p>=85?"var(--green)":p>=70?"var(--amber)":"var(--red)"}"></i></span><span class="mono">${v[0]}/${v[1]}</span></div>`}).join("")}</div>
+  <div class="row" style="margin-top:14px"><button class="btn blue" id="rev">Review answers</button><button class="btn ghost" id="newx">Back to exams</button></div><div id="revbox"></div>`;
+  $("#newx").onclick=()=>{EX=null;viewExam()};
+  $("#rev").onclick=()=>{$("#revbox").innerHTML=e.qs.map((q,i)=>`<div class="card" style="margin-top:10px;border-left:4px solid ${res[i]?"var(--green)":"var(--red)"}"><p class="eyebrow">Q${i+1} · ${res[i]?"Correct":"Incorrect"} · ${esc(q.lesson.unit.name)} ${esc(q.lesson.obj||"")}</p><p style="font-weight:600;margin:4px 0">${esc(q.q)}</p><p style="margin:0"><b>Answer:</b> ${esc(q.k==="TF"?(q.v?"True":"False"):q.k==="FI"?q.ans[0]:q.k==="MA"?q.pairs.map(p=>p[0]+" → "+p[1]).join("; "):q.k==="OR"?q.items.join(" → "):[].concat(q.a).join(" + "))}</p>${q.x?`<p class="muted" style="margin:4px 0 0">${esc(q.x)}</p>`:""}</div>`).join("");$("#rev").remove()};
+}
+
+/* ---------- 8-WEEK PLAN ---------- */
+const PLAN=[
+ {w:1,c:1,t:"Mobile devices and networking basics",ls:["1.1","1.2","1.3","2.1","2.2","2.3","2.4"],x:["Flashcards: Core 1, domains 1 and 2 until 'all caught up'","Memorize the port list (do the 2.1 matching twice)"]},
+ {w:2,c:1,t:"Network devices, addressing and cables",ls:["2.5","2.6","2.7","2.8","3.1","3.2a","3.2b"],lab:["wiring"],x:["Flashcards: Core 1, domain 3"]},
+ {w:3,c:1,t:"Memory, storage, motherboards, power, printers",ls:["3.3","3.4","3.5a","3.5b","3.6","3.7","3.8"],lab:["pcbuild","raid"],x:["Word match: Core 1, domain 3 under 30 seconds"]},
+ {w:4,c:1,t:"Virtualization, cloud and troubleshooting: Core 1 exam week",ls:["4.1","4.2","5.0","5.1","5.2","5.3","5.4","5.5","5.6"],lab:["wincli"],exam:1,x:["Clear your Review mistakes list","Book the 220-1201 exam with Pearson VUE (online or at a test center)","Take the real Core 1 exam"]},
+ {w:5,c:2,t:"Windows: install, editions, tools, command line",ls:["1.1","1.2","1.3","1.4","1.5","1.6","1.7"],x:["Flashcards: Core 2, domain 1","Practice the Windows commands in the command prompt lab again from memory"]},
+ {w:6,c:2,t:"macOS, Linux, apps and security foundations",ls:["1.8","1.9","1.10","2.1a","2.1b","2.2","2.3"],lab:["linux"],x:["Flashcards: Core 2, domain 2"]},
+ {w:7,c:2,t:"Malware, attacks, hardening and software troubleshooting",ls:["2.4","2.5","2.6","2.7","2.8","2.9","2.10","2.11","3.1","3.2","3.3","3.4"],lab:["soho"],x:["Recite the 10 malware removal steps without looking"]},
+ {w:8,c:2,t:"Operational procedures: Core 2 exam week",ls:["4.1","4.2","4.3","4.4","4.5","4.6","4.7","4.8","4.9","4.10"],exam:2,x:["Clear your Review mistakes list","Book the 220-1202 exam","Take the real Core 2 exam and earn your A+"]},
+];
+function viewPlan(){
+  const start=S.plan.start||today();const dn=dayNum(today())-dayNum(start);const curW=Math.min(8,Math.max(1,Math.floor(dn/7)+1));
+  const examOk=c=>S.exams.some(x=>x.c===c&&x.pct>=85);
+  let h=`<p class="eyebrow">Study plan</p><h1 style="font-size:28px;margin:4px 0 6px">Pass A+ in 8 weeks</h1><p class="muted" style="max-width:64ch">About an hour a day. Weeks 1 to 4 cover Core 1 and end with that exam; weeks 5 to 8 cover Core 2. Lessons, labs and exam goals check themselves off as you finish them.</p>
+  <div class="selectline"><label for="pstart">Plan start date</label><input type="date" id="pstart" value="${esc(start)}"><span class="pill ${dn<56?"warn":"ok"}">${dn<0?"Starts soon":dn<56?`You're in week ${curW}, day ${dn%7+1}`:"Plan complete"}</span></div>`;
+  PLAN.forEach(p=>{
+    const tasks=[];
+    p.ls.forEach(o=>{const l=LBYOBJ["c"+p.c+":"+o];if(l)tasks.push({auto:true,done:!!S.lessons[l.id],html:`Lesson <a href="#lesson--${l.id}">${esc(o)} ${esc(l.title)}</a>`})});
+    (p.lab||[]).forEach(id=>{const L=LABS.find(x=>x.id===id);tasks.push({auto:true,done:!!S.labs[id],html:`Lab: <a href="#lab--${id}">${esc(L.name)}</a>`})});
+    if(p.exam)tasks.push({auto:true,done:examOk(p.exam),html:`Score 85%+ on a <a href="#exam">Core ${p.exam} practice exam</a> (take at least two)`});
+    p.x.forEach((t,i)=>{const k="w"+p.w+"x"+i;tasks.push({key:k,done:!!S.plan.checks[k],html:esc(t)})});
+    const d=tasks.filter(t=>t.done).length;
+    h+=`<details class="week card" style="--c:${p.c===1?"var(--orange)":"var(--blue)"}" ${p.w===curW?"open":""}><summary><span class="wk">WEEK ${p.w}</span><span style="flex:1;min-width:0"><b>${esc(p.t)}</b><br><span class="muted" style="font-size:13px">Core ${p.c} · ${d}/${tasks.length} done</span></span>${d===tasks.length?`<span class="pill ok">Done</span>`:p.w===curW?`<span class="pill warn">This week</span>`:""}</summary><div style="margin-top:10px">${tasks.map(t=>`<div class="task ${t.auto?"auto":""}">${t.auto?`<input type="checkbox" disabled ${t.done?"checked":""} aria-label="Tracked automatically">`:`<input type="checkbox" data-k="${t.key}" ${t.done?"checked":""} id="ck-${t.key}">`}<label ${t.key?`for="ck-${t.key}"`:""}>${t.html}</label>${t.auto?`<span class="tag pill">auto</span>`:""}</div>`).join("")}</div></details>`;
+  });
+  h+=`<div class="card" style="margin-top:14px"><h3>Tips for your sources</h3><p class="muted" style="margin:6px 0 0">Pair each week with Professor Messer's free videos for the same objectives, and use his course notes as a quick review the night before. Save his practice exams for weeks 4 and 8 so they test you on questions you haven't seen.</p></div>`;
+  app.innerHTML=h;
+  $("#pstart").onchange=e=>{if(e.target.value){S.plan.start=e.target.value;save();viewPlan()}};
+  $$("[data-k]").forEach(c=>c.onchange=()=>{S.plan.checks[c.dataset.k]=c.checked;if(c.checked)addXp(2);save()});
+}
+
+/* ---------- boot ---------- */
+renderStats();
+fetch("content.dat").then(r=>r.arrayBuffer()).then(b=>{const u=new Uint8Array(b);if(u[0]===0x1f&&u[1]===0x8b)return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).json();return JSON.parse(new TextDecoder().decode(b))}).then(j=>{C=j;indexContent();route();initSync()}).catch(()=>{app.innerHTML=`<div class="empty"><p class="big" style="font-size:26px">Couldn't load lessons</p><p class="muted">Reload the page to try again.</p></div>`});
+})();
+</script>
+
+</body></html>
