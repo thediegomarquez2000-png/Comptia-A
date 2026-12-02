@@ -222,6 +222,11 @@ svg.board{width:100%;max-width:640px;display:block;margin:0 auto}
 .empty{text-align:center;padding:40px 10px}
 .sync{font-size:12px;color:var(--muted)}
 .mono{font-family:var(--mono)}
+.fig{margin:16px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.fig svg{display:block;margin:0 auto}
+.fig figcaption{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+.qfig{max-width:300px;margin:0 auto 16px}
+.gl-item details summary{cursor:pointer;color:var(--blue);font-size:13px;margin-top:4px}
 </style>
 
 </head><body>
@@ -350,7 +355,7 @@ function viewHome(){
 // Each renderer returns {el, check():{ok, answerText}, ready():bool}
 function renderQ(q,onChange,locked){
   const el=document.createElement("div");
-  const head=t=>`<h2 class="qtitle">${esc(t)}</h2>`;
+  const head=t=>`<h2 class="qtitle">${esc(t)}</h2>`+(q.fig?figHTML(q.fig,"qfig"):"");
   let st={};
   if(q.k==="MC"||q.k==="MS"){
     const opts=q._opts||(q._opts=shuffle([].concat(q.a,q.w)));
@@ -411,7 +416,7 @@ function runSession(cfg){
     $(".xbtn").onclick=()=>location.hash=cfg.exitHref||"#home";
     const stage=$("#stage");
     if(s.k==="T"){
-      stage.innerHTML=`<div class="teach"><p class="eyebrow">Learn · ${esc(cfg.tag||"")}</p><h2>${esc(s.h)}</h2><p class="lead">${esc(s.b)}</p><ul>${s.l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="actionbar"><button class="btn primary" id="go">Continue</button></div></div>`;
+      stage.innerHTML=`<div class="teach"><p class="eyebrow">Learn · ${esc(cfg.tag||"")}</p><h2>${esc(s.h)}</h2><p class="lead">${esc(s.b)}</p>${s.fig?figHTML(s.fig):""}<ul>${s.l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="actionbar"><button class="btn primary" id="go">Continue</button></div></div>`;
       $("#go").onclick=()=>{idx++;draw()};document.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();idx++;draw()}};return;
     }
     let checked=false;
@@ -440,6 +445,7 @@ function runSession(cfg){
   draw();
 }
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+function figHTML(id,cls){const f=C&&C.figs&&C.figs[id];return f?`<figure class="fig ${cls||""}">${f}<figcaption>Original diagram. Schematic, not to scale.${f.includes("min-width")?" On a phone, swipe sideways to see all of it.":""}</figcaption></figure>`:""}
 
 function viewLesson(id){
   const l=LESSONS[id]; if(!l){location.hash="#home";return}
@@ -481,7 +487,7 @@ function viewGlossary(){
   if(gTab==="cards")drawCards();
   if(gTab==="match")drawMatch();
 }
-function drawList(){const items=gFiltered();$("#gbody").innerHTML=items.length?`<p class="muted" style="font-size:13px">${items.length} terms</p><div class="gl-list">${items.map(g=>`<div class="gl-item"><b>${esc(g.t)}</b><span>${esc(g.d)} <span class="pill">C${g.c} · ${g.dm}.0</span></span></div>`).join("")}</div>`:`<div class="empty muted">No terms match.</div>`}
+function drawList(){const items=gFiltered();$("#gbody").innerHTML=items.length?`<p class="muted" style="font-size:13px">${items.length} terms</p><div class="gl-list">${items.map(g=>`<div class="gl-item"><b>${esc(g.t)}</b><span>${esc(g.d)} <span class="pill">C${g.c} · ${g.dm}.0</span>${g.fig?`<details><summary>Show diagram</summary>${figHTML(g.fig)}</details>`:""}</span></div>`).join("")}</div>`:`<div class="empty muted">No terms match.</div>`}
 function drawCards(){
   const dn=dayNum(today());
   const pool=gFiltered(); const due=pool.filter(g=>{const c=S.cards[g.id];return !c||c.due<=dn}).sort((a,b)=>((S.cards[a.id]||{b:0}).b)-((S.cards[b.id]||{b:0}).b));
@@ -491,9 +497,9 @@ function drawCards(){
   let i=0;const deck=due.slice(0,40);
   const show=()=>{const g=deck[i];if(!g){addXp(5);return drawCards()}
     body.innerHTML=`<p class="muted" style="text-align:center;font-size:13px">Card ${i+1} of ${deck.length} due · tap the card to flip</p><div class="flash" id="fc"><div class="inner" tabindex="0" role="button" aria-label="Flip card"><div class="face"><div><div class="t">${esc(g.t)}</div><p class="muted" style="margin-top:8px">Core ${g.c} · ${esc(domName(g.c,g.dm))}</p></div></div><div class="face back"><div class="d">${esc(g.d)}</div></div></div></div>
-    <div class="row" style="justify-content:center;margin-top:22px"><button class="btn orange" id="again">Again</button><button class="btn primary" id="got">Got it</button></div>
+    ${g.fig?`<div id="fcfig" hidden>${figHTML(g.fig)}</div>`:""}<div class="row" style="justify-content:center;margin-top:22px"><button class="btn orange" id="again">Again</button><button class="btn primary" id="got">Got it</button></div>
     <div class="boxes" aria-label="Leitner boxes">${counts.map((n,b)=>`<span>${b===0?"New":"Box "+b}: ${n}</span>`).join("")}</div>`;
-    const fc=$("#fc");$(".inner",fc).onclick=()=>fc.classList.toggle("flip");$(".inner",fc).onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();fc.classList.toggle("flip")}};
+    const fc=$("#fc");const flip=()=>{fc.classList.toggle("flip");const ff=$("#fcfig");if(ff)ff.hidden=!fc.classList.contains("flip")};$(".inner",fc).onclick=flip;$(".inner",fc).onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();flip()}};
     const grade=ok=>{const c=S.cards[g.id]||{b:0};const nb=ok?Math.min(5,c.b+1):1;S.cards[g.id]={b:nb,due:dn+(ok?[0,1,2,4,7,14][nb]:0)};save();i++;show()};
     $("#again").onclick=()=>grade(false);$("#got").onclick=()=>grade(true)};
   show();
@@ -834,7 +840,7 @@ function gradeExam(){
   <div class="card" style="margin-top:12px"><h3>By domain</h3>${Object.entries(dom).sort().map(([k,v])=>{const p=Math.round(v[0]/v[1]*100);return `<div class="domrow"><span>${esc(k)}</span><span class="bar"><i style="width:${p}%;background:${p>=85?"var(--green)":p>=70?"var(--amber)":"var(--red)"}"></i></span><span class="mono">${v[0]}/${v[1]}</span></div>`}).join("")}</div>
   <div class="row" style="margin-top:14px"><button class="btn blue" id="rev">Review answers</button><button class="btn ghost" id="newx">Back to exams</button></div><div id="revbox"></div>`;
   $("#newx").onclick=()=>{EX=null;viewExam()};
-  $("#rev").onclick=()=>{$("#revbox").innerHTML=e.qs.map((q,i)=>`<div class="card" style="margin-top:10px;border-left:4px solid ${res[i]?"var(--green)":"var(--red)"}"><p class="eyebrow">Q${i+1} · ${res[i]?"Correct":"Incorrect"} · ${esc(q.lesson.unit.name)} ${esc(q.lesson.obj||"")}</p><p style="font-weight:600;margin:4px 0">${esc(q.q)}</p><p style="margin:0"><b>Answer:</b> ${esc(q.k==="TF"?(q.v?"True":"False"):q.k==="FI"?q.ans[0]:q.k==="MA"?q.pairs.map(p=>p[0]+" → "+p[1]).join("; "):q.k==="OR"?q.items.join(" → "):[].concat(q.a).join(" + "))}</p>${q.x?`<p class="muted" style="margin:4px 0 0">${esc(q.x)}</p>`:""}</div>`).join("");$("#rev").remove()};
+  $("#rev").onclick=()=>{$("#revbox").innerHTML=e.qs.map((q,i)=>`<div class="card" style="margin-top:10px;border-left:4px solid ${res[i]?"var(--green)":"var(--red)"}"><p class="eyebrow">Q${i+1} · ${res[i]?"Correct":"Incorrect"} · ${esc(q.lesson.unit.name)} ${esc(q.lesson.obj||"")}</p><p style="font-weight:600;margin:4px 0">${esc(q.q)}</p>${q.fig?figHTML(q.fig,"qfig"):""}<p style="margin:0"><b>Answer:</b> ${esc(q.k==="TF"?(q.v?"True":"False"):q.k==="FI"?q.ans[0]:q.k==="MA"?q.pairs.map(p=>p[0]+" → "+p[1]).join("; "):q.k==="OR"?q.items.join(" → "):[].concat(q.a).join(" + "))}</p>${q.x?`<p class="muted" style="margin:4px 0 0">${esc(q.x)}</p>`:""}</div>`).join("");$("#rev").remove()};
 }
 
 /* ---------- 8-WEEK PLAN ---------- */
