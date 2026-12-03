@@ -222,6 +222,20 @@ svg.board{width:100%;max-width:640px;display:block;margin:0 auto}
 .empty{text-align:center;padding:40px 10px}
 .sync{font-size:12px;color:var(--muted)}
 .mono{font-family:var(--mono)}
+.vgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:760px){.vgrid{grid-template-columns:1fr}}
+.vnow h2{font-size:22px;margin:2px 0 8px}
+.listen{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:7px}
+.listen li{display:flex;gap:9px;align-items:flex-start;font-size:14px;background:var(--sunk);border-radius:8px;padding:8px 10px}
+.listen li input{margin-top:3px;flex:none;width:16px;height:16px;accent-color:var(--green)}
+.vnotes{width:100%;min-height:110px;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+.vlist{display:flex;flex-direction:column;max-height:640px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.vlist .dh{position:sticky;top:0;background:var(--sunk);font-family:var(--display);font-weight:600;font-size:13px;padding:7px 12px;z-index:1}
+.vrow{display:flex;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font-size:14px;cursor:pointer;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;width:100%}
+.vrow.cur{background:var(--blue-soft)}
+.vrow .ck{width:18px;height:18px;border-radius:5px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:12px;color:#fff}
+.vrow.w .ck{background:var(--green);border-color:var(--green)}
+.vrow .pg{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted);flex:none}
 .fig{margin:16px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
 .fig svg{display:block;margin:0 auto}
 .fig figcaption{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
@@ -241,6 +255,7 @@ svg.board{width:100%;max-width:640px;display:block;margin:0 auto}
     </div>
     <nav class="tabs" id="tabs">
       <a href="#home" data-v="home">Learn</a>
+      <a href="#watch" data-v="watch">Follow along</a>
       <a href="#review" data-v="review">Review</a>
       <a href="#glossary" data-v="glossary">Glossary</a>
       <a href="#labs" data-v="labs">Labs</a>
@@ -269,7 +284,7 @@ const PASS={1:675,2:700};
 
 /* ---------- state & persistence ---------- */
 const LSK="rackstack-aplus-v1";
-const blank=()=>({v:1,xp:0,days:{},lessons:{},miss:{},cards:{},labs:{},exams:[],match:{},plan:{start:today(),checks:{}},core:1});
+const blank=()=>({v:1,xp:0,days:{},lessons:{},miss:{},cards:{},labs:{},exams:[],match:{},plan:{start:today(),checks:{}},core:1,vids:{}});
 let S=blank(), C=null, dbDoc=null, syncMode="local";
 try{const raw=localStorage.getItem(LSK);if(raw)S=Object.assign(blank(),JSON.parse(raw))}catch(e){}
 let saveT=null, saving=false, pending=false;
@@ -321,7 +336,7 @@ function route(){
   $$("#tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===v||(v==="lesson"&&a.dataset.v==="home")||(v==="lab"&&a.dataset.v==="labs")));
   stopTimers();
   window.scrollTo(0,0);
-  ({home:viewHome,lesson:()=>viewLesson(arg),review:viewReview,glossary:viewGlossary,labs:viewLabs,lab:()=>viewLab(arg),exam:viewExam,plan:viewPlan}[v]||viewHome)();
+  ({home:viewHome,lesson:()=>viewLesson(arg),review:viewReview,watch:viewWatch,glossary:viewGlossary,labs:viewLabs,lab:()=>viewLab(arg),exam:viewExam,plan:viewPlan}[v]||viewHome)();
 }
 let timers=[];function stopTimers(){timers.forEach(clearInterval);timers=[];document.onkeydown=null;const f=$(".feedback");if(f)f.remove()}
 window.addEventListener("hashchange",route);
@@ -413,7 +428,7 @@ function runSession(cfg){
     if(!s)return finish();
     const pct=Math.round(idx/queue.length*100);
     app.innerHTML=`<div class="player"><div class="phead"><button class="xbtn" aria-label="Exit">✕</button><div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemax="100"><i style="width:${pct}%"></i></div>${cfg.hearts?`<span class="hearts" aria-label="${hearts} hearts left"><svg width="22" height="22" viewBox="0 0 24 24" fill="var(--red)" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>${hearts}</span>`:""}</div><div id="stage"></div></div>`;
-    $(".xbtn").onclick=()=>location.hash=cfg.exitHref||"#home";
+    $(".xbtn").onclick=()=>goHash(cfg.exitHref||"#home");
     const stage=$("#stage");
     if(s.k==="T"){
       stage.innerHTML=`<div class="teach"><p class="eyebrow">Learn · ${esc(cfg.tag||"")}</p><h2>${esc(s.h)}</h2><p class="lead">${esc(s.b)}</p>${s.fig?figHTML(s.fig):""}<ul>${s.l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="actionbar"><button class="btn primary" id="go">Continue</button></div></div>`;
@@ -439,12 +454,13 @@ function runSession(cfg){
     document.body.appendChild(f);const b=$("button",f);b.focus();b.onclick=()=>{f.remove();next()};
     document.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();b.click()}};
   };
-  const outOfHearts=()=>{stopTimers();app.innerHTML=`<div class="player done-screen"><p class="big" style="color:var(--red)">Out of hearts</p><p class="muted">Review the teaching cards and try again. Missed questions were saved to your Review list.</p><div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" id="again">Restart lesson</button><a class="btn ghost" href="${cfg.exitHref||"#home"}">Back</a></div></div>`;$("#again").onclick=()=>runSession(cfg)};
+  const outOfHearts=()=>{stopTimers();app.innerHTML=`<div class="player done-screen"><p class="big" style="color:var(--red)">Out of hearts</p><p class="muted">Review the teaching cards and try again. Missed questions were saved to your Review list.</p><div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary" id="again">Restart lesson</button><a class="btn ghost" href="${cfg.exitHref||"#home"}">Back</a></div></div>`;$("#again").onclick=()=>runSession(cfg);$$(".done-screen a").forEach(a=>a.onclick=e=>{e.preventDefault();goHash(a.getAttribute("href"))})};
   const finish=()=>{stopTimers();const acc=total?Math.round(correct/total*100):100;const xp=cfg.xpBase+gained;addXp(xp);const extra=cfg.onDone?cfg.onDone({acc,correct,total}):"";
-    app.innerHTML=`<div class="player done-screen"><p class="eyebrow">${esc(cfg.title)}</p><p class="big">${acc>=90?"Lesson aced":acc>=75?"Lesson complete":"Done. Keep at it"}</p><div class="kpis"><div class="kpi"><b>+${xp}</b>XP</div><div class="kpi"><b>${acc}%</b>first-try accuracy</div><div class="kpi"><b>${streak()}</b>day streak</div></div>${extra||""}<div class="row" style="justify-content:center"><a class="btn primary" href="${cfg.nextHref||cfg.exitHref||"#home"}">${cfg.nextHref?"Next lesson":"Continue"}</a><a class="btn ghost" href="${cfg.exitHref||"#home"}">Back to path</a></div></div>`};
+    app.innerHTML=`<div class="player done-screen"><p class="eyebrow">${esc(cfg.title)}</p><p class="big">${acc>=90?"Lesson aced":acc>=75?"Lesson complete":"Done. Keep at it"}</p><div class="kpis"><div class="kpi"><b>+${xp}</b>XP</div><div class="kpi"><b>${acc}%</b>first-try accuracy</div><div class="kpi"><b>${streak()}</b>day streak</div></div>${extra||""}<div class="row" style="justify-content:center"><a class="btn primary" href="${cfg.nextHref||cfg.exitHref||"#home"}">${cfg.nextHref==="#watch"?"Back to videos":cfg.nextHref?"Next lesson":"Continue"}</a><a class="btn ghost" href="${cfg.exitHref||"#home"}">${cfg.exitHref==="#watch"?"Back to videos":"Back to path"}</a></div></div>`;$$(".done-screen a").forEach(a=>a.onclick=e=>{e.preventDefault();goHash(a.getAttribute("href"))})};
   draw();
 }
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+function goHash(h){if(location.hash===h)route();else location.hash=h}
 function figHTML(id,cls){const f=C&&C.figs&&C.figs[id];return f?`<figure class="fig ${cls||""}">${f}<figcaption>Original diagram. Schematic, not to scale.${f.includes("min-width")?" On a phone, swipe sideways to see all of it.":""}</figcaption></figure>`:""}
 
 function viewLesson(id){
@@ -843,6 +859,57 @@ function gradeExam(){
   $("#rev").onclick=()=>{$("#revbox").innerHTML=e.qs.map((q,i)=>`<div class="card" style="margin-top:10px;border-left:4px solid ${res[i]?"var(--green)":"var(--red)"}"><p class="eyebrow">Q${i+1} · ${res[i]?"Correct":"Incorrect"} · ${esc(q.lesson.unit.name)} ${esc(q.lesson.obj||"")}</p><p style="font-weight:600;margin:4px 0">${esc(q.q)}</p>${q.fig?figHTML(q.fig,"qfig"):""}<p style="margin:0"><b>Answer:</b> ${esc(q.k==="TF"?(q.v?"True":"False"):q.k==="FI"?q.ans[0]:q.k==="MA"?q.pairs.map(p=>p[0]+" → "+p[1]).join("; "):q.k==="OR"?q.items.join(" → "):[].concat(q.a).join(" + "))}</p>${q.x?`<p class="muted" style="margin:4px 0 0">${esc(q.x)}</p>`:""}</div>`).join("");$("#rev").remove()};
 }
 
+
+/* ---------- FOLLOW ALONG (Professor Messer videos + course notes) ---------- */
+let wSel = {};
+function vidsFor(core){return (C.videos||[]).filter(v=>v.c===core)}
+function viewWatch(){
+  S.vids=S.vids||{};
+  const core=S.core||1, vids=vidsFor(core), done=vids.filter(v=>S.vids[v.k]&&S.vids[v.k].w).length;
+  let idx=wSel[core]; if(idx===undefined||!vids[idx]){idx=vids.findIndex(v=>!(S.vids[v.k]&&S.vids[v.k].w));if(idx<0)idx=0}
+  wSel[core]=idx;
+  const v=vids[idx], st=S.vids[v.k]||{}, L=LESSONS[v.l];
+  const exam=core===1?"220-1201":"220-1202";
+  const yt="https://www.youtube.com/results?search_query="+encodeURIComponent(`Professor Messer ${exam} ${v.obj} ${v.t}`);
+  const unitName=d=>{const u=C.units.find(u=>u.core===core&&u.d===d);return u?u.name:""};
+  let list="",lastD=null;
+  vids.forEach((x,i)=>{const d=+x.obj.split(".")[0];if(d!==lastD){list+=`<div class="dh">${d}.0 ${esc(unitName(d))}</div>`;lastD=d}
+    const w=S.vids[x.k]&&S.vids[x.k].w;list+=`<button class="vrow ${w?"w":""} ${i===idx?"cur":""}" data-i="${i}"><span class="ck">${w?"✓":""}</span><span><span class="mono muted" style="font-size:12px">${esc(x.obj)}</span> ${esc(x.t)}</span><span class="pg">p.${x.p}</span></button>`});
+  app.innerHTML=`<p class="eyebrow">Follow along</p><h1 style="font-size:28px;margin:4px 0 6px">Watch with Professor Messer</h1>
+  <p class="muted" style="max-width:66ch;margin:0 0 12px">One stop for each video in his ${exam} playlist, in the same order as your course notes. Open the video, tick off the key points as you hear them, jot notes, then take a 4-question check.</p>
+  <div class="row" style="margin-bottom:14px"><div class="seg" role="tablist" aria-label="Choose exam"><button class="${core===1?"on":""}" data-core="1">Core 1</button><button class="${core===2?"on":""}" data-core="2">Core 2</button></div>
+  <span class="muted">${done} of ${vids.length} videos watched</span><span class="goal" style="flex:1;min-width:120px"><i style="width:${Math.round(done/vids.length*100)}%;background:var(--green)"></i></span></div>
+  <div class="vgrid"><div class="card vnow">
+    <p class="eyebrow">Video ${idx+1} of ${vids.length} · Objective ${esc(v.obj)}</p>
+    <h2>${esc(v.t)}</h2>
+    <div class="row"><a class="btn blue" href="${yt}" target="_blank" rel="noopener">Find this video on YouTube</a><span class="pill">Course notes, page ${v.p}</span>${st.w?`<span class="pill ok">Watched ${esc(st.w)}</span>`:""}</div>
+    <h3 style="margin:18px 0 2px;font-size:16px">Listen for</h3>
+    <p class="muted" style="margin:0;font-size:13px">Tick each point when he covers it. Anything you don't hear is still worth reading in the notes.</p>
+    <ul class="listen">${v.listen.map((t,i)=>`<li><input type="checkbox" id="ls-${i}" ${st.h&&st.h[i]?"checked":""} data-h="${i}"><label for="ls-${i}">${esc(t)}</label></li>`).join("")}</ul>
+    <h3 style="margin:18px 0 6px;font-size:16px"><label for="vn">Your notes</label></h3>
+    <textarea class="vnotes" id="vn" maxlength="3000" placeholder="Write what stuck with you, in your own words. Writing it yourself is what makes it stick.">${esc(st.n||"")}</textarea>
+    <div class="row" style="margin-top:14px">${st.w?`<button class="btn ghost" id="unw">Mark as not watched</button>`:`<button class="btn primary" id="mw">Mark watched</button>`}<button class="btn orange" id="qc">Quick check (4 questions)</button>${L?`<a class="btn ghost" href="#lesson--${L.id}">Full lesson ${esc(L.obj)}</a>`:""}</div>
+    <div class="row" style="margin-top:12px;justify-content:space-between"><button class="btn ghost" id="pv" ${idx?"":"disabled"}>← Previous video</button><button class="btn ghost" id="nx" ${idx<vids.length-1?"":"disabled"}>Next video →</button></div>
+    ${st.q!==undefined?`<p class="muted" style="font-size:13px;margin:10px 0 0">Last quick check: ${st.q}%</p>`:""}
+  </div>
+  <div><div class="vlist" id="vlist">${list}</div><p class="muted" style="font-size:12px;margin-top:8px">Page numbers are the printed numbers at the bottom of each notes page. The list follows the notes' sections, which match his video titles.</p></div></div>`;
+  $$(".seg button[data-core]").forEach(b=>b.onclick=()=>{S.core=+b.dataset.core;save();viewWatch()});
+  $$(".vrow").forEach(b=>b.onclick=()=>{wSel[core]=+b.dataset.i;viewWatch();window.scrollTo(0,0)});
+  const cur=$(".vrow.cur");if(cur){const vl=$("#vlist");vl.scrollTop=cur.offsetTop-vl.offsetTop-80}
+  const upd=f=>{S.vids[v.k]=Object.assign({},S.vids[v.k]||{},f);save()};
+  $$("[data-h]").forEach(c=>c.onchange=()=>{const h=(S.vids[v.k]&&S.vids[v.k].h)?S.vids[v.k].h.slice():[];h[+c.dataset.h]=c.checked?1:0;upd({h})});
+  let nt;$("#vn").oninput=e=>{clearTimeout(nt);const val=e.target.value;nt=setTimeout(()=>upd({n:val}),800)};
+  if($("#mw"))$("#mw").onclick=()=>{upd({w:today()});addXp(3);toast("Marked watched: +3 XP");viewWatch()};
+  if($("#unw"))$("#unw").onclick=()=>{const o=Object.assign({},S.vids[v.k]);delete o.w;S.vids[v.k]=o;save();viewWatch()};
+  $("#pv").onclick=()=>{wSel[core]=idx-1;viewWatch();window.scrollTo(0,0)};
+  $("#nx").onclick=()=>{wSel[core]=idx+1;viewWatch();window.scrollTo(0,0)};
+  $("#qc").onclick=()=>{const qs=v.qs.map(id=>QUESTIONS[id]).filter(Boolean);if(!qs.length){toast("No questions for this video yet.");return}
+    const nt2=$("#vn");if(nt2)upd({n:nt2.value});
+    runSession({title:`${v.obj} ${v.t}`,tag:`Quick check · ${v.obj}`,steps:qs,hearts:false,xpBase:3,exitHref:"#watch",nextHref:"#watch",noRequeue:true,
+      onWrong:s=>{S.miss[s.id]=(S.miss[s.id]||0)+1},
+      onDone:({acc})=>{upd({q:acc});if(!(S.vids[v.k]||{}).w)upd({w:today()});if(acc===100&&idx<vids.length-1)wSel[core]=idx+1;return ""}});
+  };
+}
 /* ---------- 8-WEEK PLAN ---------- */
 const PLAN=[
  {w:1,c:1,t:"Mobile devices and networking basics",ls:["1.1","1.2","1.3","2.1","2.2","2.3","2.4"],x:["Flashcards: Core 1, domains 1 and 2 until 'all caught up'","Memorize the port list (do the 2.1 matching twice)"]},
@@ -863,12 +930,14 @@ function viewPlan(){
     const tasks=[];
     p.ls.forEach(o=>{const l=LBYOBJ["c"+p.c+":"+o];if(l)tasks.push({auto:true,done:!!S.lessons[l.id],html:`Lesson <a href="#lesson--${l.id}">${esc(o)} ${esc(l.title)}</a>`})});
     (p.lab||[]).forEach(id=>{const L=LABS.find(x=>x.id===id);tasks.push({auto:true,done:!!S.labs[id],html:`Lab: <a href="#lab--${id}">${esc(L.name)}</a>`})});
+    {const lids=p.ls.map(o=>(LBYOBJ["c"+p.c+":"+o]||{}).id).filter(Boolean);const vs=(C.videos||[]).filter(v=>v.c===p.c&&lids.includes(v.l));const wd=vs.filter(v=>S.vids&&S.vids[v.k]&&S.vids[v.k].w).length;
+     if(vs.length)tasks.unshift({auto:true,done:wd===vs.length,html:`Watch the ${vs.length} matching Professor Messer videos (<a href="#watch">${wd} watched</a>): ${esc(vs[0].obj+" "+vs[0].t)} to ${esc(vs[vs.length-1].obj+" "+vs[vs.length-1].t)}`})}
     if(p.exam)tasks.push({auto:true,done:examOk(p.exam),html:`Score 85%+ on a <a href="#exam">Core ${p.exam} practice exam</a> (take at least two)`});
     p.x.forEach((t,i)=>{const k="w"+p.w+"x"+i;tasks.push({key:k,done:!!S.plan.checks[k],html:esc(t)})});
     const d=tasks.filter(t=>t.done).length;
     h+=`<details class="week card" style="--c:${p.c===1?"var(--orange)":"var(--blue)"}" ${p.w===curW?"open":""}><summary><span class="wk">WEEK ${p.w}</span><span style="flex:1;min-width:0"><b>${esc(p.t)}</b><br><span class="muted" style="font-size:13px">Core ${p.c} · ${d}/${tasks.length} done</span></span>${d===tasks.length?`<span class="pill ok">Done</span>`:p.w===curW?`<span class="pill warn">This week</span>`:""}</summary><div style="margin-top:10px">${tasks.map(t=>`<div class="task ${t.auto?"auto":""}">${t.auto?`<input type="checkbox" disabled ${t.done?"checked":""} aria-label="Tracked automatically">`:`<input type="checkbox" data-k="${t.key}" ${t.done?"checked":""} id="ck-${t.key}">`}<label ${t.key?`for="ck-${t.key}"`:""}>${t.html}</label>${t.auto?`<span class="tag pill">auto</span>`:""}</div>`).join("")}</div></details>`;
   });
-  h+=`<div class="card" style="margin-top:14px"><h3>Tips for your sources</h3><p class="muted" style="margin:6px 0 0">Pair each week with Professor Messer's free videos for the same objectives, and use his course notes as a quick review the night before. Save his practice exams for weeks 4 and 8 so they test you on questions you haven't seen.</p></div>`;
+  h+=`<div class="card" style="margin-top:14px"><h3>Tips for your sources</h3><p class="muted" style="margin:6px 0 0">Each week starts with the matching Professor Messer videos; use the Follow along tab while you watch. Use his course notes as a quick review the night before. Save his practice exams for weeks 4 and 8 so they test you on questions you haven't seen.</p></div>`;
   app.innerHTML=h;
   $("#pstart").onchange=e=>{if(e.target.value){S.plan.start=e.target.value;save();viewPlan()}};
   $$("[data-k]").forEach(c=>c.onchange=()=>{S.plan.checks[c.dataset.k]=c.checked;if(c.checked)addXp(2);save()});
