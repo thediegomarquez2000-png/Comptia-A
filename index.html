@@ -930,7 +930,7 @@ const PLAN=[
 function viewPlan(){
   const start=S.plan.start||today();const dn=dayNum(today())-dayNum(start);const curW=Math.min(8,Math.max(1,Math.floor(dn/7)+1));
   const examOk=c=>S.exams.some(x=>x.c===c&&x.pct>=85);
-  let h=`<p class="eyebrow">Study plan</p><h1 style="font-size:28px;margin:4px 0 6px">Pass A+ in 8 weeks</h1><p class="muted" style="max-width:64ch">About an hour a day. Weeks 1 to 4 cover Core 1 and end with that exam; weeks 5 to 8 cover Core 2. Lessons, labs and exam goals check themselves off as you finish them.</p>
+  let h=`<p class="eyebrow">Study plan</p><h1 style="font-size:28px;margin:4px 0 6px">Pass A+ in 8 weeks</h1><p class="muted" style="max-width:64ch">About 2 hours a night. Each week lists its Professor Messer videos in order, each right before the lesson it goes with: watch, then practice. Weeks 1 to 4 cover Core 1 and end with that exam; weeks 5 to 8 cover Core 2. Videos, lessons, labs and exam goals check themselves off as you finish them.</p>
   <div class="selectline"><label for="pstart">Plan start date</label><input type="date" id="pstart" value="${esc(start)}"><span class="pill ${dn<56?"warn":"ok"}">${dn<0?"Starts soon":dn<56?`You're in week ${curW}, day ${dn%7+1}`:"Plan complete"}</span></div>`;
   PLAN.forEach(p=>{
     const tasks=[];
