@@ -464,7 +464,7 @@ function runSession(cfg){
 }
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function goHash(h){if(location.hash===h)route();else location.hash=h}
-function linkHTML(g){const y="https://www.youtube.com/results?search_query="+encodeURIComponent(g.vq||("Professor Messer A+ "+g.t));const a=g.buy?"https://www.amazon.com/s?k="+encodeURIComponent(g.buy):"";return `<span class="glinks"><a class="gv" href="${y}" target="_blank" rel="noopener">▶ Video</a>${a?`<a class="gb" href="${a}" target="_blank" rel="noopener">Buy one</a>`:""}</span>`}
+function linkHTML(g){const y="https://www.youtube.com/results?search_query="+encodeURIComponent(g.vq||g.t);const a=g.buy?"https://www.amazon.com/s?k="+encodeURIComponent(g.buy):"";return `<span class="glinks"><a class="gv" href="${y}" target="_blank" rel="noopener">▶ Video</a>${a?`<a class="gb" href="${a}" target="_blank" rel="noopener">Buy one</a>`:""}</span>`}
 function figHTML(id,cls){const f=C&&C.figs&&C.figs[id];return f?`<figure class="fig ${cls||""}">${f}<figcaption>Original diagram. Schematic, not to scale.${f.includes("min-width")?" On a phone, swipe sideways to see all of it.":""}</figcaption></figure>`:""}
 
 function viewLesson(id){
