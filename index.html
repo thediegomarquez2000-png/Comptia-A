@@ -240,6 +240,9 @@ svg.board{width:100%;max-width:640px;display:block;margin:0 auto}
 .fig svg{display:block;margin:0 auto}
 .fig figcaption{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
 .qfig{max-width:300px;margin:0 auto 16px}
+.glinks{display:inline-flex;gap:8px;margin-left:6px;vertical-align:middle;flex-wrap:wrap}
+.glinks a{font-size:12px;font-weight:600;text-decoration:none;padding:2px 9px;border-radius:999px;border:1.5px solid currentColor}
+.glinks .gv{color:var(--red)} .glinks .gb{color:var(--green)}
 .gl-item details summary{cursor:pointer;color:var(--blue);font-size:13px;margin-top:4px}
 </style>
 
@@ -461,6 +464,7 @@ function runSession(cfg){
 }
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function goHash(h){if(location.hash===h)route();else location.hash=h}
+function linkHTML(g){const y="https://www.youtube.com/results?search_query="+encodeURIComponent(g.vq||("Professor Messer A+ "+g.t));const a=g.buy?"https://www.amazon.com/s?k="+encodeURIComponent(g.buy):"";return `<span class="glinks"><a class="gv" href="${y}" target="_blank" rel="noopener">▶ Video</a>${a?`<a class="gb" href="${a}" target="_blank" rel="noopener">Buy one</a>`:""}</span>`}
 function figHTML(id,cls){const f=C&&C.figs&&C.figs[id];return f?`<figure class="fig ${cls||""}">${f}<figcaption>Original diagram. Schematic, not to scale.${f.includes("min-width")?" On a phone, swipe sideways to see all of it.":""}</figcaption></figure>`:""}
 
 function viewLesson(id){
@@ -503,7 +507,7 @@ function viewGlossary(){
   if(gTab==="cards")drawCards();
   if(gTab==="match")drawMatch();
 }
-function drawList(){const items=gFiltered();$("#gbody").innerHTML=items.length?`<p class="muted" style="font-size:13px">${items.length} terms</p><div class="gl-list">${items.map(g=>`<div class="gl-item"><b>${esc(g.t)}</b><span>${esc(g.d)} <span class="pill">C${g.c} · ${g.dm}.0</span>${g.fig?`<details><summary>Show diagram</summary>${figHTML(g.fig)}</details>`:""}</span></div>`).join("")}</div>`:`<div class="empty muted">No terms match.</div>`}
+function drawList(){const items=gFiltered();$("#gbody").innerHTML=items.length?`<p class="muted" style="font-size:13px">${items.length} terms</p><div class="gl-list">${items.map(g=>`<div class="gl-item"><b>${esc(g.t)}</b><span>${esc(g.d)} <span class="pill">C${g.c} · ${g.dm}.0</span>${linkHTML(g)}${g.fig?`<details><summary>Show diagram</summary>${figHTML(g.fig)}</details>`:""}</span></div>`).join("")}</div>`:`<div class="empty muted">No terms match.</div>`}
 function drawCards(){
   const dn=dayNum(today());
   const pool=gFiltered(); const due=pool.filter(g=>{const c=S.cards[g.id];return !c||c.due<=dn}).sort((a,b)=>((S.cards[a.id]||{b:0}).b)-((S.cards[b.id]||{b:0}).b));
@@ -513,9 +517,9 @@ function drawCards(){
   let i=0;const deck=due.slice(0,40);
   const show=()=>{const g=deck[i];if(!g){addXp(5);return drawCards()}
     body.innerHTML=`<p class="muted" style="text-align:center;font-size:13px">Card ${i+1} of ${deck.length} due · tap the card to flip</p><div class="flash" id="fc"><div class="inner" tabindex="0" role="button" aria-label="Flip card"><div class="face"><div><div class="t">${esc(g.t)}</div><p class="muted" style="margin-top:8px">Core ${g.c} · ${esc(domName(g.c,g.dm))}</p></div></div><div class="face back"><div class="d">${esc(g.d)}</div></div></div></div>
-    ${g.fig?`<div id="fcfig" hidden>${figHTML(g.fig)}</div>`:""}<div class="row" style="justify-content:center;margin-top:22px"><button class="btn orange" id="again">Again</button><button class="btn primary" id="got">Got it</button></div>
+    <div id="fclinks" hidden style="text-align:center;margin-top:12px">${linkHTML(g)}</div>${g.fig?`<div id="fcfig" hidden>${figHTML(g.fig)}</div>`:""}<div class="row" style="justify-content:center;margin-top:22px"><button class="btn orange" id="again">Again</button><button class="btn primary" id="got">Got it</button></div>
     <div class="boxes" aria-label="Leitner boxes">${counts.map((n,b)=>`<span>${b===0?"New":"Box "+b}: ${n}</span>`).join("")}</div>`;
-    const fc=$("#fc");const flip=()=>{fc.classList.toggle("flip");const ff=$("#fcfig");if(ff)ff.hidden=!fc.classList.contains("flip")};$(".inner",fc).onclick=flip;$(".inner",fc).onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();flip()}};
+    const fc=$("#fc");const flip=()=>{fc.classList.toggle("flip");const ff=$("#fcfig");if(ff)ff.hidden=!fc.classList.contains("flip");$("#fclinks").hidden=!fc.classList.contains("flip")};$(".inner",fc).onclick=flip;$(".inner",fc).onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();flip()}};
     const grade=ok=>{const c=S.cards[g.id]||{b:0};const nb=ok?Math.min(5,c.b+1):1;S.cards[g.id]={b:nb,due:dn+(ok?[0,1,2,4,7,14][nb]:0)};save();i++;show()};
     $("#again").onclick=()=>grade(false);$("#got").onclick=()=>grade(true)};
   show();
