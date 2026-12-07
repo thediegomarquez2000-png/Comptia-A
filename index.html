@@ -236,6 +236,12 @@ svg.board{width:100%;max-width:640px;display:block;margin:0 auto}
 .vrow.cur{background:var(--blue-soft)}
 .vrow .ck{width:18px;height:18px;border-radius:5px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:12px;color:#fff}
 .vrow.w .ck{background:var(--green);border-color:var(--green)}
+.readin{margin-top:16px;border:1.5px solid var(--blue);border-radius:12px;padding:10px 14px;background:var(--blue-soft)}
+.readin summary{cursor:pointer;font-weight:600;color:var(--blue)}
+.rcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}
+.rcard h4{margin:0 0 4px;font-family:var(--display);font-size:16px}
+.rcard p{margin:0 0 6px}
+.rcard ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 .vrow .pg{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted);flex:none}
 .fig{margin:16px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
 .fig svg{display:block;margin:0 auto}
@@ -337,10 +343,10 @@ function indexContent(){
 function route(){
   if(!C)return;
   const h=(location.hash||"#home").slice(1); const [v,arg]=h.split("--");
-  $$("#tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===v||(v==="lesson"&&a.dataset.v==="home")||(v==="lab"&&a.dataset.v==="labs")));
+  $$("#tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===v||(v==="lesson"&&a.dataset.v==="home")||(v==="lab"&&a.dataset.v==="labs")||(v==="read"&&a.dataset.v==="watch")));
   stopTimers();
   window.scrollTo(0,0);
-  ({home:viewHome,lesson:()=>viewLesson(arg),review:viewReview,watch:()=>viewWatch(arg),glossary:viewGlossary,labs:viewLabs,lab:()=>viewLab(arg),exam:viewExam,plan:viewPlan}[v]||viewHome)();
+  ({home:viewHome,lesson:()=>viewLesson(arg),review:viewReview,watch:()=>viewWatch(arg),read:()=>viewWatch(arg,true),glossary:viewGlossary,labs:viewLabs,lab:()=>viewLab(arg),exam:viewExam,plan:viewPlan}[v]||viewHome)();
 }
 let timers=[];function stopTimers(){timers.forEach(clearInterval);timers=[];document.onkeydown=null;const f=$(".feedback");if(f)f.remove()}
 window.addEventListener("hashchange",route);
@@ -868,7 +874,7 @@ function gradeExam(){
 /* ---------- FOLLOW ALONG (Professor Messer videos + course notes) ---------- */
 let wSel = {};
 function vidsFor(core){return (C.videos||[]).filter(v=>v.c===core)}
-function viewWatch(key){
+function viewWatch(key,openRead){
   if(key){const kv=(C.videos||[]).find(v=>v.k===key);if(kv){S.core=kv.c;wSel[kv.c]=vidsFor(kv.c).indexOf(kv)}}
   S.vids=S.vids||{};
   const core=S.core||1, vids=vidsFor(core), done=vids.filter(v=>S.vids[v.k]&&S.vids[v.k].w).length;
@@ -889,6 +895,11 @@ function viewWatch(key){
     <p class="eyebrow">Video ${idx+1} of ${vids.length} · Objective ${esc(v.obj)}</p>
     <h2>${esc(v.t)}</h2>
     <div class="row"><a class="btn blue" href="${yt}" target="_blank" rel="noopener">Find this video on YouTube</a><span class="pill">Course notes, page ${v.p}</span>${st.w?`<span class="pill ok">Watched ${esc(st.w)}</span>`:""}</div>
+    <details class="readin" id="readin" ${openRead?"open":""}><summary>Short on time? Read this instead${st.r?` <span class="pill ok">Read</span>`:""}</summary>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">Covers the same exam points as this video, in plain words. About ${Math.max(2,v.read.length*2)} minutes. For extra detail, see your course notes, page ${v.p}.</p>
+      ${L?v.read.map(j=>{const c=L.steps[j];return `<div class="rcard"><h4>${esc(c.h)}</h4><p>${esc(c.b)}</p>${c.fig?figHTML(c.fig):""}<ul>${c.l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`}).join(""):""}
+      <div class="row" style="margin-top:10px">${st.r?"":`<button class="btn primary" id="mr">I read it (counts as watched)</button>`}<button class="btn orange" id="qc2">Quick check (4 questions)</button></div>
+    </details>
     <h3 style="margin:18px 0 2px;font-size:16px">Listen for</h3>
     <p class="muted" style="margin:0;font-size:13px">Tick each point when he covers it. Anything you don't hear is still worth reading in the notes.</p>
     <ul class="listen">${v.listen.map((t,i)=>`<li><input type="checkbox" id="ls-${i}" ${st.h&&st.h[i]?"checked":""} data-h="${i}"><label for="ls-${i}">${esc(t)}</label></li>`).join("")}</ul>
@@ -905,6 +916,8 @@ function viewWatch(key){
   const upd=f=>{S.vids[v.k]=Object.assign({},S.vids[v.k]||{},f);save()};
   $$("[data-h]").forEach(c=>c.onchange=()=>{const h=(S.vids[v.k]&&S.vids[v.k].h)?S.vids[v.k].h.slice():[];h[+c.dataset.h]=c.checked?1:0;upd({h})});
   let nt;$("#vn").oninput=e=>{clearTimeout(nt);const val=e.target.value;nt=setTimeout(()=>upd({n:val}),800)};
+  if($("#mr"))$("#mr").onclick=()=>{upd({r:today(),w:(S.vids[v.k]||{}).w||today()});addXp(3);toast("Marked read: +3 XP");viewWatch(null,true)};
+  if($("#qc2"))$("#qc2").onclick=()=>$("#qc").click();
   if($("#mw"))$("#mw").onclick=()=>{upd({w:today()});addXp(3);toast("Marked watched: +3 XP");viewWatch()};
   if($("#unw"))$("#unw").onclick=()=>{const o=Object.assign({},S.vids[v.k]);delete o.w;S.vids[v.k]=o;save();viewWatch()};
   $("#pv").onclick=()=>{wSel[core]=idx-1;viewWatch();window.scrollTo(0,0)};
@@ -937,7 +950,7 @@ function viewPlan(){
     const exam=p.c===1?"220-1201":"220-1202";
     p.ls.forEach(o=>{const l=LBYOBJ["c"+p.c+":"+o];if(!l)return;
       (C.videos||[]).filter(v=>v.c===p.c&&v.l===l.id).forEach(v=>{const yt="https://www.youtube.com/results?search_query="+encodeURIComponent(`Professor Messer ${exam} ${v.obj} ${v.t}`);
-        tasks.push({auto:true,done:!!(S.vids&&S.vids[v.k]&&S.vids[v.k].w),video:true,html:`Video <a href="#watch--${v.k}">${esc(v.obj)} ${esc(v.t)}</a> <span class="muted">· notes p.${v.p} ·</span> <a href="${yt}" target="_blank" rel="noopener">YouTube</a>`})});
+        tasks.push({auto:true,done:!!(S.vids&&S.vids[v.k]&&S.vids[v.k].w),video:true,html:`Video <a href="#watch--${v.k}">${esc(v.obj)} ${esc(v.t)}</a> <span class="muted">·</span> <a href="${yt}" target="_blank" rel="noopener">YouTube</a> <span class="muted">· or</span> <a href="#read--${v.k}">read instead</a> <span class="muted">· notes p.${v.p}</span>`})});
       tasks.push({auto:true,done:!!S.lessons[l.id],html:`Lesson <a href="#lesson--${l.id}">${esc(o)} ${esc(l.title)}</a>`})});
     (p.lab||[]).forEach(id=>{const L=LABS.find(x=>x.id===id);tasks.push({auto:true,done:!!S.labs[id],html:`Lab: <a href="#lab--${id}">${esc(L.name)}</a>`})});
     if(p.exam)tasks.push({auto:true,done:examOk(p.exam),html:`Score 85%+ on a <a href="#exam">Core ${p.exam} practice exam</a> (take at least two)`});
