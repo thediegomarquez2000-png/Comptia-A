@@ -96,9 +96,40 @@ svg.rack{width:100%;max-width:430px;display:block;margin:0 auto}
 .rearws .handle{cursor:grab}
 .rearws path,.rearws text{pointer-events:none}
 .rearws .dz.hot{stroke:#3DD68C!important;stroke-width:2.5!important;fill:rgba(61,214,140,.25)!important}
+.srvsvg{width:100%;display:block;background:#0E1417;border-radius:10px;user-select:none}
+.srvsvg .hit,.rearws .hit{cursor:pointer}
+.srvsvg .hit:focus-visible,.rearws .hit:focus-visible{outline:none}
+.srvsvg .hit:hover rect:first-child,.rearws .hit:hover rect:first-child{stroke:#F2A93B}
+.hotp rect:first-child{stroke:#3DD68C!important;stroke-width:3!important}
+.srvsvg text{pointer-events:none}
+.dghost{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-120%);background:#4FD1D9;color:#04181A;font-weight:700;font-size:12px;padding:5px 9px;border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.hall{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.22}
+.hall svg{width:100%;height:100%}
+.blink{animation:blink 1.6s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.blink{animation:none}}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .hall{opacity:.08}}
+.noob{position:sticky;top:12px;margin-top:14px;z-index:5;background:#10261C;color:#E8FFF2;border:2px solid #3DD68C;border-radius:16px;padding:16px 18px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.noob p{margin:6px 0 10px;font-size:14.5px;color:#BFEAD2}
+.nb-k{font-family:var(--mono);font-size:12px;color:#7CF2AE;letter-spacing:.06em;text-transform:uppercase}
+.nb-t{font-family:var(--display);font-size:24px;font-weight:700;line-height:1.15;margin-top:4px;padding-right:26px}
+.nb-show{background:#05140C;border:1px dashed #3DD68C;border-radius:10px;padding:9px 11px;font-family:var(--mono);font-size:13.5px;white-space:pre-wrap}
+.nb-done{color:#3DD68C;margin-left:6px}
+.noob .btn{background:#1C4632;color:#E8FFF2;border-color:#3DD68C}
+.noob .btn.warn{background:#F2A93B;color:#1C1205}
+@media (max-width:1100px){.noob{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));top:auto;z-index:45;width:min(380px,calc(100vw - 32px));margin:0}}
+.noob{position:relative}
+@media (min-width:1101px){.noob{position:sticky}}
+.nb-min{position:absolute;top:10px;right:10px;border:0;background:none;color:#7CF2AE;font-size:14px}
+.nb-hl{outline:3px solid #3DD68C!important;outline-offset:3px;animation:nbp 1.1s ease-in-out infinite;border-radius:8px}
+g.nb-hl{outline:none!important;animation:nbpg 1.1s ease-in-out infinite}
+@keyframes nbp{50%{outline-color:transparent}}
+@keyframes nbpg{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.nb-hl,g.nb-hl{animation:none}}
 kbd{font-family:var(--mono);font-size:12px;background:var(--sunk);border:1px solid var(--line);border-radius:4px;padding:0 4px}
 </style>
 
+<div class="hall" id="hall" aria-hidden="true"></div>
 </head><body>
 <div class="wrap">
   <header class="top">
@@ -111,11 +142,12 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--sunk);border:1px sol
       <div class="phone" aria-label="On-call phone">
         <div class="pstatus"><span id="pclock">02:00</span><span>DC Ops Pager</span><span>▮▮▮ 82%</span></div>
         <div class="pbody">
-          <div class="seg" role="tablist" aria-label="Mode"><button data-mode="easy">Easy</button><button data-mode="hard">Hard</button></div>
+          <div class="seg" role="tablist" aria-label="Difficulty"><button data-mode="noob">Noob</button><button data-mode="medium">Medium</button><button data-mode="dco">DCO</button></div>
           <div class="row" style="margin-top:8px"><button class="btn small go" id="shiftBtn">Start shift</button><button class="btn small" id="practiceBtn">Practice: all tickets</button></div>
           <div id="queue"><p class="muted" style="font-size:12.5px;margin-top:10px">Start your shift and tickets will page you as they come in. Each one has an SLA clock.</p></div>
         </div>
       </div>
+      <div class="noob" id="noob" role="status" aria-live="polite" hidden></div>
       <p class="muted" style="font-size:12px;margin-top:10px">Fictional site and hardware. Commands and procedures mirror real Linux tools and common data center practice.</p>
     </section>
     <section class="card">
@@ -151,7 +183,7 @@ function freshServer(u){
     fans:[1,2,3,4,5,6].map(i=>({i,ok:true,present:true})),locate:null,mdRebuilt:true};
 }
 let heldData=null;
-let W, T=null, mode=store.get("mode","easy"), view="front", sel=null, part=null, held=null, strap=false, score=100, start=0, stepsDone=new Set(), hintsUsed=0;
+let W, T=null, mode=(m=>["noob","medium","dco"].includes(m)?m:"noob")(store.get("mode2","noob")), view="front", sel=null, part=null, held=null, strap=false, score=100, start=0, stepsDone=new Set(), hintsUsed=0;
 const CART=[
   {id:"hdd",n:"4 TB SATA drive (sled)",k:"drive"},{id:"rdimm",n:"32 GB DDR5 RDIMM (ECC)",k:"dimm"},{id:"udimm",n:"32 GB DDR5 UDIMM (desktop)",k:"dimm"},
   {id:"psu",n:"800 W power supply",k:"psu"},{id:"fan",n:"Fan module",k:"fan"},{id:"dac",n:"25G DAC cable",k:"cable"},{id:"sfp",n:"25G SR SFP28 optic",k:"optic"},{id:"lc",n:"LC-LC OM4 fiber patch",k:"fiber"}];
@@ -264,25 +296,23 @@ function drawBench(){
   let face="";
   const top=sv.slid&&sv.lid;
   if(top){
-    face=`<p class="muted" style="margin:0 0 6px;font-size:12.5px">${sv.name}: slid out on rails, lid open.</p><div class="face topg">${Object.entries(sv.dimms).map(([k,d])=>`<button class="part ${part==="d:"+k?"sel":""}" data-p="d:${k}"><span class="led ${!d.present?"":d.errors>0?"a":"g"}"></span>DIMM ${k}<small>${d.present?d.type:"empty"}</small></button>`).join("")}</div>
-      <div class="face topg" style="margin-top:6px;grid-template-columns:repeat(6,minmax(0,1fr))">${sv.fans.map(f=>`<button class="part ${part==="f:"+f.i?"sel":""}" data-p="f:${f.i}"><span class="led ${!f.present?"":f.ok?"g":"a"}"></span>FAN${f.i}</button>`).join("")}</div>`;
+    face=`<p class="muted" style="margin:0 0 6px;font-size:12.5px">${sv.name}: slid out on rails, lid open. Tap a DIMM or fan, or drag a spare from the cart onto it.</p>${topSVG(sv)}`;
   }else if(view==="front"){
-    face=`<div class="face bays">${[0,1,2,3,4,5,6,7].map(b=>{const d=sv.disks.find(x=>x.bay===b);return `<button class="part ${part==="b:"+b?"sel":""}" data-p="b:${b}"><span class="led ${!d||!d.present?"":sv.locate===d.dev?"b":d.health==="failed"?"a":"g"}"></span>Bay ${b}<small>${!d?"blank":d.present?"drive":"empty"}</small></button>`}).join("")}</div>
-      <div class="face" style="grid-template-columns:1fr 1fr;margin-top:6px"><button class="part ${part==="pwr"?"sel":""}" data-p="pwr"><span class="led ${sv.power?"g":""}"></span>Power button</button><button class="part ${part==="rail"?"sel":""}" data-p="rail">Rails and lid<small>${sv.slid?"slid out":"in rack"}${sv.lid?", lid open":""}</small></button></div>`;
+    face=`${frontSVG(sv)}<div class="row" style="margin-top:6px"><button class="btn small ${part==="rail"?"warn":""}" data-p="rail">Rails and lid: ${sv.slid?"slid out":"in rack"}${sv.lid?", lid open":""}</button><span class="muted" style="font-size:12px">Tap a drive bay or the power button. Drag a spare drive from the cart onto a bay.</span></div>`;
   }else{
-    face=`${rearSVG(sv)}<p class="muted" style="font-size:12px;margin:4px 0 8px">Drag a plug (the round handles) to plug it in. Drag it away and drop it in empty space to unplug. Or select a part below.</p><div class="face rearg">${sv.psu.map((p,i)=>`<button class="part ${part==="ps:"+i?"sel":""}" data-p="ps:${i}"><span class="led ${!p.present?"":p.cord&&p.ok?"g":"a"}"></span>PS${i+1}<small>${!p.present?"empty bay":p.cord?"cord → PDU "+p.cord:"no cord"}</small></button>`).join("")}
-      ${sv.nic.map((n,i)=>`<button class="part ${part==="n:"+i?"sel":""}" data-p="n:${i}"><span class="led ${(i===0&&!n.seated)||(i===1&&n.optic!=="ok")?"a":"g"}"></span>NIC${i+1}<small>${i===1?(n.optic==="ok"?"SFP28 + fiber → agg":"SFP28: no light"):n.seated?"DAC → tor-r07 Eth"+n.port:"cable loose"}</small></button>`).join("")}
-      <button class="part" data-p="bmc"><span class="led g"></span>BMC<small>mgmt network</small></button></div>`;
+    face=`${rearSVG(sv)}<p class="muted" style="font-size:12px;margin:4px 0 0">Drag the round plug handles to plug in or unplug. Tap a PSU, NIC port or MGMT port for more options.</p>`;
   }
   B.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="font-size:15px">${sv.name} <span class="muted" style="font-weight:400;font-size:12px">U${sv.u}-${sv.u+1}, asset ${7000+sv.u}</span></h3>${top?`<button class="btn small" id="closeLid">Close lid and slide in</button>`:""}</div>${face}<div class="actions" id="acts">${actionsFor(sv)}</div>`+cart;
-  $$("[data-p]",B).forEach(b=>b.onclick=()=>{part=b.dataset.p;drawBench()});
+  $$("[data-p]",B).forEach(b=>{b.onclick=()=>{part=b.dataset.p;drawBench()};b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();part=b.dataset.p;drawBench()}}});
   if(!top&&view==="rear")wireRear(sv);
+  wireDrops(sv);
+  noobTick();
   $$("[data-a]",B).forEach(b=>b.onclick=()=>act(sv,b.dataset.a));
   if($("#closeLid"))$("#closeLid").onclick=()=>act(sv,"closelid");
   wireCart();
 }
 function wireCart(){
-  $$("[data-cart]").forEach(b=>b.onclick=()=>{if(heldData){const bad=heldData.health==="failed"||heldData.errors>0||heldData.ok===false;if(!bad)return log(`Your hands are full (${heldData.label}). That part is healthy: put it back where it came from first.`,"y");log(`Bagged and tagged ${heldData.label} (faulty) for RMA, then grabbed the replacement.`,"g");heldData=null}held=held===b.dataset.cart?null:b.dataset.cart;drawBench()});
+  $$("[data-cart]").forEach(b=>b.onclick=()=>{if(b._dragged){b._dragged=false;return}if(heldData){const bad=heldData.health==="failed"||heldData.errors>0||heldData.ok===false;if(!bad)return log(`Your hands are full (${heldData.label}). That part is healthy: put it back where it came from first.`,"y");log(`Bagged and tagged ${heldData.label} (faulty) for RMA, then grabbed the replacement.`,"g");heldData=null}held=held===b.dataset.cart?null:b.dataset.cart;drawBench()});
   if($("#shelf"))$("#shelf").onclick=()=>{log(`Bagged and tagged ${heldData.label} for RMA on the bad-parts shelf.`,"g");held=null;heldData=null;drawBench()};
   $("#strap").onclick=()=>{strap=!strap;log(strap?"Wrist strap on, clipped to the rack's ground point.":"Wrist strap off.",strap?"g":"y");drawBench()};
   if($("#drop"))$("#drop").onclick=putBack;
@@ -318,6 +348,7 @@ function act(sv,a){
       if(d.health==="ok"){penal(20,"You pulled a healthy drive with no reason. The array is now degraded.");}
       if(d.inArray&&d.health==="failed")penal(5,"Pulled the drive while it was still a member of md0. Remove it with mdadm first next time.");
       d.present=false;d.inArray=false;held="rm:drive";heldData={label:`pulled drive ${d.serial}`,kind:"drive",from:part,serial:d.serial,health:d.health};log(`Bay ${v}: drive ${d.serial} pulled. It's in your hand.`,"y")}
+    if(a==="insert"&&d.present)return log(`Bay ${v} already has a drive. Pull the old one first.`,"y");
     if(a==="insert"){if(held==="rm:drive"){d.present=true;d.health=heldData.health;d.serial=heldData.serial;d.inArray=false;log(`Bay ${v}: drive ${d.serial} put back.${d.health==="ok"?" Re-add it to the array with mdadm --add.":""}`,"y");held=null;heldData=null;return refresh()}
       if(held!=="hdd")return log("You need to hold a drive from the spares cart.","y");d.present=true;d.health="ok";d.inArray=false;d.serial=`WD-WX${sv.u}9N3C`;held=null;if(sv.locate===d.dev)sv.locate=null;log(`Bay ${v}: new drive ${d.serial} inserted. The OS sees it as /dev/${d.dev}.`,"g")}
   }
@@ -335,6 +366,7 @@ function act(sv,a){
     if(a==="unplug"){if(sv.psu[1-v].cord==null){penal(40,`OUTAGE: you unplugged the last powered supply. ${sv.name} lost power.`);sv.power=false;sv.crashed=true}p.cord=null;log(`PS${+v+1} cord unplugged.`,"y")}
     if(a==="plugA"||a==="plugB"){const f=a==="plugA"?"A":"B";p.cord=f;if(sv.psu[1-v].cord===f)log(`PS${+v+1} plugged into PDU ${f}, but the other supply is ALSO on feed ${f}. If feed ${f} fails, the server goes down. Put each supply on a different feed.`,"r");else log(`PS${+v+1} plugged into PDU ${f}. LED green.`,"g")}
     if(a==="pullpsu"){if(sv.psu[1-v].cord==null||!sv.psu[1-v].ok){penal(40,"OUTAGE: you pulled the only working power supply.");sv.power=false;sv.crashed=true}held="rm:psu";heldData={label:`pulled PS${+v+1}`,kind:"psu",from:part,ok:p.ok};p.present=false;p.cord=null;log(`PS${+v+1} pulled from its bay (in your hand).`,"y")}
+    if(a==="insert"&&p.present)return log(`PS${+v+1} bay already has a supply.`,"y");
     if(a==="insert"){if(held==="rm:psu"){p.present=true;p.ok=heldData.ok;p.cord=null;held=null;heldData=null;log(`PS${+v+1}: original supply back in. It still needs its cord.`,"y");return refresh()}
       if(held!=="psu")return log("Hold a power supply from the cart first.","y");p.present=true;p.ok=true;p.cord=null;held=null;log(`New supply in PS${+v+1}. It still needs a power cord.`,"g")}
   }
@@ -354,12 +386,15 @@ function act(sv,a){
   if(k==="d"){const d=sv.dimms[v];
     if(a==="inspect")log(`DIMM ${v}: ${d.present?d.type+" 32 GB DDR5 ECC":"empty"}${d.errors?" — this is the slot the error logs point to":""}.`,"y");
     if(a==="pull"){if(sv.power){penal(40,"OUTAGE: you pulled a DIMM from a running server. It crashed instantly. DIMMs are not hot-swappable: shut down first.");sv.crashed=true;sv.power=false;undoStack.length=0}held="rm:dimm";heldData={label:`pulled DIMM from ${v} (${d.type})`,kind:"dimm",from:part,type:d.type,errors:d.errors};d.present=false;d.errors=0;log(`DIMM ${v} removed. It's in your hand.`,"y")}
+    if(a==="insert"&&d.present)return log(`Slot ${v} already has a DIMM.`,"y");
+    if(a==="insert"&&sv.power){penal(40,"OUTAGE: you pushed a DIMM into a running server. Shut down first.");sv.crashed=true;sv.power=false;undoStack.length=0;return refresh()}
     if(a==="insert"){if(held==="rm:dimm"){d.present=true;d.type=heldData.type;d.errors=heldData.errors;held=null;heldData=null;log(`DIMM ${v}: the original module is back in.`,"y");return refresh()}
       if(held!=="rdimm"&&held!=="udimm")return log("Hold a DIMM from the cart first.","y");d.present=true;d.type=held==="rdimm"?"RDIMM":"UDIMM";d.errors=0;held=null;log(`DIMM ${v}: ${d.type} seated, both clips closed.`,d.type==="RDIMM"?"g":"y")}
   }
   if(k==="f"){const f=sv.fans[+v-1];
     if(a==="inspect")log(`FAN${v}: ${!f.present?"empty":f.ok?"spinning normally":"NOT spinning (failed)"}.`,"y");
     if(a==="pull"){held="rm:fan";heldData={label:`pulled FAN${v}`,kind:"fan",from:part,ok:f.ok};f.present=false;log(`FAN${v} module removed (in your hand). The other fans speed up to compensate.`,"y")}
+    if(a==="insert"&&f.present)return log(`FAN${v} slot is occupied.`,"y");
     if(a==="insert"){if(held==="rm:fan"){f.present=true;f.ok=heldData.ok;held=null;heldData=null;log(`FAN${v}: the original fan is back in.`,"y");return refresh()}
       if(held!=="fan")return log("Hold a fan module from the cart first.","y");f.present=true;f.ok=true;held=null;log(`New fan in FAN${v}. Spinning up.`,"g")}
   }
@@ -380,8 +415,105 @@ function prompt2(){
   const sv=host(sel);const box=$("#acts");box.innerHTML=`<label class="muted" for="portin" style="font-size:12.5px">Move NIC1's switch end to tor-r07 port</label> <input id="portin" type="number" min="1" max="48" style="width:70px;background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px"> <button class="btn small go" id="portgo">Move</button>`;
   $("#portin").focus();$("#portgo").onclick=()=>{const p=+$("#portin").value;if(!(p>=1&&p<=48))return;sv.nic[0].port=p;sv.nic[0].seated=true;log(`Moved the switch end of ${sv.name} NIC1 to tor-r07 Ethernet${p}.`,p===sv.u?"g":"y");refresh()};
 }
-function refresh(){drawRack();drawBench();checkFixed()}
+function refresh(){drawRack();drawBench();checkFixed();noobTick()}
 
+
+
+/* ---------------- detailed 2D server illustrations ---------------- */
+const SEL=k=>part===k?' stroke="#F2A93B" stroke-width="3"':'';
+const screw=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.2" fill="#9AA7AE" stroke="#5C6970"/><path d="M${x-2} ${y}h4M${x} ${y-2}v4" stroke="#4A555B" stroke-width=".8"/>`;
+const vents=(x,y,w,h,step=4)=>{let s="";for(let i=x+3;i<x+w-2;i+=step)s+=`<rect x="${i}" y="${y+3}" width="2" height="${h-6}" rx="1" fill="#141A1D"/>`;return s};
+function frontSVG(sv){
+  const W=660,H=150;
+  let s=`<svg class="srvsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Front of ${sv.name}">`;
+  s+=`<defs><linearGradient id="bz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A454B"/><stop offset="1" stop-color="#262E33"/></linearGradient><linearGradient id="sled" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A565C"/><stop offset="1" stop-color="#343E43"/></linearGradient></defs>`;
+  // chassis + rack ears
+  s+=`<rect x="0" y="4" width="${W}" height="${H-8}" rx="4" fill="url(#bz)" stroke="#59676E"/>`;
+  s+=`<rect x="0" y="4" width="34" height="${H-8}" rx="4" fill="#2E373C" stroke="#59676E"/><rect x="${W-34}" y="4" width="34" height="${H-8}" rx="4" fill="#2E373C" stroke="#59676E"/>`;
+  s+=screw(17,20)+screw(17,H-20)+screw(W-17,20)+screw(W-17,H-20);
+  // left ear: control panel
+  s+=`<g data-p="pwr" class="hit" tabindex="0" role="button" aria-label="Power button"><circle cx="17" cy="52" r="9" fill="#1B2226" stroke="${part==="pwr"?"#F2A93B":"#7A878D"}" stroke-width="${part==="pwr"?3:1.5}"/><path d="M17 46v6M13 49a6 6 0 1 0 8 0" stroke="${sv.power?"#3DD68C":"#57636A"}" stroke-width="1.6" fill="none"/></g>`;
+  s+=`<circle cx="17" cy="74" r="5" fill="${sv.locate?"#5AA2F0":"#1E3550"}" stroke="#7A878D"/><text x="17" y="86" font-size="6" fill="#9FB2BB" text-anchor="middle">ID</text>`;
+  s+=`<rect x="11" y="92" width="12" height="7" rx="1" fill="#0D1113" stroke="#7A878D"/><text x="17" y="107" font-size="6" fill="#9FB2BB" text-anchor="middle">USB</text>`;
+  const sick=sv.crashed||sv.disks.some(d=>d.health==="failed")||sv.fans.some(f=>!f.ok)||Object.values(sv.dimms).some(d=>d.errors)||sv.psu.some(p=>!p.cord);
+  s+=`<circle cx="17" cy="118" r="3.5" fill="${sick?"#F2A93B":"#3DD68C"}"/><text x="17" y="130" font-size="5.5" fill="#9FB2BB" text-anchor="middle">STATUS</text>`;
+  // right ear: pull-out asset tag
+  s+=`<rect x="${W-30}" y="44" width="26" height="62" rx="2" fill="#E8ECEE"/><text transform="translate(${W-13},102) rotate(-90)" font-size="7.5" fill="#22303A" font-family="IBM Plex Mono">${sv.name} · ${7000+sv.u}</text>`;
+  // drive cage: 4 columns x 2 rows of 3.5" sleds; bays 0-3 top, 4-7 bottom
+  for(let b=0;b<8;b++){const col=b%4,row=Math.floor(b/4),x=40+col*145,y=12+row*64,w=140,h=60;const d=sv.disks.find(q=>q.bay===b);const id="b:"+b;
+    s+=`<g data-p="${id}" class="hit" tabindex="0" role="button" aria-label="Drive bay ${b}">`;
+    if(!d){s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#2A3237" stroke="#4E5B61"${SEL(id)}/>${vents(x+6,y+8,w-12,h-16,5)}<text x="${x+w/2}" y="${y+h-3}" font-size="7" fill="#6F7E85" text-anchor="middle">blank ${b}</text>`}
+    else if(!d.present){s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#07090A" stroke="#4E5B61"${SEL(id)}/><rect x="${x+8}" y="${y+h/2-6}" width="${w-16}" height="12" fill="#101517"/><text x="${x+w/2}" y="${y+h/2+3}" font-size="8" fill="#6F7E85" text-anchor="middle">empty bay ${b}: SATA connector at the back</text>`}
+    else{const led=sv.locate===d.dev?"#5AA2F0":d.health==="failed"?"#F2A93B":"#3DD68C";
+      s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#sled)" stroke="#6A787E"${SEL(id)}/>`;
+      s+=vents(x+34,y+6,w-40,22,4);
+      s+=`<rect x="${x+4}" y="${y+4}" width="26" height="${h-8}" rx="3" fill="#20272B" stroke="#6A787E"/><rect x="${x+9}" y="${y+10}" width="16" height="9" rx="2" fill="#C9A227"/><text x="${x+17}" y="${y+17}" font-size="5.5" fill="#20272B" text-anchor="middle">PUSH</text>`;
+      s+=`<circle cx="${x+12}" cy="${y+h-14}" r="3" fill="${d.health==="ok"&&sv.power?"#3DD68C":"#25302A"}"/><circle cx="${x+22}" cy="${y+h-14}" r="3" fill="${led==="#3DD68C"?"#2A2A1E":led}"/>`;
+      s+=`<rect x="${x+34}" y="${y+32}" width="${w-40}" height="22" rx="2" fill="#F1F3F4"/><text x="${x+38}" y="${y+41}" font-size="6.5" fill="#1C252B" font-family="IBM Plex Mono">S/N ${d.serial}</text><text x="${x+38}" y="${y+50}" font-size="6.5" fill="#1C252B" font-family="IBM Plex Mono">4TB SATA 7.2K · bay ${b}</text>`;}
+    s+=`</g>`}
+  return s+`</svg>`;
+}
+function topSVG(sv){
+  const W=660,H=430;
+  let s=`<svg class="srvsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Inside ${sv.name}, lid open">`;
+  s+=`<rect x="4" y="4" width="${W-8}" height="${H-8}" rx="6" fill="#1D2428" stroke="#59676E"/><rect x="14" y="14" width="${W-28}" height="${H-28}" rx="4" fill="#123224" opacity=".55"/>`;
+  s+=`<text x="${W/2}" y="${H-10}" font-size="9" fill="#9FB2BB" text-anchor="middle">FRONT (drive backplane)</text><text x="${W/2}" y="13" font-size="9" fill="#9FB2BB" text-anchor="middle">REAR (power supplies, riser, NIC)</text>`;
+  // backplane
+  s+=`<rect x="30" y="${H-46}" width="${W-60}" height="20" rx="2" fill="#2C5A3E" stroke="#3E7A55"/>`;for(let i=0;i<8;i++)s+=`<rect x="${44+i*74}" y="${H-42}" width="40" height="12" fill="#151A1C" stroke="#4E5B61"/>`;
+  // fan wall
+  s+=`<text x="34" y="${H-100}" font-size="8" fill="#9FB2BB">FAN WALL (hot-swap)</text><path d="M${W/2-60} ${H-60} l0 -12 m-5 5 l5 -5 l5 5" stroke="#4FD1D9" stroke-width="1.5" fill="none"/><text x="${W/2-50}" y="${H-62}" font-size="7" fill="#4FD1D9">airflow front → rear</text>`;
+  sv.fans.forEach((f,i)=>{const x=34+i*101,y=H-96,id="f:"+f.i;s+=`<g data-p="${id}" class="hit" tabindex="0" role="button" aria-label="Fan ${f.i}"><rect x="${x}" y="${y}" width="90" height="30" rx="4" fill="${f.present?"#2A3237":"#090C0D"}" stroke="#6A787E"${SEL(id)}/>`;
+    if(f.present){s+=`<circle cx="${x+22}" cy="${y+15}" r="11" fill="#11171A" stroke="#56646A"/><path d="M${x+22} ${y+15} l8 -4 M${x+22} ${y+15} l-4 8 M${x+22} ${y+15} l-4 -8" stroke="${f.ok?"#8FA0A7":"#5A3A2A"}" stroke-width="3" stroke-linecap="round"/><circle cx="${x+80}" cy="${y+8}" r="3" fill="${f.ok?"#3DD68C":"#F2A93B"}"/><rect x="${x+38}" y="${y+20}" width="44" height="6" rx="3" fill="#C9A227"/>`}
+    s+=`<text x="${x+45}" y="${y+12}" font-size="8" fill="#CFDDE3" text-anchor="middle">FAN${f.i}</text></g>`});
+  // CPUs + DIMMs: CPU1 left with A/B slots, CPU2 right with C/D slots
+  const cpu=(cx,label)=>`<rect x="${cx-55}" y="140" width="110" height="110" rx="4" fill="#3C474D" stroke="#7A878D"/>`+Array.from({length:10},(_,i)=>`<rect x="${cx-48+i*10}" y="146" width="5" height="98" fill="#58656B"/>`).join("")+`<text x="${cx}" y="265" font-size="8" fill="#CFDDE3" text-anchor="middle">${label} (under heatsink)</text>`;
+  s+=cpu(190,"CPU1")+cpu(470,"CPU2");
+  const slots=[["A1",90],["A2",104],["B1",276],["B2",290],["C1",370],["C2",384],["D1",556],["D2",570]];
+  slots.forEach(([k,x])=>{const d=sv.dimms[k],id="d:"+k;s+=`<g data-p="${id}" class="hit" tabindex="0" role="button" aria-label="DIMM slot ${k}"><rect x="${x}" y="110" width="10" height="170" rx="1" fill="#101416" stroke="#5E6C72"${SEL(id)}/>`;
+    if(d.present)s+=`<rect x="${x+1.5}" y="113" width="7" height="164" fill="${d.type==="RDIMM"?"#2E7D4F":"#4B6A2E"}"/>`+Array.from({length:6},(_,j)=>`<rect x="${x+2.5}" y="${120+j*26}" width="5" height="16" fill="#1A1E20"/>`).join("")+(d.errors?`<circle cx="${x+5}" cy="104" r="3.5" fill="#F2A93B"/>`:"");
+    s+=`<rect x="${x-1}" y="106" width="12" height="5" fill="#E8ECEE"/><rect x="${x-1}" y="279" width="12" height="5" fill="#E8ECEE"/><text x="${x+5}" y="296" font-size="7.5" fill="#CFDDE3" text-anchor="middle">${k}</text></g>`});
+  // rear: PSUs and riser
+  s+=`<rect x="20" y="22" width="120" height="70" rx="3" fill="#20272B" stroke="#56646A"/><text x="80" y="60" font-size="9" fill="#9FB2BB" text-anchor="middle">PS1</text><rect x="${W-140}" y="22" width="120" height="70" rx="3" fill="#20272B" stroke="#56646A"/><text x="${W-80}" y="60" font-size="9" fill="#9FB2BB" text-anchor="middle">PS2</text>`;
+  s+=`<rect x="250" y="24" width="160" height="56" rx="3" fill="#24443A" stroke="#3E7A55"/><text x="330" y="56" font-size="8" fill="#CFDDE3" text-anchor="middle">PCIe riser + OCP NIC</text>`;
+  return s+`</svg>`;
+}
+/* detailed rear panel, drawn inside the cabling workspace (uses SRV, PSP, NICP) */
+function rearPanel(sv){
+  let s=`<rect x="${SRV.x}" y="${SRV.y}" width="${SRV.w}" height="${SRV.h}" rx="4" fill="#2B353B" stroke="#59676E"/>`;
+  sv.psu.forEach((ps,i)=>{const c=PSP(i),x=c.x-44,y=SRV.y+6,id="ps:"+i;
+    s+=`<g data-p="${id}" class="hit" tabindex="0" role="button" aria-label="Power supply ${i+1}">`;
+    if(!ps.present){s+=`<rect x="${x}" y="${y}" width="88" height="${SRV.h-12}" rx="3" fill="#07090A" stroke="#4E5B61"${SEL(id)}/><text x="${c.x}" y="${SRV.y+SRV.h/2}" font-size="8" fill="#6F7E85" text-anchor="middle">empty PSU bay</text></g>`;return}
+    s+=`<rect x="${x}" y="${y}" width="88" height="${SRV.h-12}" rx="3" fill="#1E262A" stroke="#6A787E"${SEL(id)}/>`;
+    s+=`<circle cx="${x+22}" cy="${y+30}" r="16" fill="#11171A" stroke="#56646A"/>`+[0,1,2,3].map(k=>`<circle cx="${x+22}" cy="${y+30}" r="${4+k*3.5}" fill="none" stroke="#3E4A50" stroke-width=".8"/>`).join("");
+    s+=`<rect x="${x+6}" y="${y+58}" width="76" height="8" rx="4" fill="#C9A227"/><text x="${x+44}" y="${y+64}" font-size="5.5" fill="#20272B" text-anchor="middle">PULL LATCH · HOT-SWAP</text>`;
+    s+=`<rect x="${c.x-9}" y="${c.y-7}" width="18" height="14" rx="2" fill="#0B0F11" stroke="#9AA7AE"/><rect x="${c.x-5}" y="${c.y-3}" width="2" height="6" fill="#555"/><rect x="${c.x-1}" y="${c.y-3}" width="2" height="6" fill="#555"/><rect x="${c.x+3}" y="${c.y-3}" width="2" height="6" fill="#555"/>`;
+    s+=`<circle cx="${x+78}" cy="${y+10}" r="3" fill="${ps.cord&&ps.ok?"#3DD68C":"#F2A93B"}"/><text x="${x+48}" y="${y+13}" font-size="7" fill="#9FB2BB">PS${i+1} 800W</text></g>`});
+  // PCIe slot covers
+  for(let k=0;k<3;k++)s+=`<rect x="${SRV.x+112+k*14}" y="${SRV.y+8}" width="10" height="${SRV.h-16}" rx="1" fill="#3A454B" stroke="#59676E"/>`+vents(SRV.x+112+k*14,SRV.y+10,10,SRV.h-20,3).replace(/width="2"/g,'width="1"');
+  // OCP NIC with 2 SFP28 cages
+  s+=`<rect x="${SRV.x+164}" y="${SRV.y+22}" width="104" height="44" rx="2" fill="#1A2A23" stroke="#3E7A55"/><text x="${SRV.x+216}" y="${SRV.y+19}" font-size="7" fill="#9FB2BB" text-anchor="middle">OCP 3.0 · 2x25GbE SFP28</text>`;
+  [0,1].forEach(i=>{const c=NICP(i),id="n:"+i;s+=`<g data-p="${id}" class="hit ${i===0?"dz":""}" ${i===0?`data-drop="nic:0"`:""} tabindex="0" role="button" aria-label="NIC port ${i+1}"><rect x="${c.x-12}" y="${c.y-9}" width="24" height="18" rx="2" fill="#0A0E10" stroke="#9AA7AE"${SEL(id)}/><rect x="${c.x-8}" y="${c.y-5}" width="16" height="10" fill="#050708"/><circle cx="${c.x-8}" cy="${c.y+15}" r="2.2" fill="${i===0?(sv.nic[0].seated&&!sv.nic[0].swUnplugged?"#3DD68C":"#25302A"):(sv.nic[1].optic==="ok"?"#3DD68C":"#25302A")}"/><text x="${c.x+4}" y="${c.y+17}" font-size="6.5" fill="#9FB2BB">${i+1}</text></g>`});
+  s+=`<rect x="${NICP(1).x+13}" y="${NICP(1).y-4}" width="20" height="8" rx="2" fill="#4FD1D9" opacity=".7"/><text x="${NICP(1).x+23}" y="${NICP(1).y+20}" font-size="6" fill="#7F939C" text-anchor="middle">LC fiber → agg</text>`;
+  // management + IO
+  const io=SRV.x+282;
+  s+=`<g data-p="bmc" class="hit" tabindex="0" role="button" aria-label="Management port"><rect x="${io}" y="${SRV.y+26}" width="22" height="18" rx="2" fill="#0A0E10" stroke="#9AA7AE"${SEL("bmc")}/><rect x="${io+5}" y="${SRV.y+32}" width="12" height="9" fill="#050708"/><text x="${io+11}" y="${SRV.y+54}" font-size="6.5" fill="#9FB2BB" text-anchor="middle">MGMT</text></g>`;
+  s+=`<path d="M${io+11} ${SRV.y+44} q 0 30 -40 46" stroke="#E0C34C" stroke-width="2.5" fill="none" opacity=".8"/>`;
+  s+=`<rect x="${io+30}" y="${SRV.y+26}" width="12" height="7" rx="1" fill="#0D1113" stroke="#7A878D"/><rect x="${io+30}" y="${SRV.y+37}" width="12" height="7" rx="1" fill="#0D1113" stroke="#7A878D"/><text x="${io+36}" y="${SRV.y+54}" font-size="6" fill="#9FB2BB" text-anchor="middle">USB</text>`;
+  s+=`<path d="M${io+48} ${SRV.y+26} h22 l-2 10 h-18 Z" fill="#3B5FC4" stroke="#7A878D"/><text x="${io+59}" y="${SRV.y+48}" font-size="6" fill="#9FB2BB" text-anchor="middle">VGA</text>`;
+  return s;
+}
+/* drag parts from the cart onto the drawing */
+function wireDrops(sv){
+  $$("[data-cart]").forEach(btn=>{btn.onpointerdown=e=>{const id=btn.dataset.cart;const sx=e.clientX,sy=e.clientY;let ghost=null,over=null,moved=false;
+    const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<8)return;if(!moved){moved=true;ghost=document.createElement("div");ghost.className="dghost";ghost.textContent=CART.find(c=>c.id===id).n;document.body.appendChild(ghost)}
+      ghost.style.left=ev.clientX+"px";ghost.style.top=ev.clientY+"px";const el=document.elementFromPoint(ev.clientX,ev.clientY);const z=el&&el.closest&&el.closest("[data-p]");if(over&&over!==z)over.classList.remove("hotp");over=z;if(z)z.classList.add("hotp")};
+    const up=()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);if(!moved)return;btn._dragged=true;ghost.remove();
+      if(over){if(heldData&&!(heldData.health==="failed"||heldData.errors>0||heldData.ok===false))return log(`Your hands are full (${heldData.label}). Put it back first.`,"y");if(heldData){log(`Bagged and tagged ${heldData.label} (faulty) for RMA.`,"g");heldData=null}
+        held=id;part=over.dataset.p;const k=part.split(":")[0];const map={b:"insert",d:"insert",f:"insert",ps:"insert"};
+        if(k==="n")return act(sv,id==="sfp"&&part==="n:1"?"swapoptic":id==="lc"&&part==="n:1"?"swapfiber":"swapcable");
+        if(map[k])return act(sv,"insert");log("That part doesn't go there.","y");drawBench()}};
+    window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up)}});
+}
 
 /* ---------------- rear workspace: drag cables like strings ---------------- */
 const RW_W=620,RW_H=380;
@@ -405,15 +537,12 @@ function rearSVG(sv){
   for(let p=1;p<=48;p++){const c=SWP(p);const used=W.servers.some(x=>x.nic[0].port===p&&!x.nic[0].swUnplugged);s+=`<rect class="dz" data-drop="port:${p}" x="${c.x-8}" y="${c.y-7}" width="16" height="14" rx="2" fill="#0B1013" stroke="${used?"#3DD68C":"#5A6A72"}" stroke-width="${used?1.2:.7}"/><text x="${c.x}" y="${c.y+(p>24?17:-9)}" font-size="6.5" fill="#7F939C" text-anchor="middle" font-family="IBM Plex Mono">${p}</text>`}
   ["A","B"].forEach(f=>{const x=f==="A"?12:RW_W-44;s+=`<rect x="${x}" y="100" width="32" height="${RW_H-110}" rx="5" fill="${f==="A"?"#2A1712":"#121C2A"}" stroke="${f==="A"?"var(--feedA)":"var(--feedB)"}"/><text x="${x+16}" y="${RW_H-4}" font-size="10" fill="${f==="A"?"var(--feedA)":"var(--feedB)"}" text-anchor="middle">PDU ${f}</text>`;
     for(let i=0;i<8;i++){const o=OUT(f,i);s+=`<rect class="dz" data-drop="pdu:${f}:${i}" x="${o.x-9}" y="${o.y-8}" width="18" height="16" rx="3" fill="#111" stroke="#666"/><rect x="${o.x-5}" y="${o.y-3}" width="3" height="6" fill="#333"/><rect x="${o.x+2}" y="${o.y-3}" width="3" height="6" fill="#333"/>`}});
-  s+=`<rect x="${SRV.x}" y="${SRV.y}" width="${SRV.w}" height="${SRV.h}" rx="4" fill="#2B353B" stroke="#4A5961"/><text x="${SRV.x+8}" y="${SRV.y-6}" font-size="10" fill="#CFDDE3" font-family="IBM Plex Mono">${sv.name} (rear) · U${sv.u}-${sv.u+1}</text>`;
-  sv.psu.forEach((ps,i)=>{const c=PSP(i);s+=`<rect x="${c.x-42}" y="${SRV.y+8}" width="84" height="${SRV.h-16}" rx="3" fill="${ps.present?"#1E262A":"#0A0D0F"}" stroke="#56666E"/>`+(ps.present?`<circle cx="${c.x+30}" cy="${SRV.y+18}" r="3" fill="${ps.cord&&ps.ok?"var(--green)":"var(--amber)"}"/><text x="${c.x-34}" y="${SRV.y+22}" font-size="9" fill="#9FB2BB">PS${i+1}</text><rect x="${c.x-9}" y="${c.y-7}" width="18" height="14" rx="2" fill="#0B0F11" stroke="#888"/>`:`<text x="${c.x}" y="${c.y}" font-size="9" fill="#666" text-anchor="middle">empty</text>`)});
-  [0,1].forEach(i=>{const c=NICP(i);s+=`<rect class="${i===0?"dz":""}" ${i===0?`data-drop="nic:0"`:""} x="${c.x-11}" y="${c.y-8}" width="22" height="16" rx="2" fill="#0B1013" stroke="#8C9CA4"/><text x="${c.x}" y="${c.y+20}" font-size="8" fill="#9FB2BB" text-anchor="middle">NIC${i+1}</text>`});
-  s+=`<text x="${NICP(1).x}" y="${NICP(1).y+32}" font-size="7" fill="#7F939C" text-anchor="middle">SFP28 fiber → agg</text>`;
+  s+=`<text x="${SRV.x+8}" y="${SRV.y-6}" font-size="10" fill="#CFDDE3" font-family="IBM Plex Mono">${sv.name} (rear) · U${sv.u}-${sv.u+1}</text>`+rearPanel(sv);
   // cables
   const nic=sv.nic[0];
   s+=`<path d="${curve(E.nicSrv,E.nicSw,-90)}" stroke="${nic.bad?"#B98B3B":"var(--cyan)"}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/>`;
   sv.psu.forEach((ps,i)=>{if(ps.present)s+=`<path d="${curve(PSP(i),E["ps"+i],50)}" stroke="#151515" stroke-width="5" fill="none" stroke-linecap="round"/><path d="${curve(PSP(i),E["ps"+i],50)}" stroke="${ps.cord==="A"?"var(--feedA)":ps.cord==="B"?"var(--feedB)":"#777"}" stroke-width="2" fill="none" opacity=".8"/>`});
-  const H=(id,pt,col,lbl)=>`<g class="handle" data-h="${id}" tabindex="0" role="button" aria-label="${lbl}"><circle cx="${pt.x}" cy="${pt.y}" r="9" fill="${col}" stroke="#fff" stroke-width="1.5"/><circle cx="${pt.x}" cy="${pt.y}" r="16" fill="transparent"/></g>`;
+  const H=(id,pt,col,lbl)=>`<g class="handle" data-h="${id}" tabindex="0" role="button" aria-label="${lbl}"><circle cx="${pt.x}" cy="${pt.y}" r="9" fill="${col}" stroke="#fff" stroke-width="1.5"/><circle cx="${pt.x}" cy="${pt.y}" r="13" fill="transparent"/></g>`;
   s+=H("nicSrv",E.nicSrv,"var(--cyan)","NIC1 cable, server end")+H("nicSw",E.nicSw,"var(--cyan)","NIC1 cable, switch end");
   sv.psu.forEach((ps,i)=>{if(ps.present)s+=H("ps"+i,E["ps"+i],ps.cord==="A"?"var(--feedA)":ps.cord==="B"?"var(--feedB)":"#999",`PS${i+1} power cord plug`)});
   return s+`<path id="dragline" d="" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="6 4" opacity="0"/></svg>`;
@@ -422,15 +551,16 @@ function wireRear(sv){
   const svg=$("#rearws");if(!svg)return;
   const toSVG=(x,y)=>{const pt=svg.createSVGPoint();pt.x=x;pt.y=y;return pt.matrixTransform(svg.getScreenCTM().inverse())};
   $$(".handle",svg).forEach(h=>{
-    h.onpointerdown=e=>{e.preventDefault();const id=h.dataset.h;const E=cableEnds(sv);
+    h.onpointerdown=e=>{e.preventDefault();const id=h.dataset.h;const E=cableEnds(sv);const sx=e.clientX,sy=e.clientY;let movedC=false;
       const anchor=id==="nicSrv"?E.nicSw:id==="nicSw"?E.nicSrv:PSP(+id.slice(2));
       const line=$("#dragline",svg);line.setAttribute("opacity","1");let over=null;
       h.setPointerCapture&&h.setPointerCapture(e.pointerId);
-      const mv=ev=>{const p=toSVG(ev.clientX,ev.clientY);line.setAttribute("d",curve(anchor,p,id.startsWith("ps")?50:-90));
+      const mv=ev=>{if(!movedC&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<6)return;movedC=true;const p=toSVG(ev.clientX,ev.clientY);line.setAttribute("d",curve(anchor,p,id.startsWith("ps")?50:-90));
         h.querySelector("circle").setAttribute("cx",p.x);h.querySelector("circle").setAttribute("cy",p.y);
         h.style.pointerEvents="none";const el=document.elementFromPoint(ev.clientX,ev.clientY);h.style.pointerEvents="";
         const z=el&&el.closest&&el.closest("[data-drop]");if(over&&over!==z)over.classList.remove("hot");over=z;if(z)z.classList.add("hot")};
       const up=ev=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);line.setAttribute("opacity","0");
+        if(!movedC){part=id.startsWith("ps")?"ps:"+id.slice(2):"n:0";return drawBench()}
         cableDrop(sv,id,over?over.dataset.drop:null)};
       window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up)};
   });
@@ -466,12 +596,13 @@ function prompt(){return W.shell==="bastion"?"tech@bastion:~$":`tech@${W.shell}:
 function drawTerm(){
   const el=$("#term");el.innerHTML=lines.map(l=>`<div class="${l.c||""}">${esc(l.t)}</div>`).join("")+`<div class="in"><span>${esc(prompt())}</span><input id="cmd" aria-label="Command" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`;
   el.scrollTop=el.scrollHeight;const i=$("#cmd");
-  i.onkeydown=e=>{if(e.key==="Enter"){const v=i.value;hist.push(v);hi=hist.length;out(prompt()+" "+v);run(v.trim());drawTerm();$("#cmd").focus()}else if(e.key==="ArrowUp"){if(hist.length){hi=Math.max(0,hi-1);i.value=hist[hi]}e.preventDefault()}else if(e.key==="ArrowDown"){hi=Math.min(hist.length,hi+1);i.value=hist[hi]||"";e.preventDefault()}};
+  i.onkeydown=e=>{if(e.key==="Enter"){const v=i.value;hist.push(v);hi=hist.length;out(prompt()+" "+v);run(v.trim());drawTerm();$("#cmd").focus();noobTick()}else if(e.key==="ArrowUp"){if(hist.length){hi=Math.max(0,hi-1);i.value=hist[hi]}e.preventDefault()}else if(e.key==="ArrowDown"){hi=Math.min(hist.length,hi+1);i.value=hist[hi]||"";e.preventDefault()}};
   el.onclick=()=>i.focus();
 }
 function run(raw){
   if(!raw)return;
   let c=raw.replace(/\s+/g," ").replace(/^sudo /,"");
+  cmdLog.push({c,shell:W.shell});
   const sv=W.shell!=="bastion"?host(W.shell):null;
   if(c==="help")return out("Bastion: ticket, ssh <host>, ping <ip>, clear\nOn a host: ip link | ip -br link | ip a | ip -s link, ethtool eth0|eth1, ethtool -S eth0, ethtool -m eth1, ping <ip>, lldpctl,\n  cat /proc/mdstat, lsblk -o NAME,SIZE,SERIAL, smartctl -H /dev/sdX, mdadm --detail /dev/md0,\n  mdadm --manage /dev/md0 --remove|--add /dev/sdX, ledctl locate=/dev/sdX | ledctl locate_off=/dev/sdX,\n  ipmitool sel list | ipmitool sdr type 'Power Supply' | ipmitool sensor, edac-util -v, free -h,\n  dmesg | tail, uptime, hostname, shutdown -h now, exit","dim");
   if(c==="clear"){lines.length=0;return}
@@ -530,9 +661,105 @@ function run(raw){
 const pingOK=t=>`PING ${t} 56(84) bytes of data.\n64 bytes from ${t}: icmp_seq=1 ttl=64 time=0.21 ms\n64 bytes from ${t}: icmp_seq=2 ttl=64 time=0.19 ms\n--- ${t} ping statistics ---\n2 packets transmitted, 2 received, 0% packet loss`;
 const pingFail=t=>`PING ${t} 56(84) bytes of data.\n--- ${t} ping statistics ---\n3 packets transmitted, 0 received, 100% packet loss`;
 
+
+/* ---------------- Noob mode: big objectives that check themselves ---------------- */
+const cmdLog=[];
+const ranSince=(re,i)=>cmdLog.some((c,k)=>k>=i&&re.test(c.c)&&(!T||c.shell===T.h||c.shell==="bastion"));
+const sh=()=>T&&W.shell===T.h;
+const S0=()=>host(T.h);
+const NOOB={
+ link:[
+  {t:"Connect to the server",d:"Log in to r07-u18 over the management network.",show:"Type:  ssh r07-u18  and press Enter.",hl:"#cmd",ok:i=>sh()},
+  {t:"Look at the network links",d:"Check whether eth0 (the data network) is UP or DOWN.",show:"Type:  ip link",hl:"#cmd",ok:i=>ranSince(/^ip (link|l)( show)?$/,i)},
+  {t:"Confirm there's no cable signal",d:"ethtool tells you if the port sees a link.",show:"Type:  ethtool eth0   (look for 'Link detected: no')",hl:"#cmd",ok:i=>ranSince(/^ethtool eth0$/,i)},
+  {t:"Go behind the rack",d:"Cables plug in at the back of the server.",show:"Click the 'Rear' button above the rack.",hl:'[data-view="rear"]',ok:i=>view==="rear"},
+  {t:"Plug the cable back in",d:"The cyan network cable is hanging loose under NIC port 1.",show:"Drag the cyan round plug (the loose one under NIC 1) and drop it on NIC port 1.",hl:'[data-h="nicSrv"]',ok:i=>S0().nic[0].seated},
+  {t:"Prove it works",d:"Ping the gateway from the server.",show:"Type:  ping 10.7.0.1",hl:"#cmd",ok:i=>ranSince(/^ping/,i)}],
+ disk:[
+  {t:"Connect to the server",d:"Log in to r07-u22.",show:"Type:  ssh r07-u22",hl:"#cmd",ok:i=>sh()},
+  {t:"Check the RAID mirror",d:"Find which disk is marked failed, shown as (F).",show:"Type:  cat /proc/mdstat",hl:"#cmd",ok:i=>ranSince(/^cat \/proc\/mdstat$/,i)},
+  {t:"Ask the disk how it feels",d:"SMART data shows the drive's own health report.",show:"Type:  smartctl -H /dev/sdb",hl:"#cmd",ok:i=>ranSince(/^smartctl (-H|-a) \/dev\/sdb$/,i)},
+  {t:"Remove the bad disk from the mirror",d:"Tell the RAID software to let go of sdb before you pull it.",show:"Type:  sudo mdadm --manage /dev/md0 --remove /dev/sdb",hl:"#cmd",ok:i=>!S0().disks[1].inArray},
+  {t:"Light up the right drive",d:"The locate LED makes the correct bay blink blue, so you can't pull the wrong one.",show:"Type:  sudo ledctl locate=/dev/sdb",hl:"#cmd",ok:i=>S0().locate==="sdb"||!S0().disks[1].present},
+  {t:"Go to the front of the server",d:"Drives are in the front.",show:"Click the 'Front' button above the rack.",hl:'[data-view="front"]',ok:i=>view==="front"},
+  {t:"Pull the failed drive",d:"It's the one with the blue locate LED. Check that the serial label matches what smartctl showed.",show:"Click Bay 1, then click 'Pull drive'.",hl:'[data-p="b:1"]',ok:i=>!S0().disks[1].present||S0().disks[1].health==="ok"},
+  {t:"Insert the new drive",d:"Drives are hot-swappable: no shutdown needed.",show:"Drag '4 TB SATA drive' from the Spares cart onto Bay 1.",hl:'[data-cart="hdd"]',ok:i=>S0().disks[1].present&&S0().disks[1].health==="ok"},
+  {t:"Add the new disk to the mirror",d:"The RAID starts copying data onto it (rebuilding).",show:"Type:  sudo mdadm --manage /dev/md0 --add /dev/sdb",hl:"#cmd",ok:i=>S0().disks[1].inArray},
+  {t:"Watch the rebuild finish",d:"Run it until it shows [UU], which means both disks are healthy.",show:"Type:  cat /proc/mdstat   (run it twice)",hl:"#cmd",ok:i=>S0().mdRebuilt&&S0().disks[1].inArray}],
+ psu:[
+  {t:"Connect to the server",d:"Log in to r07-u14.",show:"Type:  ssh r07-u14",hl:"#cmd",ok:i=>sh()},
+  {t:"Read the hardware event log",d:"The BMC records power problems.",show:"Type:  sudo ipmitool sel list",hl:"#cmd",ok:i=>ranSince(/^ipmitool (-I \w+ )?sel (list|elist)$/,i)},
+  {t:"Go behind the rack",d:"Power cords plug in at the back.",show:"Click the 'Rear' button above the rack.",hl:'[data-view="rear"]',ok:i=>view==="rear"},
+  {t:"Plug PS2 into PDU B",d:"PS1 is on PDU A (red). PS2 must go on the OTHER feed, PDU B (blue), so one feed failing can't kill the server.",show:"Drag PS2's grey plug (bottom right) to an outlet on the blue PDU B strip on the right.",hl:'[data-h="ps1"]',ok:i=>S0().psu[1].cord==="B"},
+  {t:"Confirm full redundancy",d:"Both supplies should be OK and 'Fully Redundant'.",show:"Type:  sudo ipmitool sdr type 'Power Supply'",hl:"#cmd",ok:i=>ranSince(/^ipmitool (-I \w+ )?sdr type/i,i)}],
+ mem:[
+  {t:"Connect to the server",d:"Log in to r07-u10.",show:"Type:  ssh r07-u10",hl:"#cmd",ok:i=>sh()},
+  {t:"Find the bad memory slot",d:"EDAC counts memory errors per slot.",show:"Type:  edac-util -v",hl:"#cmd",ok:i=>ranSince(/^edac-util( -v)?$/,i)},
+  {t:"Shut the server down properly",d:"Memory is NOT hot-swappable. Always shut down from the OS first.",show:"Type:  sudo shutdown -h now",hl:"#cmd",ok:i=>!S0().power},
+  {t:"Put on your ESD wrist strap",d:"Static can kill memory. Ground yourself first.",show:"Click 'Put on ESD wrist strap' under the Spares cart.",hl:"#strap",ok:i=>strap},
+  {t:"Slide the server out",d:"It's on rails, like a drawer.",show:"Click the 'Rails and lid' button, then 'Slide out on rails'.",hl:'[data-p="rail"]',ok:i=>S0().slid},
+  {t:"Open the lid",d:"Now you can see inside.",show:"With 'Rails and lid' selected, click 'Open lid'.",hl:'[data-p="rail"]',ok:i=>S0().lid},
+  {t:"Remove DIMM B2",d:"B2 is the slot with the amber warning dot, next to CPU1.",show:"Click slot B2 in the drawing, then 'Remove DIMM'.",hl:'[data-p="d:B2"]',ok:i=>!S0().dimms.B2.present||S0().dimms.B2.errors===0},
+  {t:"Install the new DIMM",d:"Servers use RDIMMs (registered ECC). A desktop UDIMM won't work.",show:"Drag '32 GB DDR5 RDIMM (ECC)' from the cart onto slot B2.",hl:'[data-cart="rdimm"]',ok:i=>S0().dimms.B2.present&&S0().dimms.B2.type==="RDIMM"},
+  {t:"Close it up",d:"Lid on, slide it back into the rack.",show:"Click 'Close lid and slide in' at the top of the server drawing.",hl:"#closeLid",ok:i=>!S0().lid&&!S0().slid},
+  {t:"Power it on",d:"Press the power button on the front.",show:"Click 'Front', click the round power button on the left ear, then 'Press power button'.",hl:'[data-p="pwr"]',ok:i=>S0().power},
+  {t:"Check the errors are gone",d:"Log back in and look again.",show:"Type:  ssh r07-u10   then   edac-util -v",hl:"#cmd",ok:i=>sh()&&ranSince(/^edac-util( -v)?$/,i)}],
+ fan:[
+  {t:"Connect to the server",d:"Log in to r07-u26.",show:"Type:  ssh r07-u26",hl:"#cmd",ok:i=>sh()},
+  {t:"Read the sensors",d:"Look at the FAN rows and CPU temperature.",show:"Type:  sudo ipmitool sensor",hl:"#cmd",ok:i=>ranSince(/^ipmitool (-I \w+ )?(sensor|sdr)( list)?$/,i)},
+  {t:"Put on your ESD wrist strap",d:"You're about to reach inside.",show:"Click 'Put on ESD wrist strap'.",hl:"#strap",ok:i=>strap},
+  {t:"Slide the server out",d:"Fans are hot-swappable, so the server can stay ON.",show:"Click 'Rails and lid', then 'Slide out on rails'.",hl:'[data-p="rail"]',ok:i=>S0().slid},
+  {t:"Open the lid",d:"",show:"With 'Rails and lid' selected, click 'Open lid'.",hl:'[data-p="rail"]',ok:i=>S0().lid},
+  {t:"Remove FAN3",d:"The dead one has an amber LED and isn't spinning.",show:"Click FAN3 in the drawing, then 'Remove fan'.",hl:'[data-p="f:3"]',ok:i=>!S0().fans[2].present||S0().fans[2].ok},
+  {t:"Install the new fan",d:"",show:"Drag 'Fan module' from the cart onto the empty FAN3 slot.",hl:'[data-cart="fan"]',ok:i=>S0().fans[2].present&&S0().fans[2].ok},
+  {t:"Close it up",d:"",show:"Click 'Close lid and slide in'.",hl:"#closeLid",ok:i=>!S0().lid&&!S0().slid},
+  {t:"Confirm temperatures are normal",d:"",show:"Type:  sudo ipmitool sensor",hl:"#cmd",ok:i=>ranSince(/^ipmitool (-I \w+ )?(sensor|sdr)( list)?$/,i)}],
+ crc:[
+  {t:"Connect to the server",d:"Log in to r07-u30.",show:"Type:  ssh r07-u30",hl:"#cmd",ok:i=>sh()},
+  {t:"Check the error counters",d:"rx_crc_errors counts damaged packets. Run it twice and see if it climbs.",show:"Type:  ethtool -S eth0",hl:"#cmd",ok:i=>ranSince(/^ethtool -S eth0$/,i)},
+  {t:"Go behind the rack",d:"",show:"Click the 'Rear' button.",hl:'[data-view="rear"]',ok:i=>view==="rear"},
+  {t:"Grab a new cable",d:"The cable is damaged. Reseating won't fix it.",show:"Click '25G DAC cable' in the Spares cart.",hl:'[data-cart="dac"]',ok:i=>held==="dac"||!S0().nic[0].bad},
+  {t:"Replace the cable",d:"",show:"Tap the cyan plug on NIC 1 to select it, then click 'Replace with held cable'.",hl:'[data-h="nicSrv"]',ok:i=>!S0().nic[0].bad},
+  {t:"Confirm the errors stopped",d:"",show:"Type:  ethtool -S eth0   (rx_crc_errors should be 0)",hl:"#cmd",ok:i=>ranSince(/^ethtool -S eth0$/,i)}],
+ optic:[
+  {t:"Connect to the server",d:"Log in to r07-u14.",show:"Type:  ssh r07-u14",hl:"#cmd",ok:i=>sh()},
+  {t:"Read the optic's light levels",d:"Laser output power near zero means this optic is dead.",show:"Type:  ethtool -m eth1",hl:"#cmd",ok:i=>ranSince(/^ethtool (-m|--module-info) eth1$/,i)},
+  {t:"Go behind the rack",d:"",show:"Click the 'Rear' button.",hl:'[data-view="rear"]',ok:i=>view==="rear"},
+  {t:"Swap the optic",d:"An SFP28 optic plugs into NIC port 2, and the fiber plugs into the optic.",show:"Drag '25G SR SFP28 optic' from the cart onto NIC port 2.",hl:'[data-cart="sfp"]',ok:i=>S0().nic[1].optic==="ok"},
+  {t:"Confirm the link is up",d:"",show:"Type:  ip -br link",hl:"#cmd",ok:i=>ranSince(/^ip -br (link|l|a|addr|address)$/,i)}],
+ port:[
+  {t:"Connect to the server",d:"Log in to r07-u34.",show:"Type:  ssh r07-u34",hl:"#cmd",ok:i=>sh()},
+  {t:"Ask which switch port you're on",d:"LLDP shows the switch name and port your cable really lands on.",show:"Type:  lldpctl   (it says Ethernet35, but the cable map says 34)",hl:"#cmd",ok:i=>ranSince(/^lldpctl( eth0)?$/,i)},
+  {t:"Go behind the rack",d:"",show:"Click the 'Rear' button.",hl:'[data-view="rear"]',ok:i=>view==="rear"},
+  {t:"Move the cable to port 34",d:"Follow the cable map exactly.",show:"Drag the cyan plug at the SWITCH (top) and drop it on port 34.",hl:'[data-h="nicSw"]',ok:i=>S0().nic[0].port===34&&!S0().nic[0].swUnplugged},
+  {t:"Prove it works",d:"",show:"Type:  ping 10.7.0.1",hl:"#cmd",ok:i=>ranSince(/^ping/,i)}],
+};
+let nb={i:0,since:0,show:false,min:false};
+function noobReset(){nb={i:0,since:cmdLog.length,show:false,min:false}}
+function noobTick(){
+  const box=$("#noob");if(!box)return;
+  $$(".nb-hl").forEach(e=>e.classList.remove("nb-hl"));
+  if(mode!=="noob"||!T){box.hidden=true;return}
+  const st=NOOB[T.id];const resolved=$("#tkState").textContent==="Resolved";
+  while(nb.i<st.length&&st[nb.i].ok(nb.since)){nb.i++;nb.since=cmdLog.length;nb.show=false;nb.flash=true}
+  box.hidden=false;
+  const sv=host(T.h);
+  if(sv.crashed){box.innerHTML=`<div class="nb-k">Uh oh</div><div class="nb-t">That caused an outage</div><p>Read the red message in the log to see why. In real life you'd escalate right away. Here you can just start this ticket over.</p><div class="row"><button class="btn warn" id="nbRestart">Restart ticket</button></div>`;$("#nbRestart").onclick=()=>startTicket(T);return}
+  let html;
+  if(resolved)html=`<div class="nb-k">Ticket closed</div><div class="nb-t">Nice work!</div><p>Pick another ticket on the pager. When these feel easy, switch to Medium.</p>`;
+  else if(nb.i>=st.length)html=`<div class="nb-k">Last step</div><div class="nb-t">Close the ticket</div><p>Click the green 'Close ticket' button and pick the root cause.</p>${nb.show?`<div class="nb-show">The answer is: <b>${esc(T.causes[T.cause])}</b></div>`:`<button class="btn small" id="nbShow">Show me</button>`}`;
+  else{const c=st[nb.i];html=`<div class="nb-k">Step ${nb.i+1} of ${st.length+1}${nb.flash?' <span class="nb-done">✓ done!</span>':""}</div><div class="nb-t">${esc(c.t)}</div>${c.d?`<p>${esc(c.d)}</p>`:""}${nb.show?`<div class="nb-show">${esc(c.show)}</div>`:`<button class="btn small" id="nbShow">Show me how</button>`}`}
+  nb.flash=false;
+  box.innerHTML=`<button class="nb-min" id="nbMin" aria-label="${nb.min?"Expand":"Minimize"}">${nb.min?"▲":"▼"}</button>`+(nb.min?`<div class="nb-t" style="font-size:16px">Objective: ${esc(nb.i<st.length?st[nb.i].t:"Close the ticket")}</div>`:html)+`<div class="row" style="margin-top:8px"><button class="btn small" id="nbRestart">Restart ticket</button></div>`;
+  $("#nbMin").onclick=()=>{nb.min=!nb.min;noobTick()};
+  $("#nbRestart").onclick=()=>startTicket(T);
+  if($("#nbShow"))$("#nbShow").onclick=()=>{nb.show=true;noobTick()};
+  const sel_=nb.i<st.length?st[nb.i].hl:(resolved?null:"#closeBtn");
+  if(sel_&&(nb.show||sel_==="#cmd"||sel_==="#closeBtn")){const el=$(sel_);if(el)el.classList.add("nb-hl")}
+}
 /* ---------------- flow ---------------- */
 function log(m,c){const L=$("#log");const d=document.createElement("div");d.className=c||"";d.textContent=m;L.prepend(d)}
-function drawTop(){$("#scoreTop").textContent=T?`Score ${score}`:"";$("#modePill").textContent=mode==="easy"?"Easy: guided":"Hard: no guide";$("#modePill").className="pill "+(mode==="easy"?"ok":"warn");$$("[data-mode]").forEach(b=>b.classList.toggle("on",b.dataset.mode===mode))}
+function drawTop(){$("#scoreTop").textContent=T?`Score ${score}`:"";$("#modePill").textContent=mode==="noob"?"Noob: step-by-step":mode==="medium"?"Medium: step list":"DCO: ticket only";$("#modePill").className="pill "+(mode==="noob"?"ok":mode==="medium"?"warn":"bad");$$("[data-mode]").forEach(b=>b.classList.toggle("on",b.dataset.mode===mode))}
 const SLA={"Sev 2":10,"Sev 3":20,"Sev 4":30};
 let arrivals=[],shiftStart=0,nextArr=null,seen=new Set();
 const fmt=ms=>{const neg=ms<0;ms=Math.abs(ms);const m=Math.floor(ms/60000),sec=Math.floor(ms%60000/1000);return (neg?"-":"")+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0")};
@@ -551,14 +778,14 @@ $("#shiftBtn").onclick=()=>startShift(false);$("#practiceBtn").onclick=()=>start
 function drawTicket(){
   if(!T)return;
   $("#tkTitle").textContent=`${T.t} · ${T.h}`;
-  const ar=arrivals.find(x=>x.id===T.id);$("#tkBody").innerHTML=`<div class="muted" style="font-size:12px;margin-bottom:4px">${T.pri} · SLA ${SLA[T.pri]} min · host ${T.h} · rack R07 U${host(T.h).u} · asset ${7000+host(T.h).u}${ar?" · paged "+ar.clock:""}</div><div>${esc(T.body)}</div>`+(mode==="easy"?`<ol class="steps">${T.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`:`<div class="row" style="margin-top:8px"><button class="btn small" id="hint">Hint (−5)</button><span class="muted" style="font-size:12px">Hints used: ${hintsUsed}</span></div><div id="hintBox" class="muted" style="font-size:12.5px;margin-top:6px"></div>`);
+  const ar=arrivals.find(x=>x.id===T.id);$("#tkBody").innerHTML=`<div class="muted" style="font-size:12px;margin-bottom:4px">${T.pri} · SLA ${SLA[T.pri]} min · host ${T.h} · rack R07 U${host(T.h).u} · asset ${7000+host(T.h).u}${ar?" · paged "+ar.clock:""}</div><div>${esc(T.body)}</div>`+(mode!=="dco"?`<ol class="steps">${T.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`:`<div class="row" style="margin-top:8px"><button class="btn small" id="hint">Hint (−5)</button><span class="muted" style="font-size:12px">Hints used: ${hintsUsed}</span></div><div id="hintBox" class="muted" style="font-size:12.5px;margin-top:6px"></div>`);
   if($("#hint"))$("#hint").onclick=()=>{if(hintsUsed>=T.steps.length)return;$("#hintBox").innerHTML+=`<div>• ${esc(T.steps[hintsUsed])}</div>`;hintsUsed++;score=Math.max(0,score-5);drawTop();$("#hint").parentElement.querySelector(".muted").textContent="Hints used: "+hintsUsed};
 }
 function startTicket(t){
   T=t;newWorld(t);sel=t.h;view="front";part=null;held=null;heldData=null;undoStack.length=0;strap=false;score=100;hintsUsed=0;stepsDone=new Set();start=Date.now();lines.length=0;$("#log").innerHTML="";
   out(`Ticket assigned: ${t.pri} ${t.t} on ${t.h}. Type 'ticket' to reread it.`,"dim");
   $("#tkState").textContent="Open";$("#tkState").className="pill warn";$("#closeBtn").disabled=false;
-  drawQueue();drawTop();drawTicket();refresh();drawTerm();
+  noobReset();drawQueue();drawTop();drawTicket();refresh();drawTerm();
 }
 function checkFixed(){}
 $("#closeBtn").onclick=()=>{
@@ -582,7 +809,15 @@ $("#closeBtn").onclick=()=>{
     log(`Resolved: ${T.t}. Score ${score}. ${score>=90?"Clean work.":score>=70?"Solid, with a few costly moves.":"Fixed, but review the red log lines."}`,"g");
   };
 };
-$$("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;store.set("mode",mode);drawTop();drawQueue();if(T)drawTicket()});
+$$("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;store.set("mode2",mode);drawTop();drawQueue();if(T)drawTicket();noobTick()});
+(function hall(){const W=1600,H=900,vx=800,vy=330;let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><rect width="${W}" height="${H}" fill="#06090B"/>`;
+  for(let i=0;i<=16;i++){const x=i*100;s+=`<line x1="${x}" y1="${H}" x2="${vx+(x-vx)*.08}" y2="${vy+70}" stroke="#2A3A44" stroke-width="1"/>`}
+  for(let j=0;j<9;j++){const t=Math.pow(j/9,1.8);const y=vy+70+(H-vy-70)*t;s+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#2A3A44" stroke-width="1"/>`}
+  [-1,1].forEach(side=>{for(let k=0;k<9;k++){const t0=k/9,t1=(k+1)/9;const sx0=side<0?40:W-40,sx1=side<0?620:W-620;const x0=sx0+(sx1-sx0)*t0,x1=sx0+(sx1-sx0)*t1;const yt0=40+(vy-40)*t0,yt1=40+(vy-40)*t1,yb0=H-60-(H-60-vy-60)*t0,yb1=H-60-(H-60-vy-60)*t1;
+    s+=`<path d="M${x0} ${yt0} L${x1} ${yt1} L${x1} ${yb1} L${x0} ${yb0} Z" fill="#131B20" stroke="#26343C"/>`;
+    for(let r=0;r<12;r++){const ty=yt0+(yb0-yt0)*(r+1)/13;s+=`<circle class="${(k+r)%3===0?"blink":""}" cx="${x0+(x1-x0)*.5}" cy="${ty}" r="${2.2*(1-t0*.7)}" fill="${(k*7+r)%11===0?"#F2A93B":"#3DD68C"}" style="animation-delay:${(k*r%7)*.2}s"/>`}}});
+  for(let i=0;i<5;i++){s+=`<rect x="${vx-140+i*60}" y="10" width="40" height="8" rx="3" fill="#BFE6FF" opacity=".5"/>`}
+  $("#hall").innerHTML=s+`</svg>`})();
 drawTop();drawQueue();drawRack();drawBench();
 out("Welcome to the night shift. Pick a ticket from the queue, read it, then ssh to the host.\nType 'help' for the commands you can use.","dim");drawTerm();
 })();
