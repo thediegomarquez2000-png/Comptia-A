@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DCO Sim</title>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: ticket queue, rack + server bench, terminal. A night-shift data hall: dark first. */
+:root{
+  --bg:#0C1114;--panel:#141B20;--sunk:#0F1519;--ink:#E3EBEF;--muted:#8E9EA7;--line:#25323A;
+  --amber:#F2A93B;--green:#3DD68C;--red:#F05A5A;--blue:#5AA2F0;--cyan:#4FD1D9;--feedA:#E06C4C;--feedB:#4C8BE0;
+  --display:"Chakra Petch","Segoe UI",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#E9EEF1;--panel:#FFFFFF;--sunk:#F1F5F7;--ink:#13202A;--muted:#5A6A73;--line:#CBD5DB;color-scheme:light}}
+:root[data-theme="light"]{--bg:#E9EEF1;--panel:#FFFFFF;--sunk:#F1F5F7;--ink:#13202A;--muted:#5A6A73;--line:#CBD5DB;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--body)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 60px}
+header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.2}
+h1{font-size:26px;letter-spacing:.02em}
+.muted{color:var(--muted)}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
+.pill.ok{color:var(--green);border-color:color-mix(in srgb,var(--green) 40%,transparent)}
+.pill.bad{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}
+.pill.warn{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 40%,transparent)}
+.btn{border:1px solid var(--line);background:var(--sunk);border-radius:9px;padding:8px 13px;font-weight:600}
+.btn.go{background:var(--green);color:#06140D;border-color:var(--green)}
+.btn.warn{background:var(--amber);color:#1C1205;border-color:var(--amber)}
+.btn.small{padding:4px 9px;font-size:12.5px}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.grid{display:grid;grid-template-columns:260px minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:start}
+@media (max-width:1100px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tickets{grid-column:1/-1}}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+.tk{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--sunk);border-radius:10px;padding:9px 11px;margin-top:8px}
+.tk.cur{border-color:var(--amber);box-shadow:inset 3px 0 0 var(--amber)}
+.tk b{display:block;font-size:13.5px}
+.tk small{color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:2px}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:7px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--panel);color:var(--ink)}
+svg.rack{width:100%;max-width:430px;display:block;margin:0 auto}
+.srv{cursor:pointer}
+.srv:hover rect.face{stroke:var(--amber)}
+.srv.sel rect.face{stroke:var(--amber);stroke-width:2.5}
+/* bench */
+.bench{margin-top:12px}
+.face{display:grid;gap:6px}
+.part{border:1px solid var(--line);background:var(--sunk);border-radius:8px;padding:7px 8px;text-align:left;font-size:12.5px;min-width:0;position:relative}
+.part.sel{border-color:var(--amber);box-shadow:0 0 0 2px color-mix(in srgb,var(--amber) 40%,transparent)}
+.part .led{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle;background:#3a464d}
+.led.g{background:var(--green);box-shadow:0 0 6px var(--green)}.led.a{background:var(--amber);box-shadow:0 0 6px var(--amber)}.led.b{background:var(--blue);box-shadow:0 0 8px var(--blue)}.led.r{background:var(--red);box-shadow:0 0 6px var(--red)}
+.part small{display:block;color:var(--muted);font-family:var(--mono);font-size:11px;overflow-wrap:anywhere}
+.bays{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rearg{grid-template-columns:repeat(3,minmax(0,1fr))}
+.topg{grid-template-columns:repeat(4,minmax(0,1fr))}
+.actions{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.cart{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.cart .part{flex:1 1 130px}
+.cart .part.held{border-color:var(--cyan);box-shadow:0 0 0 2px color-mix(in srgb,var(--cyan) 40%,transparent)}
+/* terminal */
+.term{background:#05090B;color:#BFF5D3;font-family:var(--mono);font-size:13px;border-radius:10px;padding:12px;height:420px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;border:1px solid #1B272E}
+.term .in{display:flex;gap:6px}
+.term input{flex:1;background:none;border:0;outline:none;color:#BFF5D3;font:inherit;min-width:0}
+.term .err{color:#FF9A9A}.term .ok{color:#7CF2AE}.term .dim{color:#6E8C80}.term .warn{color:#F5C46B}
+.steps{margin:8px 0 0;padding-left:18px;font-size:13px}
+.steps li{margin:3px 0}
+.steps li.done{color:var(--muted);text-decoration:line-through}
+.log{font-size:12.5px;max-height:150px;overflow:auto;display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.log div{padding:5px 8px;border-radius:7px;background:var(--sunk)}
+.log .g{color:var(--green)}.log .r{color:var(--red)}.log .y{color:var(--amber)}
+.score{font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:30;padding:16px}
+.modal .card{max-width:520px;width:100%}
+.opt{display:block;width:100%;text-align:left;margin-top:6px;border:1px solid var(--line);background:var(--sunk);border-radius:8px;padding:8px 10px}
+.opt.sel{border-color:var(--amber)}
+.phone{background:#05080A;border:3px solid #2B363D;border-radius:30px;padding:10px 10px 16px;max-width:300px;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.pstatus{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:#9FB2BB;padding:4px 10px 8px}
+.pbody{background:var(--panel);border-radius:20px;padding:12px;min-height:420px}
+.page{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--sunk);border-radius:12px;padding:9px 11px;margin-top:8px}
+.page.new{border-color:var(--amber);animation:ring 1s ease-in-out 3}
+.page.cur{box-shadow:inset 3px 0 0 var(--amber)}
+.page.done{opacity:.55}
+.page b{display:block;font-size:13px}
+.page small{color:var(--muted);font-size:11.5px}
+.sev{font-family:var(--mono);font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:5px;margin-right:6px}
+.sev2{background:color-mix(in srgb,var(--red) 25%,transparent);color:var(--red)}.sev3{background:color-mix(in srgb,var(--amber) 25%,transparent);color:var(--amber)}.sev4{background:color-mix(in srgb,var(--blue) 25%,transparent);color:var(--blue)}
+.sla{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.sla.late{color:var(--red)}
+@keyframes ring{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){.page.new{animation:none}}
+kbd{font-family:var(--mono);font-size:12px;background:var(--sunk);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+</style>
+
+</head><body>
+<div class="wrap">
+  <header class="top">
+    <h1>DCO Sim</h1><a href="index.html" style="color:var(--muted);font-size:13px">← Back to study site</a>
+    <span class="muted">Night shift, data hall 2, rack R07. Work the ticket queue.</span>
+    <span style="margin-left:auto" class="row"><span class="pill" id="modePill"></span><span class="score" id="scoreTop"></span></span>
+  </header>
+  <div class="grid">
+    <section class="tickets">
+      <div class="phone" aria-label="On-call phone">
+        <div class="pstatus"><span id="pclock">02:00</span><span>DC Ops Pager</span><span>▮▮▮ 82%</span></div>
+        <div class="pbody">
+          <div class="seg" role="tablist" aria-label="Mode"><button data-mode="easy">Easy</button><button data-mode="hard">Hard</button></div>
+          <div class="row" style="margin-top:8px"><button class="btn small go" id="shiftBtn">Start shift</button><button class="btn small" id="practiceBtn">Practice: all tickets</button></div>
+          <div id="queue"><p class="muted" style="font-size:12.5px;margin-top:10px">Start your shift and tickets will page you as they come in. Each one has an SLA clock.</p></div>
+        </div>
+      </div>
+      <p class="muted" style="font-size:12px;margin-top:10px">Fictional site and hardware. Commands and procedures mirror real Linux tools and common data center practice.</p>
+    </section>
+    <section class="card">
+      <div class="row" style="justify-content:space-between"><h3>Rack R07</h3><div class="seg" role="tablist" aria-label="Rack view"><button data-view="front">Front</button><button data-view="rear">Rear</button></div></div>
+      <div id="rack"></div>
+      <div id="bench" class="bench"></div>
+    </section>
+    <section class="card">
+      <div class="row" style="justify-content:space-between"><h3 id="tkTitle">Pick a ticket</h3><span class="pill" id="tkState"></span></div>
+      <div id="tkBody" class="muted" style="margin:6px 0 10px;font-size:13.5px">Choose a ticket from the queue to start your shift.</div>
+      <div class="term" id="term" aria-live="polite"></div>
+      <div class="row" style="margin-top:10px;justify-content:space-between"><span class="muted" style="font-size:12px">Type <kbd>help</kbd>. <kbd>↑</kbd> recalls commands.</span><button class="btn go" id="closeBtn" disabled>Close ticket</button></div>
+      <div class="log" id="log"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){"use strict";
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k,d){try{const v=localStorage.getItem("dcosim:"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("dcosim:"+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------------- world model ---------------- */
+const SERVERS=[10,14,18,22,26,30,34];
+function freshServer(u){
+  const n=`r07-u${u}`;
+  return {u,name:n,ip:`10.7.0.${u}`,power:true,crashed:false,slid:false,lid:false,
+    psu:[{ok:true,cord:"A",present:true},{ok:true,cord:"B",present:true}],
+    nic:[{seated:true,port:u,cable:"DAC"},{seated:true,port:u,cable:"LC-LC OM4 fiber",optic:"ok"}],
+    disks:[{bay:0,dev:"sda",serial:`WD-WX${u}1A0K`,health:"ok",present:true,inArray:true,removed:false},{bay:1,dev:"sdb",serial:`WD-WX${u}2B7Q`,health:"ok",present:true,inArray:true,removed:false}],
+    dimms:Object.fromEntries(["A1","A2","B1","B2","C1","C2","D1","D2"].map(s=>[s,{present:true,type:"RDIMM",errors:0}])),
+    fans:[1,2,3,4,5,6].map(i=>({i,ok:true,present:true})),locate:null,mdRebuilt:true};
+}
+let W, T=null, mode=store.get("mode","easy"), view="front", sel=null, part=null, held=null, strap=false, score=100, start=0, stepsDone=new Set(), hintsUsed=0;
+const CART=[
+  {id:"hdd",n:"4 TB SATA drive (sled)",k:"drive"},{id:"rdimm",n:"32 GB DDR5 RDIMM (ECC)",k:"dimm"},{id:"udimm",n:"32 GB DDR5 UDIMM (desktop)",k:"dimm"},
+  {id:"psu",n:"800 W power supply",k:"psu"},{id:"fan",n:"Fan module",k:"fan"},{id:"dac",n:"25G DAC cable",k:"cable"},{id:"sfp",n:"25G SR SFP28 optic",k:"optic"},{id:"lc",n:"LC-LC OM4 fiber patch",k:"fiber"}];
+const host=n=>W.servers.find(s=>s.name===n);
+
+/* ---------------- scenarios ---------------- */
+const TICKETS=[
+ {id:"link",t:"Host unreachable",h:"r07-u18",pri:"Sev 3",
+  body:"Monitoring: r07-u18 stopped answering pings at 02:14. Out-of-band management still responds. Check the data network link.",
+  init:s=>{s.nic[0].seated=false},
+  steps:["ssh r07-u18 (goes over the management network)","ip link   (look for eth0 state)","ethtool eth0   (Link detected?)","Rear view: select r07-u18, inspect NIC 1, reseat the cable","ip link and ping 10.7.0.1 to confirm"],
+  fixed:s=>s.nic[0].seated&&s.nic[0].port===s.u,
+  causes:["Loose / unseated network cable","Failed power supply","Wrong IP address","Switch is down"],cause:0},
+ {id:"disk",t:"RAID degraded",h:"r07-u22",pri:"Sev 3",
+  body:"Alert: md0 on r07-u22 is degraded. Replace the failed drive and rebuild the mirror. Verify the serial number before you pull anything.",
+  init:s=>{s.disks[1].health="failed";s.mdRebuilt=false},
+  steps:["ssh r07-u22","cat /proc/mdstat   (which member shows (F)?)","smartctl -H /dev/sdb   and   lsblk -o NAME,SERIAL","sudo mdadm --manage /dev/md0 --remove /dev/sdb","sudo ledctl locate=/dev/sdb   (lights that bay blue)","Front view: match the serial, pull that bay, insert the spare drive (hot-swap, no shutdown)","sudo mdadm --manage /dev/md0 --add /dev/sdb, then cat /proc/mdstat until [UU]"],
+  fixed:s=>s.disks.every(d=>d.present&&d.health==="ok"&&d.inArray)&&s.mdRebuilt,
+  causes:["Failed hard drive","Bad SATA controller","Full file system","Unseated drive sled"],cause:0},
+ {id:"psu",t:"Power redundancy lost",h:"r07-u14",pri:"Sev 2",
+  body:"Alert: r07-u14 reports a power supply problem. The host is up on one supply, so it has no redundancy left.",
+  init:s=>{s.psu[1].cord=null},
+  steps:["ssh r07-u14","sudo ipmitool sel list   (what happened?)","sudo ipmitool sdr type 'Power Supply'","Rear view: inspect PS2 and its cord","Plug PS2 into PDU B (feed B). Each PSU must be on a different feed.","sudo ipmitool sdr type 'Power Supply' to confirm"],
+  fixed:s=>s.psu.every(p=>p.ok&&p.present)&&s.psu[0].cord&&s.psu[1].cord&&s.psu[0].cord!==s.psu[1].cord,
+  causes:["Power cord unplugged from feed B","Both feeds failed","Motherboard failure","Overheating"],cause:0},
+ {id:"mem",t:"Memory errors",h:"r07-u10",pri:"Sev 3",
+  body:"Alert: r07-u10 is logging a high rate of correctable ECC errors. Replace the faulty DIMM in a maintenance window. Customer workloads were already drained.",
+  init:s=>{s.dimms.B2.errors=1534},
+  steps:["ssh r07-u10","sudo ipmitool sel list   and   edac-util -v   (which slot?)","sudo shutdown -h now   (DIMMs are NOT hot-swappable)","Put on the ESD wrist strap","Slide the server out and open the lid (top view)","Remove DIMM B2, insert a DDR5 RDIMM from the cart","Close the lid, slide in, press the power button","ssh r07-u10, then edac-util -v and free -h"],
+  fixed:s=>s.power&&!s.crashed&&Object.values(s.dimms).every(d=>d.present&&d.type==="RDIMM"&&d.errors===0)&&!s.lid&&!s.slid,
+  causes:["Faulty DIMM in slot B2","CPU failure","Bad power supply","Firmware bug"],cause:0},
+ {id:"fan",t:"High temperature",h:"r07-u26",pri:"Sev 2",
+  body:"Alert: CPU temperature on r07-u26 is critical and climbing. Find out why before it throttles or shuts down.",
+  init:s=>{s.fans[2].ok=false},
+  steps:["ssh r07-u26","sudo ipmitool sensor   (look at FAN and Temp rows)","Put on the ESD wrist strap","Slide the server out and open the lid. Fans are hot-swappable here, so no shutdown is needed.","Remove FAN3 and insert a new fan module","Close the lid, slide back in","sudo ipmitool sensor to confirm"],
+  fixed:s=>s.fans.every(f=>f.ok&&f.present)&&!s.lid&&!s.slid,
+  causes:["Failed fan (FAN3)","Thermal paste dried out","Room cooling failure","Bad temperature sensor"],cause:0},
+ {id:"crc",t:"Packet loss and CRC errors",h:"r07-u30",pri:"Sev 3",
+  body:"Customer reports intermittent timeouts to r07-u30. Network team sees the switch port flapping and logging CRC errors.",
+  init:s=>{s.nic[0].bad=true},
+  steps:["ssh r07-u30","ping -c 20 10.7.0.1   (some loss?)","ethtool -S eth0   (rx_crc_errors climbing?)","dmesg | tail   (link going up and down?)","Rear view: inspect NIC1 and reseat the cable. Run ethtool -S again: still climbing?","Pick up a 25G DAC cable from the cart and replace the cable on NIC1","ethtool -S eth0 and ping -c 20 10.7.0.1 to confirm"],
+  fixed:s=>!s.nic[0].bad&&s.nic[0].seated&&s.nic[0].port===s.u,
+  causes:["Damaged / faulty network cable","Wrong VLAN","Failed hard drive","DNS misconfiguration"],cause:0},
+ {id:"optic",t:"Storage network link down",h:"r07-u14",pri:"Sev 2",
+  body:"r07-u14 lost its second (storage) network link, eth1, which runs over fiber to the aggregation switch. Find out whether it's the optic, the fiber or the far end.",
+  init:s=>{s.nic[1].optic="dead"},
+  steps:["ssh r07-u14","ip -br link   (eth1 DOWN?)","ethtool eth1   (Link detected?)","ethtool -m eth1   (read the optic's laser TX and RX power)","TX power near zero means THIS optic's laser is dead. RX low with TX fine would point to the fiber or the far end.","Rear view: NIC2. Hold a 25G SR SFP28 optic from the cart and replace the optic (unplug the LC fiber first, cap the ends, swap, reconnect)","ip -br link and ethtool -m eth1 to confirm"],
+  fixed:s=>s.nic[1].optic==="ok"&&s.nic[1].seated,
+  causes:["Failed SFP28 optic (no TX power)","Dirty fiber connector on the far end","Wrong VLAN","Failed hard drive"],cause:0},
+ {id:"port",t:"No network after install",h:"r07-u34",pri:"Sev 4",
+  body:"New install r07-u34 can't reach its gateway. Link lights are on. Cable map: r07-u34 NIC1 → tor-r07 Ethernet34.",
+  init:s=>{s.nic[0].port=35},
+  steps:["ssh r07-u34","ip -br link   (is eth0 UP?)","ping 10.7.0.1   (fails?)","lldpctl   (which switch port are you really on?)","Rear view: select NIC 1, move the switch end to port 34","ping 10.7.0.1 and lldpctl to confirm"],
+  fixed:s=>s.nic[0].port===34&&s.nic[0].seated,
+  causes:["Cable in the wrong switch port","Bad NIC","DNS failure","Expired DHCP lease"],cause:0},
+];
+
+function newWorld(t){W={servers:SERVERS.map(freshServer),cwd:null,shell:"bastion"};if(t)t.init(host(t.h))}
+newWorld(null);
+
+/* ---------------- rendering: rack ---------------- */
+const UH=18, RX=70, RW=280, TOPY=10;
+const uy=u=>TOPY+(42-u)*UH; // top y of unit u (1..42)
+function rackSVG(){
+  let s=`<svg class="rack" viewBox="0 0 420 ${TOPY+42*UH+20}" role="img" aria-label="Rack R07 ${view} view">`;
+  s+=`<rect x="${RX-14}" y="${TOPY-4}" width="${RW+28}" height="${42*UH+8}" rx="6" fill="#1A2227" stroke="#33424A"/>`;
+  for(let u=1;u<=42;u++){s+=`<text x="${RX-20}" y="${uy(u)+13}" font-size="9" fill="#6E7F88" text-anchor="end" font-family="IBM Plex Mono">${u}</text>`}
+  if(view==="rear"){
+    s+=`<rect x="14" y="${TOPY}" width="22" height="${42*UH}" rx="4" fill="#2A1712" stroke="var(--feedA)"/><text x="25" y="${TOPY+42*UH+14}" font-size="10" fill="var(--feedA)" text-anchor="middle">PDU A</text>`;
+    s+=`<rect x="384" y="${TOPY}" width="22" height="${42*UH}" rx="4" fill="#121C2A" stroke="var(--feedB)"/><text x="395" y="${TOPY+42*UH+14}" font-size="10" fill="var(--feedB)" text-anchor="middle">PDU B</text>`;
+  }
+  // ToR switch at U42
+  s+=`<g><rect x="${RX}" y="${uy(42)}" width="${RW}" height="${UH-1}" fill="#20292E" stroke="#3E4D55"/>`;
+  if(view==="rear")for(let i=0;i<24;i++)s+=`<rect x="${RX+8+i*11}" y="${uy(42)+4}" width="8" height="9" fill="#0E1417" stroke="#55656D" stroke-width=".6"/>`;
+  else s+=`<text x="${RX+8}" y="${uy(42)+12}" font-size="9" fill="#9FB2BB" font-family="IBM Plex Mono">tor-r07  48x25G</text>`;
+  s+=`</g>`;
+  W.servers.forEach(sv=>{
+    const y=uy(sv.u+1), h=UH*2-1, issue=view==="front"?sv.disks.some(d=>d.health==="failed"||!d.present)||sv.fans.some(f=>!f.ok)||Object.values(sv.dimms).some(d=>d.errors>0):sv.psu.some(p=>!p.cord||!p.ok)||!sv.nic[0].seated;
+    const slid=sv.slid?(view==="front"?-10:10):0;
+    s+=`<g class="srv ${sel===sv.name?"sel":""}" data-s="${sv.name}" tabindex="0" role="button" aria-label="${sv.name}"><rect class="face" x="${RX+slid}" y="${y}" width="${RW}" height="${h}" rx="2" fill="#2B353B" stroke="#4A5961"/>`;
+    if(view==="front"){
+      for(let b=0;b<8;b++){const d=sv.disks.find(x=>x.bay===b);const bx=RX+slid+8+b*24;s+=`<rect x="${bx}" y="${y+5}" width="20" height="${h-10}" rx="2" fill="${d?(d.present?"#3B474E":"#0B0F11"):"#222B30"}" stroke="#56666E" stroke-width=".6"/>`;
+        if(d&&d.present){const c=sv.locate===d.dev?"var(--blue)":d.health==="failed"?"var(--amber)":"var(--green)";s+=`<circle cx="${bx+16}" cy="${y+9}" r="2" fill="${c}"/>`}}
+      s+=`<text x="${RX+slid+212}" y="${y+15}" font-size="9" fill="#CFDDE3" font-family="IBM Plex Mono">${sv.name}</text>`;
+      s+=`<circle cx="${RX+slid+RW-12}" cy="${y+h/2}" r="5" fill="${sv.power?"var(--green)":"#333"}" stroke="#777"/>`;
+      if(issue)s+=`<circle cx="${RX+slid+RW-26}" cy="${y+h/2}" r="3" fill="var(--amber)"/>`;
+    }else{
+      sv.psu.forEach((p,i)=>{const px=RX+slid+(i?RW-58:8);s+=`<rect x="${px}" y="${y+5}" width="50" height="${h-10}" rx="2" fill="#1E262A" stroke="#56666E"/><circle cx="${px+44}" cy="${y+11}" r="2.5" fill="${!p.present?"#333":p.cord&&p.ok?"var(--green)":"var(--amber)"}"/><text x="${px+6}" y="${y+22}" font-size="8" fill="#9FB2BB">PS${i+1}</text>`;
+        if(p.present&&p.cord){const tx=p.cord==="A"?36:384;s+=`<path d="M${px+(i?50:0)} ${y+h/2} C ${(px+tx)/2} ${y+h/2+8}, ${(px+tx)/2} ${y+h/2+8}, ${tx} ${y+h/2+4}" stroke="${p.cord==="A"?"var(--feedA)":"var(--feedB)"}" stroke-width="2" fill="none"/>`}
+        else if(p.present)s+=`<path d="M${px+(i?50:0)} ${y+h/2} q ${i?14:-14} 10 ${i?6:-6} 22" stroke="#777" stroke-width="2" fill="none" stroke-dasharray="3 2"/>`});
+      sv.nic.forEach((n,i)=>{const nx=RX+slid+120+i*26;s+=`<rect x="${nx}" y="${y+10}" width="18" height="12" fill="#0E1417" stroke="#6C7C84"/>`;
+        if(i===0){const px=RX+8+((n.port-1)%24)*11+4;if(n.seated)s+=`<path d="M${nx+9} ${y+10} C ${nx+9} ${y-40}, ${px} ${uy(42)+40}, ${px} ${uy(42)+13}" stroke="var(--cyan)" stroke-width="1.6" fill="none" opacity=".85"/>`;else s+=`<path d="M${nx+9} ${y+22} q 6 10 -4 18" stroke="var(--cyan)" stroke-width="1.6" fill="none" stroke-dasharray="3 2"/>`}});
+      s+=`<text x="${RX+slid+180}" y="${y+21}" font-size="8" fill="#9FB2BB" font-family="IBM Plex Mono">NIC1 NIC2  BMC</text>`;
+    }
+    s+=`</g>`});
+  return s+`</svg>`;
+}
+function drawRack(){
+  $("#rack").innerHTML=rackSVG();
+  $$(".srv").forEach(g=>{const a=()=>{sel=g.dataset.s;part=null;drawRack();drawBench()};g.onclick=a;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();a()}}});
+  $$("[data-view]").forEach(b=>{b.classList.toggle("on",b.dataset.view===view);b.onclick=()=>{view=b.dataset.view;part=null;drawRack();drawBench()}});
+}
+
+/* ---------------- bench: selected server close-up ---------------- */
+function drawBench(){
+  const B=$("#bench");const sv=sel&&host(sel);
+  const cart=`<h3 style="font-size:14px;margin-top:12px">Spares cart <span class="muted" style="font-weight:400;font-size:12px">${held?"holding: "+esc(CART.find(c=>c.id===held).n):"pick up a part"}</span></h3><div class="cart">${CART.map(c=>`<button class="part ${held===c.id?"held":""}" data-cart="${c.id}">${esc(c.n)}</button>`).join("")}</div>
+   <div class="row" style="margin-top:8px"><button class="btn small ${strap?"go":""}" id="strap">${strap?"ESD strap ON":"Put on ESD wrist strap"}</button>${held?`<button class="btn small" id="drop">Put part back</button>`:""}</div>`;
+  if(!sv){B.innerHTML=`<p class="muted">Select a server in the rack to work on it.</p>`+cart;wireCart();return}
+  let face="";
+  const top=sv.slid&&sv.lid;
+  if(top){
+    face=`<p class="muted" style="margin:0 0 6px;font-size:12.5px">${sv.name}: slid out on rails, lid open.</p><div class="face topg">${Object.entries(sv.dimms).map(([k,d])=>`<button class="part ${part==="d:"+k?"sel":""}" data-p="d:${k}"><span class="led ${!d.present?"":d.errors>0?"a":"g"}"></span>DIMM ${k}<small>${d.present?d.type:"empty"}</small></button>`).join("")}</div>
+      <div class="face topg" style="margin-top:6px;grid-template-columns:repeat(6,minmax(0,1fr))">${sv.fans.map(f=>`<button class="part ${part==="f:"+f.i?"sel":""}" data-p="f:${f.i}"><span class="led ${!f.present?"":f.ok?"g":"a"}"></span>FAN${f.i}</button>`).join("")}</div>`;
+  }else if(view==="front"){
+    face=`<div class="face bays">${[0,1,2,3,4,5,6,7].map(b=>{const d=sv.disks.find(x=>x.bay===b);return `<button class="part ${part==="b:"+b?"sel":""}" data-p="b:${b}"><span class="led ${!d||!d.present?"":sv.locate===d.dev?"b":d.health==="failed"?"a":"g"}"></span>Bay ${b}<small>${!d?"blank":d.present?"drive":"empty"}</small></button>`}).join("")}</div>
+      <div class="face" style="grid-template-columns:1fr 1fr;margin-top:6px"><button class="part ${part==="pwr"?"sel":""}" data-p="pwr"><span class="led ${sv.power?"g":""}"></span>Power button</button><button class="part ${part==="rail"?"sel":""}" data-p="rail">Rails and lid<small>${sv.slid?"slid out":"in rack"}${sv.lid?", lid open":""}</small></button></div>`;
+  }else{
+    face=`<div class="face rearg">${sv.psu.map((p,i)=>`<button class="part ${part==="ps:"+i?"sel":""}" data-p="ps:${i}"><span class="led ${!p.present?"":p.cord&&p.ok?"g":"a"}"></span>PS${i+1}<small>${!p.present?"empty bay":p.cord?"cord → PDU "+p.cord:"no cord"}</small></button>`).join("")}
+      ${sv.nic.map((n,i)=>`<button class="part ${part==="n:"+i?"sel":""}" data-p="n:${i}"><span class="led ${(i===0&&!n.seated)||(i===1&&n.optic!=="ok")?"a":"g"}"></span>NIC${i+1}<small>${i===1?(n.optic==="ok"?"SFP28 + fiber → agg":"SFP28: no light"):n.seated?"DAC → tor-r07 Eth"+n.port:"cable loose"}</small></button>`).join("")}
+      <button class="part" data-p="bmc"><span class="led g"></span>BMC<small>mgmt network</small></button></div>`;
+  }
+  B.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="font-size:15px">${sv.name} <span class="muted" style="font-weight:400;font-size:12px">U${sv.u}-${sv.u+1}, asset ${7000+sv.u}</span></h3>${top?`<button class="btn small" id="closeLid">Close lid and slide in</button>`:""}</div>${face}<div class="actions" id="acts">${actionsFor(sv)}</div>`+cart;
+  $$("[data-p]",B).forEach(b=>b.onclick=()=>{part=b.dataset.p;drawBench()});
+  $$("[data-a]",B).forEach(b=>b.onclick=()=>act(sv,b.dataset.a));
+  if($("#closeLid"))$("#closeLid").onclick=()=>act(sv,"closelid");
+  wireCart();
+}
+function wireCart(){
+  $$("[data-cart]").forEach(b=>b.onclick=()=>{held=held===b.dataset.cart?null:b.dataset.cart;drawBench()});
+  $("#strap").onclick=()=>{strap=!strap;log(strap?"Wrist strap on, clipped to the rack's ground point.":"Wrist strap off.",strap?"g":"y");drawBench()};
+  if($("#drop"))$("#drop").onclick=()=>{held=null;drawBench()};
+}
+function actionsFor(sv){
+  if(!part)return `<span class="muted" style="font-size:12.5px">Select a component to see what you can do.</span>`;
+  const A=(a,l,cls="")=>`<button class="btn small ${cls}" data-a="${a}">${l}</button>`;
+  const [k,v]=part.split(":");
+  if(k==="b"){const d=sv.disks.find(x=>x.bay===+v);if(!d)return `<span class="muted">Blank filler. No drive here.</span>`;
+    return (d.present?A("inspect","Read sled label")+A("pull","Pull drive","warn"):A("insert","Insert held drive"))}
+  if(k==="pwr")return A("press","Press power button")+A("hold","Hold 5 s (force off)","warn");
+  if(k==="rail")return sv.slid?(sv.lid?"":A("lid","Open lid")+A("slidein","Slide back in")):A("slide","Slide out on rails");
+  if(k==="ps"){const p=sv.psu[+v];return A("inspect","Inspect")+(p.present?(p.cord?A("unplug","Unplug cord","warn"):A("plugA","Plug into PDU A")+A("plugB","Plug into PDU B"))+A("pullpsu","Pull PSU","warn"):A("insert","Insert held PSU"))}
+  if(k==="n"){const n=sv.nic[+v];if(+v===1)return A("inspect","Inspect optic and fiber")+A("reseat","Reseat fiber")+A("swapoptic","Replace optic with held optic")+A("swapfiber","Replace fiber with held patch");return A("inspect","Inspect / read label")+(n.seated?A("reseat","Reseat cable")+A("moveport","Move switch end to port…"):A("reseat","Seat cable"))+A("swapcable","Replace with held cable")}
+  if(k==="bmc")return A("inspect","Inspect");
+  if(k==="d"){const d=sv.dimms[v];return A("inspect","Inspect")+(d.present?A("pull","Remove DIMM","warn"):A("insert","Insert held DIMM"))}
+  if(k==="f"){const f=sv.fans[+v-1];return A("inspect","Inspect")+(f.present?A("pull","Remove fan","warn"):A("insert","Insert held fan"))}
+  return "";
+}
+function penal(n,msg){score=Math.max(0,score-n);log(msg+` (−${n})`,"r");drawTop()}
+function act(sv,a){
+  const [k,v]=(part||":").split(":");
+  if(T&&sv.name!==T.h&&a!=="inspect"&&a!=="closelid"){penal(30,`WRONG SERVER: the ticket is for ${T.h} (asset ${7000+host(T.h).u}), but you're working on ${sv.name}. Always match hostname, rack, U position and asset tag before touching anything.`);return refresh()}
+  const internal=k==="d"||k==="f";
+  if(internal&&!strap&&a!=="inspect"){penal(15,"ESD violation: you touched components inside the chassis without a wrist strap.");}
+  if(a==="closelid"){sv.lid=false;sv.slid=false;part=null;log(`${sv.name}: lid closed and slid back into the rack.`,"g");return refresh()}
+  if(k==="b"){const d=sv.disks.find(x=>x.bay===+v);
+    if(a==="inspect"){log(`Bay ${v} sled label: ${d.serial}  (4 TB SATA)`, "y")}
+    if(a==="pull"){
+      if(d.health==="ok"&&sv.disks.some(x=>x!==d&&x.present&&x.health==="failed")){penal(50,`OUTAGE: you pulled the HEALTHY drive (${d.serial}). The mirror lost its only good copy and the host crashed. Always match the serial and use the locate LED.`);sv.crashed=true;d.present=false;d.inArray=false;return refresh()}
+      if(d.health==="ok"){penal(20,"You pulled a healthy drive with no reason. The array is now degraded.");}
+      if(d.inArray&&d.health==="failed")penal(5,"Pulled the drive while it was still a member of md0. Remove it with mdadm first next time.");
+      d.present=false;d.inArray=false;log(`Bay ${v}: drive ${d.serial} pulled.`,"y")}
+    if(a==="insert"){if(held!=="hdd")return log("You need to hold a drive from the spares cart.","y");d.present=true;d.health="ok";d.inArray=false;d.serial=`WD-WX${sv.u}9N3C`;held=null;if(sv.locate===d.dev)sv.locate=null;log(`Bay ${v}: new drive ${d.serial} inserted. The OS sees it as /dev/${d.dev}.`,"g")}
+  }
+  if(k==="pwr"){
+    if(a==="press"){if(sv.power){penal(10,"Pressing the power button on a running server triggers a shutdown you didn't plan. Use the OS (shutdown -h now).");sv.power=false}else{if(sv.slid||sv.lid)return log("Close the lid and slide the server in before powering on.","y");if(Object.values(sv.dimms).some(d=>d.present&&d.type!=="RDIMM")){log(`${sv.name} powers on, beeps and halts in POST: memory not supported (a UDIMM in a server that requires RDIMMs).`,"r");penal(10,"Wrong memory type installed.");return refresh()}sv.power=true;sv.crashed=false;log(`${sv.name} powered on. POST passed, OS booting.`,"g")}}
+    if(a==="hold"){if(sv.power){penal(25,"Forced power-off of a running server risks data corruption. Shut down from the OS.");sv.power=false}}
+  }
+  if(k==="rail"){
+    if(a==="slide"){sv.slid=true;log(`${sv.name} slid out on its rails (cable arm keeps it connected).`,"g")}
+    if(a==="slidein"){sv.slid=false;log(`${sv.name} slid back in.`,"g")}
+    if(a==="lid"){sv.lid=true;part=null;log(`${sv.name}: lid open. You can see the DIMMs and fans.`,"g")}
+  }
+  if(k==="ps"){const p=sv.psu[+v];
+    if(a==="inspect")log(`PS${+v+1}: ${!p.present?"empty bay":p.ok?"healthy":"failed (amber)"}, ${p.cord?"cord to PDU "+p.cord:"NO power cord connected"}.`,"y");
+    if(a==="unplug"){if(sv.psu[1-v].cord==null){penal(40,`OUTAGE: you unplugged the last powered supply. ${sv.name} lost power.`);sv.power=false;sv.crashed=true}p.cord=null;log(`PS${+v+1} cord unplugged.`,"y")}
+    if(a==="plugA"||a==="plugB"){const f=a==="plugA"?"A":"B";p.cord=f;if(sv.psu[1-v].cord===f)log(`PS${+v+1} plugged into PDU ${f}, but the other supply is ALSO on feed ${f}. If feed ${f} fails, the server goes down. Put each supply on a different feed.`,"r");else log(`PS${+v+1} plugged into PDU ${f}. LED green.`,"g")}
+    if(a==="pullpsu"){if(sv.psu[1-v].cord==null||!sv.psu[1-v].ok){penal(40,"OUTAGE: you pulled the only working power supply.");sv.power=false;sv.crashed=true}p.present=false;p.cord=null;log(`PS${+v+1} pulled from its bay.`,"y")}
+    if(a==="insert"){if(held!=="psu")return log("Hold a power supply from the cart first.","y");p.present=true;p.ok=true;p.cord=null;held=null;log(`New supply in PS${+v+1}. It still needs a power cord.`,"g")}
+  }
+  if(k==="n"&&+v===1){const n=sv.nic[1];
+    if(a==="inspect")log(`NIC2: 25G SR SFP28 optic with an LC-LC OM4 fiber to the aggregation switch. Optic ${n.optic==="ok"?"status LED green":"status LED OFF"}.`,"y");
+    if(a==="reseat"){log(n.optic==="ok"?"Fiber reseated. Link fine.":"Fiber unplugged and reseated (ends capped and inspected). Still no link: the problem isn't the fiber seating.","y")}
+    if(a==="swapfiber"){if(held!=="lc")return log("Hold an LC-LC fiber patch from the cart first.","y");held=null;log(n.optic==="ok"?"Fiber replaced.":"New fiber patch installed. Still no link: ethtool -m will tell you whether the optic is transmitting.","y")}
+    if(a==="swapoptic"){if(held==="dac")return log("A DAC is a copper cable with fixed ends. This port takes an SFP28 optic plus a fiber.","y");if(held!=="sfp")return log("Hold a 25G SR SFP28 optic from the cart first.","y");n.optic="ok";held=null;log("Unplugged the LC fiber, capped it, pulled the old optic by its bail latch, inserted the new SFP28 until it clicked, and reconnected the fiber. Port LED green.","g")}
+    return refresh()}
+  if(k==="n"){const n=sv.nic[+v];
+    if(a==="inspect")log(`NIC${+v+1}: ${n.cable} cable, ${n.seated?"seated":"NOT fully seated (latch not clicked)"}${n.bad?", and the cable jacket is crushed near the connector":""}. Label on cable: "${sv.name} NIC${+v+1} → tor-r07 Eth${+v?"—":n.port}".`,"y");
+    if(a==="reseat"){n.seated=true;log(n.bad?`NIC${+v+1} cable reseated. Link light on, but check the error counters: a damaged cable keeps throwing errors.`:`NIC${+v+1} cable pushed in until the latch clicked. Link light on.`,n.bad?"y":"g")}
+    if(a==="moveport"){const want=prompt2();return want}
+    if(a==="swapcable"){if(held!=="dac")return log("Hold a DAC cable from the cart first.","y");n.seated=true;n.bad=false;n.crc=0;held=null;log(`NIC${+v+1}: cable replaced with a new DAC and seated.`,"g")}
+  }
+  if(k==="bmc")log("BMC port: out-of-band management link is up. That's why ssh over the management network still works.","y");
+  if(k==="d"){const d=sv.dimms[v];
+    if(a==="inspect")log(`DIMM ${v}: ${d.present?d.type+" 32 GB DDR5 ECC":"empty"}${d.errors?" — this is the slot the error logs point to":""}.`,"y");
+    if(a==="pull"){if(sv.power){penal(40,"OUTAGE: you pulled a DIMM from a running server. It crashed instantly. DIMMs are not hot-swappable: shut down first.");sv.crashed=true;sv.power=false}d.present=false;d.errors=0;log(`DIMM ${v} removed.`,"y")}
+    if(a==="insert"){if(held!=="rdimm"&&held!=="udimm")return log("Hold a DIMM from the cart first.","y");d.present=true;d.type=held==="rdimm"?"RDIMM":"UDIMM";d.errors=0;held=null;log(`DIMM ${v}: ${d.type} seated, both clips closed.`,d.type==="RDIMM"?"g":"y")}
+  }
+  if(k==="f"){const f=sv.fans[+v-1];
+    if(a==="inspect")log(`FAN${v}: ${!f.present?"empty":f.ok?"spinning normally":"NOT spinning (failed)"}.`,"y");
+    if(a==="pull"){f.present=false;log(`FAN${v} module removed. The other fans speed up to compensate.`,"y")}
+    if(a==="insert"){if(held!=="fan")return log("Hold a fan module from the cart first.","y");f.present=true;f.ok=true;held=null;log(`New fan in FAN${v}. Spinning up.`,"g")}
+  }
+  refresh();
+}
+function prompt2(){
+  const sv=host(sel);const box=$("#acts");box.innerHTML=`<label class="muted" for="portin" style="font-size:12.5px">Move NIC1's switch end to tor-r07 port</label> <input id="portin" type="number" min="1" max="48" style="width:70px;background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px"> <button class="btn small go" id="portgo">Move</button>`;
+  $("#portin").focus();$("#portgo").onclick=()=>{const p=+$("#portin").value;if(!(p>=1&&p<=48))return;sv.nic[0].port=p;sv.nic[0].seated=true;log(`Moved the switch end of ${sv.name} NIC1 to tor-r07 Ethernet${p}.`,p===sv.u?"g":"y");refresh()};
+}
+function refresh(){drawRack();drawBench();checkFixed()}
+
+/* ---------------- terminal ---------------- */
+const lines=[];let hist=[],hi=0;
+function out(t,c){lines.push({t,c})}
+function prompt(){return W.shell==="bastion"?"tech@bastion:~$":`tech@${W.shell}:~$`}
+function drawTerm(){
+  const el=$("#term");el.innerHTML=lines.map(l=>`<div class="${l.c||""}">${esc(l.t)}</div>`).join("")+`<div class="in"><span>${esc(prompt())}</span><input id="cmd" aria-label="Command" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`;
+  el.scrollTop=el.scrollHeight;const i=$("#cmd");
+  i.onkeydown=e=>{if(e.key==="Enter"){const v=i.value;hist.push(v);hi=hist.length;out(prompt()+" "+v);run(v.trim());drawTerm();$("#cmd").focus()}else if(e.key==="ArrowUp"){if(hist.length){hi=Math.max(0,hi-1);i.value=hist[hi]}e.preventDefault()}else if(e.key==="ArrowDown"){hi=Math.min(hist.length,hi+1);i.value=hist[hi]||"";e.preventDefault()}};
+  el.onclick=()=>i.focus();
+}
+function run(raw){
+  if(!raw)return;
+  let c=raw.replace(/\s+/g," ").replace(/^sudo /,"");
+  const sv=W.shell!=="bastion"?host(W.shell):null;
+  if(c==="help")return out("Bastion: ticket, ssh <host>, ping <ip>, clear\nOn a host: ip link | ip -br link | ip a | ip -s link, ethtool eth0|eth1, ethtool -S eth0, ethtool -m eth1, ping <ip>, lldpctl,\n  cat /proc/mdstat, lsblk -o NAME,SIZE,SERIAL, smartctl -H /dev/sdX, mdadm --detail /dev/md0,\n  mdadm --manage /dev/md0 --remove|--add /dev/sdX, ledctl locate=/dev/sdX | ledctl locate_off=/dev/sdX,\n  ipmitool sel list | ipmitool sdr type 'Power Supply' | ipmitool sensor, edac-util -v, free -h,\n  dmesg | tail, uptime, hostname, shutdown -h now, exit","dim");
+  if(c==="clear"){lines.length=0;return}
+  if(c==="ticket")return out(T?`${T.pri}  ${T.t}  host=${T.h}\n${T.body}`:"No ticket selected.","dim");
+  if(c==="exit"){if(sv){W.shell="bastion";return out("logout\nConnection to "+sv.name+" closed.")}return out("You're already on the bastion.","dim")}
+  let m=c.match(/^ssh (?:tech@)?(r07-u\d+)$/);
+  if(m){const h=host(m[1]);if(!h)return out(`ssh: Could not resolve hostname ${m[1]}`,"err");if(!h.power||h.crashed)return out(`ssh: connect to host ${h.name} port 22: No route to host  (the server is down)`,"err");W.shell=h.name;stepsDone.add("ssh");return out(`Linux ${h.name} 6.8.0-49-generic x86_64\nConnected over the management network.`,"dim")}
+  m=c.match(/^ping(?: -c ?\d+)? (\S+)$/);
+  if(m){const tgt=m[1];if(!sv){const h=W.servers.find(x=>x.ip===tgt||x.name===tgt);if(h){const up=h.power&&!h.crashed&&h.nic[0].seated&&h.nic[0].port===h.u;return out(up?pingOK(tgt):pingFail(tgt),up?"":"err")}return out(pingOK(tgt))}
+    const ok=sv.nic[0].seated&&sv.nic[0].port===sv.u;if(ok&&sv.nic[0].bad)return out(`PING ${tgt} 56(84) bytes of data.\n64 bytes from ${tgt}: icmp_seq=1 ttl=64 time=0.24 ms\n64 bytes from ${tgt}: icmp_seq=4 ttl=64 time=0.22 ms\n64 bytes from ${tgt}: icmp_seq=9 ttl=64 time=31.8 ms\n--- ${tgt} ping statistics ---\n20 packets transmitted, 13 received, 35% packet loss`,"warn");return out(ok?pingOK(tgt):`PING ${tgt} 56(84) bytes of data.\nFrom ${sv.ip} icmp_seq=1 Destination Host Unreachable\nFrom ${sv.ip} icmp_seq=2 Destination Host Unreachable\n--- ${tgt} ping statistics ---\n3 packets transmitted, 0 received, +2 errors, 100% packet loss`,ok?"":"err")}
+  if(!sv)return out(`${c.split(" ")[0]}: run that on the host. Connect first with: ssh <host>`,"err");
+  const n0=sv.nic[0];
+  if(/^ip (link|l)( show)?$/.test(c))return out(`1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 state UNKNOWN\n2: eth0: <BROADCAST,MULTICAST${n0.seated?",UP,LOWER_UP":",UP"}> mtu 9001 state ${n0.seated?"UP":"DOWN"}\n    link/ether 3c:ec:ef:${sv.u}:a1:0${0}\n3: eth1: <BROADCAST,MULTICAST,UP${sv.nic[1].optic==="ok"?",LOWER_UP":""}> mtu 9001 state ${sv.nic[1].optic==="ok"?"UP":"DOWN"}`,n0.seated&&sv.nic[1].optic==="ok"?"":"warn");
+  if(/^ip -br (link|l|a|addr|address)$/.test(c))return out(`lo      UNKNOWN  127.0.0.1/8\neth0    ${n0.seated?"UP     ":"DOWN   "}  ${sv.ip}/24\neth1    ${sv.nic[1].optic==="ok"?"UP     ":"DOWN   "}  10.70.0.${sv.u}/24`);
+  if(/^ip (a|addr|address)( show)?$/.test(c))return out(`2: eth0: <...> state ${n0.seated?"UP":"DOWN"}\n    inet ${sv.ip}/24 brd 10.7.0.255 scope global eth0\n3: eth1: <...> state UP\n    inet 10.70.0.${sv.u}/24 scope global eth1`);
+  if(/^ethtool eth0$/.test(c))return out(`Settings for eth0:\n\tSpeed: ${n0.seated?"25000Mb/s":"Unknown!"}\n\tDuplex: ${n0.seated?"Full":"Unknown! (255)"}\n\tPort: Direct Attach Copper\n\tLink detected: ${n0.seated?"yes":"no"}`,n0.seated?"":"warn");
+  if(/^ethtool eth1$/.test(c)){const o=sv.nic[1].optic==="ok";return out(`Settings for eth1:\n\tSpeed: ${o?"25000Mb/s":"Unknown!"}\n\tPort: FIBRE\n\tLink detected: ${o?"yes":"no"}`,o?"":"warn")}
+  if(/^ethtool (-m|--module-info) eth1$/.test(c)){const o=sv.nic[1].optic==="ok";return out(`\tIdentifier                : 0x03 (SFP)\n\tConnector                 : 0x07 (LC)\n\tTransceiver type          : 25G Ethernet: 25GBASE-SR\n\tVendor name               : GENERIC-OPT\n\tVendor SN                 : ${o?"G25SR"+sv.u+"77A":"G25SR"+sv.u+"01F"}\n\tModule temperature        : ${o?"38.50":"41.20"} degrees C\n\tLaser output power        : ${o?"0.6310 mW / -2.00 dBm":"0.0000 mW / -inf dBm"}\n\tReceiver signal average optical power : ${o?"0.5623 mW / -2.50 dBm":"0.4977 mW / -3.03 dBm"}`,o?"ok":"warn")}
+  if(/^ethtool -m eth0$/.test(c))return out("netlink error: eth0 is a DAC (copper) port, so there is no optic to read. Try eth1.","err");
+  if(/^ethtool -S eth0$/.test(c)){n0.crc=(n0.crc||48213)+(n0.bad?Math.floor(800+Math.random()*900):0);return out(`NIC statistics:\n     rx_packets: 918273645\n     tx_packets: 877162534\n     rx_crc_errors: ${n0.bad?n0.crc:0}\n     rx_length_errors: 0\n     link_down_events: ${n0.bad?37:0}`,n0.bad?"warn":"ok")}
+  if(/^ip -s link( show)?( eth0)?$/.test(c))return out(`2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 9001 state UP\n    RX:  bytes  packets errors dropped  missed   mcast\n    8812736451 918273645 ${n0.bad?(n0.crc||48213):0}      0       0       0\n    TX:  bytes  packets errors dropped carrier collsns\n    7712635412 877162534      0       0       0       0`,n0.bad?"warn":"");
+  if(/^lldpctl( eth0)?$/.test(c)){if(!n0.seated)return out("-------------------------------------------------------------------------------\nLLDP neighbors:\n-------------------------------------------------------------------------------\n(none on eth0: no link)","warn");return out(`-------------------------------------------------------------------------------\nLLDP neighbors:\n-------------------------------------------------------------------------------\nInterface:    eth0, via: LLDP\n  Chassis:\n    SysName:      tor-r07\n  Port:\n    PortID:       ifname Ethernet${n0.port}\n    PortDescr:    ${n0.port===sv.u?sv.name:"r07-u"+n0.port+" (reserved)"}\n-------------------------------------------------------------------------------`,n0.port===sv.u?"":"warn")}
+  if(/^cat \/proc\/mdstat$/.test(c)){const a=sv.disks[0],b=sv.disks[1];const mem=[a,b].map((d,i)=>d.present&&d.inArray?`${d.dev}[${i}]${d.health==="failed"?"(F)":""}`:null).filter(Boolean).join(" ");
+    const up=[a,b].map(d=>d.present&&d.inArray&&d.health==="ok"?"U":"_").join("");
+    const rebuilding=b.present&&b.inArray&&!sv.mdRebuilt&&b.health==="ok";
+    if(rebuilding){sv.mdRebuilt=true;return out(`Personalities : [raid1]\nmd0 : active raid1 ${mem}\n      3906886464 blocks super 1.2 [2/1] [U_]\n      [=====>...............]  recovery = 27.4% (1070489856/3906886464) finish=94.1min\n      (run it again in a moment)`,"warn")}
+    return out(`Personalities : [raid1]\nmd0 : active raid1 ${mem}\n      3906886464 blocks super 1.2 [2/${up.split("U").length-1}] [${up}]\n\nunused devices: <none>`,up==="UU"?"ok":"warn")}
+  if(/^lsblk/.test(c))return out("NAME   SIZE SERIAL\n"+sv.disks.filter(d=>d.present).map(d=>`${d.dev.padEnd(6)} 3.6T ${d.serial}`).join("\n")+"\nmd0    3.6T");
+  m=c.match(/^smartctl (-H|-a|--health) \/dev\/(sd[ab])$/);
+  if(m){const d=sv.disks.find(x=>x.dev===m[2]);if(!d||!d.present)return out(`Smartctl open device: /dev/${m[2]} failed: No such device`,"err");return out(d.health==="failed"?`=== START OF READ SMART DATA SECTION ===\nSMART overall-health self-assessment test result: FAILED!\nDrive failure expected in less than 24 hours. SAVE ALL DATA.\n  5 Reallocated_Sector_Ct   0x0033   001   001   005    Pre-fail  Always   FAILING_NOW 3920\nSerial Number: ${d.serial}`:`=== START OF READ SMART DATA SECTION ===\nSMART overall-health self-assessment test result: PASSED\nSerial Number: ${d.serial}`,d.health==="failed"?"err":"ok")}
+  if(/^mdadm --detail \/dev\/md0$/.test(c))return out(`/dev/md0:\n   Raid Level : raid1\n        State : ${sv.disks.every(d=>d.present&&d.inArray&&d.health==="ok")&&sv.mdRebuilt?"clean":"clean, degraded"}\n\n    Number   Major   Minor   RaidDevice State\n`+sv.disks.map((d,i)=>d.present&&d.inArray?`       ${i}       8       ${i*16}        ${i}      ${d.health==="failed"?"faulty   /dev/"+d.dev:"active sync   /dev/"+d.dev}`:`       -       0        0        ${i}      removed`).join("\n"));
+  m=c.match(/^mdadm (?:--manage )?\/dev\/md0 (--remove|-r|--add|-a|--fail|-f) \/dev\/(sd[ab])$/);
+  if(m){const d=sv.disks.find(x=>x.dev===m[2]);const op=m[1].replace(/^-(\w)$/,(x,y)=>({r:"--remove",a:"--add",f:"--fail"})[y]);
+    if(op==="--fail"){if(!d.inArray)return out("mdadm: device not in array","err");d.health=d.health;return out(`mdadm: set /dev/${d.dev} faulty in /dev/md0`)}
+    if(op==="--remove"){if(!d.present||!d.inArray)return out(`mdadm: /dev/${m[2]} is not a member of /dev/md0`,"err");if(d.health!=="failed"){penal(30,"You removed a HEALTHY member from the mirror. The array is now degraded.");}d.inArray=false;stepsDone.add("remove");return out(`mdadm: hot removed /dev/${d.dev} from /dev/md0`,"ok")}
+    if(op==="--add"){if(!d.present)return out(`mdadm: cannot find /dev/${m[2]}: No such file or directory`,"err");if(d.inArray)return out(`mdadm: /dev/${d.dev} is already a member`,"err");if(d.health==="failed")return out("mdadm: that disk is failing. Replace it first.","err");d.inArray=true;sv.mdRebuilt=false;stepsDone.add("add");return out(`mdadm: added /dev/${d.dev}`,"ok")}}
+  m=c.match(/^ledctl (locate|locate_off)=\/dev\/(sd[ab])$/);
+  if(m){sv.locate=m[1]==="locate"?m[2]:null;refresh();return out(m[1]==="locate"?`Locate LED on for /dev/${m[2]} (the bay blinks blue on the front).`:"Locate LED off.","ok")}
+  if(/^ipmitool (-I \w+ )?sel (list|elist)$/.test(c)){const ev=[];let i=1;
+    if(sv.psu.some(p=>p.present&&!p.cord))sv.psu.forEach((p,k)=>{if(p.present&&!p.cord)ev.push(`${i++} | 12/10/2026 | 01:52:07 | Power Supply PS${k+1} Status | Power Supply AC lost | Asserted`)});
+    if(Object.values(sv.dimms).some(d=>d.errors>0))Object.entries(sv.dimms).forEach(([k,d])=>{if(d.errors>0)for(let j=0;j<3;j++)ev.push(`${i++} | 12/10/2026 | 0${j}:1${j}:4${j} | Memory #0x8${j} | Correctable ECC | Asserted | DIMM_${k}`)});
+    if(sv.fans.some(f=>!f.ok))ev.push(`${i++} | 12/10/2026 | 02:30:15 | Fan FAN${sv.fans.find(f=>!f.ok).i} | Lower Critical going low | Asserted`,`${i++} | 12/10/2026 | 02:41:02 | Temperature CPU1 Temp | Upper Critical going high | Asserted`);
+    return out(ev.length?ev.map(x=>"   "+x).join("\n"):"SEL has no entries",ev.length?"warn":"ok")}
+  if(/^ipmitool (-I \w+ )?sdr type ['"]?power supply['"]?$/i.test(c))return out(sv.psu.map((p,k)=>`PS${k+1} Status       | ${(0x51+k).toString(16)}h | ${!p.present?"ns ":"ok "} | 10.${k+1} | ${!p.present?"Not present":p.cord&&p.ok?"Presence detected":"Presence detected, Power Supply AC lost"}`).join("\n")+`\nPS Redundancy    | 77h | ok  | 7.1 | ${sv.psu.every(p=>p.present&&p.cord&&p.ok)&&sv.psu[0].cord!==sv.psu[1].cord?"Fully Redundant":"Redundancy Lost"}`,sv.psu.every(p=>p.present&&p.cord)?"":"warn");
+  if(/^ipmitool (-I \w+ )?(sensor|sdr)( list)?$/.test(c)){const hot=sv.fans.some(f=>!f.ok||!f.present);
+    return out(`CPU1 Temp        | ${hot?"92.000":"54.000"}     | degrees C  | ${hot?"cr ":"ok "} | na | 5.000 | na | 90.000 | 95.000\nCPU2 Temp        | ${hot?"88.000":"51.000"}     | degrees C  | ${hot?"nc ":"ok "} | na | 5.000 | na | 90.000 | 95.000\n`+sv.fans.map(f=>`FAN${f.i}             | ${!f.present?"na    ":f.ok?(hot?"14400":"8400").padEnd(6):"0     "}     | RPM        | ${!f.present?"ns ":f.ok?"ok ":"cr "} | na | 600.000 | na | na | na`).join("\n"),hot?"warn":"ok")}
+  if(/^edac-util( -v)?$/.test(c)){const bad=Object.entries(sv.dimms).filter(([k,d])=>d.errors>0);return out(bad.length?bad.map(([k,d])=>`mc0: csrow${"ABCD".indexOf(k[0])*2+ +k[1]-1}: DIMM_${k}: ${d.errors} Corrected Errors`).join("\n")+"\nmc0: 0 Uncorrected Errors":"mc0: 0 Uncorrected Errors with no DIMM info\nmc0: 0 Corrected Errors with no DIMM info\nedac-util: No errors to report.",bad.length?"warn":"ok")}
+  if(/^free -h$/.test(c)){const n=Object.values(sv.dimms).filter(d=>d.present).length*32;return out(`               total        used        free\nMem:           ${n-6}Gi        12Gi       ${n-20}Gi\nSwap:             0B          0B          0B`)}
+  if(/^dmesg/.test(c)){const L=[];if(!n0.seated)L.push("[ 9012.33] ice 0000:3b:00.0 eth0: NIC Link is Down");if(n0.bad)L.push("[ 9101.20] ice 0000:3b:00.0 eth0: NIC Link is Down","[ 9103.71] ice 0000:3b:00.0 eth0: NIC Link is up 25 Gbps Full Duplex","[ 9188.04] ice 0000:3b:00.0 eth0: NIC Link is Down","[ 9190.52] ice 0000:3b:00.0 eth0: NIC Link is up 25 Gbps Full Duplex");if(sv.disks.some(d=>d.health==="failed"&&d.present))L.push("[ 8211.02] ata2.00: failed command: READ FPDMA QUEUED","[ 8211.02] blk_update_request: I/O error, dev sdb, sector 88104412","[ 8212.40] md/raid1:md0: Disk failure on sdb, disabling device.");if(Object.values(sv.dimms).some(d=>d.errors))L.push("[ 7120.88] EDAC MC0: 1 CE memory read error on CPU_SrcID#0_Ha#1_Chan#1_DIMM#1 (DIMM_B2)");if(sv.fans.some(f=>!f.ok))L.push("[ 9600.10] mce: CPU0: Package temperature above threshold, cpu clock throttled");return out(L.length?L.join("\n"):"[    0.000000] Linux version 6.8.0-49-generic\n(no recent errors)",L.length?"warn":"")}
+  if(c==="uptime")return out(" 03:12:44 up 41 days,  2:10,  1 user,  load average: 0.31, 0.28, 0.25");
+  if(c==="hostname")return out(sv.name);
+  if(/^(shutdown -h now|poweroff|shutdown now|systemctl poweroff)$/.test(c)){sv.power=false;W.shell="bastion";stepsDone.add("shutdown");log(`${sv.name}: clean OS shutdown. Power LED off.`,"g");refresh();return out(`Broadcast message from root@${sv.name}: The system will power off now!\nConnection to ${sv.name} closed by remote host.`,"ok")}
+  if(/^(reboot|shutdown -r now)$/.test(c)){W.shell="bastion";return out(`Connection to ${sv.name} closed by remote host. (rebooting; this won't fix hardware)`,"dim")}
+  return out(`${c.split(" ")[0]}: command not found (type help)`,"err");
+}
+const pingOK=t=>`PING ${t} 56(84) bytes of data.\n64 bytes from ${t}: icmp_seq=1 ttl=64 time=0.21 ms\n64 bytes from ${t}: icmp_seq=2 ttl=64 time=0.19 ms\n--- ${t} ping statistics ---\n2 packets transmitted, 2 received, 0% packet loss`;
+const pingFail=t=>`PING ${t} 56(84) bytes of data.\n--- ${t} ping statistics ---\n3 packets transmitted, 0 received, 100% packet loss`;
+
+/* ---------------- flow ---------------- */
+function log(m,c){const L=$("#log");const d=document.createElement("div");d.className=c||"";d.textContent=m;L.prepend(d)}
+function drawTop(){$("#scoreTop").textContent=T?`Score ${score}`:"";$("#modePill").textContent=mode==="easy"?"Easy: guided":"Hard: no guide";$("#modePill").className="pill "+(mode==="easy"?"ok":"warn");$$("[data-mode]").forEach(b=>b.classList.toggle("on",b.dataset.mode===mode))}
+const SLA={"Sev 2":10,"Sev 3":20,"Sev 4":30};
+let arrivals=[],shiftStart=0,nextArr=null,seen=new Set();
+const fmt=ms=>{const neg=ms<0;ms=Math.abs(ms);const m=Math.floor(ms/60000),sec=Math.floor(ms%60000/1000);return (neg?"-":"")+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0")};
+const gameClock=()=>{const e=shiftStart?Date.now()-shiftStart:0;const mins=120+Math.floor(e/60000);return String(Math.floor(mins/60)%24).padStart(2,"0")+":"+String(mins%60).padStart(2,"0")};
+function arrive(t){if(arrivals.some(a=>a.id===t.id))return;arrivals.push({id:t.id,at:Date.now(),clock:gameClock(),state:"new"});try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}drawQueue();if(T)log(`Pager: new ${t.pri} ticket, ${t.t} (${t.h}).`,"y")}
+function startShift(practice){arrivals=[];shiftStart=Date.now();clearTimeout(nextArr);const order=TICKETS.slice().sort(()=>Math.random()-.5);
+  if(practice){order.forEach(arrive);return}
+  let i=0;const go=()=>{if(i<order.length){arrive(order[i++]);nextArr=setTimeout(go,60000+Math.random()*60000)}};go()}
+function drawQueue(){const best=store.get("best",{});const q=$("#queue");if(!arrivals.length)return;
+  q.innerHTML=arrivals.slice().reverse().map(a=>{const t=TICKETS.find(x=>x.id===a.id);const left=a.at+SLA[t.pri]*60000-(a.doneAt||Date.now());
+    return `<button class="page ${a.state==="new"?"new":""} ${T&&T.id===t.id&&a.state!=="done"?"cur":""} ${a.state==="done"?"done":""}" data-t="${t.id}"><b><span class="sev sev${t.pri.slice(-1)}">${t.pri.toUpperCase()}</span>${esc(t.t)}</b><small>${t.h} · paged ${a.clock} · ${a.state==="done"?"resolved":`SLA <span class="sla ${left<0?"late":""}" data-sla="${t.id}">${fmt(left)}</span>`}${best[t.id+mode]!=null?` · best ${best[t.id+mode]}`:""}</small></button>`}).join("");
+  $$("[data-t]",q).forEach(b=>b.onclick=()=>{const a=arrivals.find(x=>x.id===b.dataset.t);if(a.state==="done")return;a.state="acc";startTicket(TICKETS.find(t=>t.id===b.dataset.t))})}
+setInterval(()=>{$("#pclock").textContent=gameClock();arrivals.forEach(a=>{const t=TICKETS.find(x=>x.id===a.id);const el=$(`[data-sla="${a.id}"]`);if(el&&a.state!=="done"){const left=a.at+SLA[t.pri]*60000-Date.now();el.textContent=fmt(left);el.classList.toggle("late",left<0)}});
+  if(T){const a=arrivals.find(x=>x.id===T.id);if(a&&a.state!=="done"){const left=a.at+SLA[T.pri]*60000-Date.now();$("#scoreTop").textContent=`Score ${score} · SLA ${fmt(left)}`}}},1000);
+$("#shiftBtn").onclick=()=>startShift(false);$("#practiceBtn").onclick=()=>startShift(true);
+function drawTicket(){
+  if(!T)return;
+  $("#tkTitle").textContent=`${T.t} · ${T.h}`;
+  const ar=arrivals.find(x=>x.id===T.id);$("#tkBody").innerHTML=`<div class="muted" style="font-size:12px;margin-bottom:4px">${T.pri} · SLA ${SLA[T.pri]} min · host ${T.h} · rack R07 U${host(T.h).u} · asset ${7000+host(T.h).u}${ar?" · paged "+ar.clock:""}</div><div>${esc(T.body)}</div>`+(mode==="easy"?`<ol class="steps">${T.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`:`<div class="row" style="margin-top:8px"><button class="btn small" id="hint">Hint (−5)</button><span class="muted" style="font-size:12px">Hints used: ${hintsUsed}</span></div><div id="hintBox" class="muted" style="font-size:12.5px;margin-top:6px"></div>`);
+  if($("#hint"))$("#hint").onclick=()=>{if(hintsUsed>=T.steps.length)return;$("#hintBox").innerHTML+=`<div>• ${esc(T.steps[hintsUsed])}</div>`;hintsUsed++;score=Math.max(0,score-5);drawTop();$("#hint").parentElement.querySelector(".muted").textContent="Hints used: "+hintsUsed};
+}
+function startTicket(t){
+  T=t;newWorld(t);sel=t.h;view="front";part=null;held=null;strap=false;score=100;hintsUsed=0;stepsDone=new Set();start=Date.now();lines.length=0;$("#log").innerHTML="";
+  out(`Ticket assigned: ${t.pri} ${t.t} on ${t.h}. Type 'ticket' to reread it.`,"dim");
+  $("#tkState").textContent="Open";$("#tkState").className="pill warn";$("#closeBtn").disabled=false;
+  drawQueue();drawTop();drawTicket();refresh();drawTerm();
+}
+function checkFixed(){}
+$("#closeBtn").onclick=()=>{
+  if(!T)return;const sv=host(T.h);
+  const m=document.createElement("div");m.className="modal";
+  m.innerHTML=`<div class="card"><h3>Close ticket: ${esc(T.t)}</h3><p class="muted">Pick the root cause for the ticket notes.</p>${T.causes.map((c,i)=>`<button class="opt" data-c="${i}">${esc(c)}</button>`).join("")}<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" id="cx">Keep working</button><button class="btn go" id="cy" disabled>Submit</button></div></div>`;
+  document.body.appendChild(m);let pick=null;
+  $$(".opt",m).forEach(b=>b.onclick=()=>{pick=+b.dataset.c;$$(".opt",m).forEach(x=>x.classList.toggle("sel",x===b));$("#cy",m).disabled=false});
+  $("#cx",m).onclick=()=>m.remove();
+  $("#cy",m).onclick=()=>{m.remove();
+    const fixed=T.fixed(sv)&&sv.power&&!sv.crashed;
+    if(!fixed){penal(10,"Ticket bounced back: monitoring still shows the problem. Verify in the terminal before closing.");return}
+    if(pick!==T.cause)penal(10,"Root cause in your notes is wrong. The fix worked, but the next tech will be misled.");
+    if(sv.locate){penal(3,"You left the locate LED on. Turn it off with ledctl locate_off.");sv.locate=null}
+    if(held){log("Return unused parts to the cart.","y")}
+    const arr=arrivals.find(x=>x.id===T.id);if(arr){if(Date.now()>arr.at+SLA[T.pri]*60000)penal(15,`SLA breached: ${T.pri} tickets must be resolved within ${SLA[T.pri]} minutes.`);arr.state="done";arr.doneAt=Date.now()}
+    const mins=Math.round((Date.now()-start)/60000);
+    const best=store.get("best",{});const k=T.id+mode;if(best[k]==null||score>best[k]){best[k]=score;store.set("best",best)}
+    $("#tkState").textContent="Resolved";$("#tkState").className="pill ok";$("#closeBtn").disabled=true;
+    out(`Ticket resolved. Score ${score}/100 in about ${mins} min${mins===1?"":"s"}.`,"ok");drawTerm();drawQueue();
+    log(`Resolved: ${T.t}. Score ${score}. ${score>=90?"Clean work.":score>=70?"Solid, with a few costly moves.":"Fixed, but review the red log lines."}`,"g");
+  };
+};
+$$("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;store.set("mode",mode);drawTop();drawQueue();if(T)drawTicket()});
+drawTop();drawQueue();drawRack();drawBench();
+out("Welcome to the night shift. Pick a ticket from the queue, read it, then ssh to the host.\nType 'help' for the commands you can use.","dim");drawTerm();
+})();
+</script>
+
+</body></html>
