@@ -223,6 +223,28 @@ svg.board{width:100%;max-width:640px;display:block;margin:0 auto}
 .empty{text-align:center;padding:40px 10px}
 .sync{font-size:12px;color:var(--muted)}
 .mono{font-family:var(--mono)}
+.pcwrap{position:relative;max-width:620px;margin:0 auto;touch-action:none;user-select:none}
+.boardimg{width:100%;display:block;border-radius:8px}
+.pz{position:absolute;background:transparent;border:2px solid transparent;border-radius:4px;padding:0;cursor:pointer}
+.pz.avail{border:2px dashed #3B7BEA;background:rgba(59,123,234,.18)}
+.pz.hot{border:2px solid #23915A;background:rgba(35,145,90,.35)}
+.pz.case{position:static;flex:1;padding:12px;border:2px dashed var(--line);border-radius:10px;text-align:center;font-size:13px;font-weight:600;background:var(--sunk);color:var(--ink)}
+.pz.case.avail{border-color:#3B7BEA;background:rgba(59,123,234,.18)} .pz.case.hot{border-color:#23915A;background:rgba(35,145,90,.35)}
+.ov{position:absolute;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.plug{background:rgba(224,168,71,.6);border:2px solid #E0A847;border-radius:3px;filter:none}
+.ztag{position:absolute;transform:translateY(-100%);background:rgba(20,32,27,.88);color:#fff;font-size:10px;line-height:1.3;padding:1px 4px;border-radius:3px;pointer-events:none;white-space:nowrap;z-index:2}
+.ztag.vert{transform:translate(2px,4px)}
+.ptray{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.ppart{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:6px;font-size:11.5px;font-weight:600;line-height:1.25;touch-action:none;cursor:grab;color:var(--ink)}
+.ppart img{width:100%;height:58px;object-fit:contain;background:#fff;border-radius:6px;pointer-events:none}
+.ppart.sel{border-color:var(--blue);background:var(--blue-soft)}
+.ppart.used{opacity:.35}
+.noimg{font-size:26px;height:58px;width:100%;display:grid;place-items:center;background:var(--sunk);border-radius:6px}
+.dragghost{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%);width:120px;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.35);background:#fff;padding:4px}
+.dragghost img{width:100%;display:block}
+.gpuov{display:grid;place-items:center;background:rgba(30,30,30,.85);border-color:#76B900}
+.gpuov span{color:#fff;font-size:11px;font-weight:700}
+
 .vgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
 @media (max-width:760px){.vgrid{grid-template-columns:1fr}}
 .vnow h2{font-size:22px;margin:2px 0 8px}
@@ -551,7 +573,7 @@ function drawMatch(){
 
 /* ---------- LABS ---------- */
 const LABS=[
- {id:"pcbuild",name:"PC build bench",ic:"CPU",c:"var(--orange)",core:"Core 1 · 3.3 to 3.6",d:"Assemble a desktop on an ATX board: ESD, CPU, thermal paste, dual-channel RAM, NVMe, GPU and power cables, then POST."},
+ {id:"pcbuild",name:"PC build bench",ic:"CPU",c:"var(--orange)",core:"Core 1 · 3.3 to 3.6",d:"Drag real parts onto a real motherboard photo (Asus Z690, LGA1700, DDR5): ESD, CPU, paste, cooler, dual-channel RAM, M.2, GPU and power cables, then POST."},
  {id:"wiring",name:"RJ45 termination",ic:"568",c:"var(--green)",core:"Core 1 · 3.2",d:"Terminate a cable to T568A or T568B, pin by pin, like you would at the rack."},
  {id:"raid",name:"RAID array builder",ic:"R5",c:"var(--blue)",core:"Core 1 · 3.4",d:"Build arrays, calculate usable capacity, then fail drives to see what survives."},
  {id:"wincli",name:"Windows command prompt",ic:">_",c:"var(--brown)",core:"Core 1 5.5 · Core 2 1.5",d:"Fix a 'no internet' ticket with ipconfig and ping, then repair, map drives and apply policy."},
@@ -567,70 +589,111 @@ function viewLab(id){const L=LABS.find(l=>l.id===id);if(!L){location.hash="#labs
   app.innerHTML=`<p><a href="#labs" class="muted">← All labs</a></p><p class="eyebrow">${L.core}</p><h1 style="font-size:26px;margin:4px 0 14px">${L.name}</h1><div id="lab"></div>`;
   ({pcbuild:labPC,wiring:labWiring,raid:labRaid,wincli:()=>labTerm("win"),linux:()=>labTerm("linux"),soho:labSoho})[id]($("#lab"));}
 
-/* PC build */
+/* PC build (real photo) */
+const PHOTO_CREDITS="<ul style=\"padding-left:16px;margin:6px 0 0\"><li>Motherboard (Asus ROG STRIX Z690-A): <a href=\"https://commons.wikimedia.org/wiki/File:2023_P\u0142yta_g\u0142\u00f3wna_Asus_ROG_STRIX_Z690-A_GAMING_WIFI.jpg\" target=\"_blank\" rel=\"noopener\">photo</a> by Jacek Halicki, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY-SA 4.0</a> (resized)</li><li>CPU (Intel Core i7-13700K): <a href=\"https://commons.wikimedia.org/wiki/File:Intel_Core_i7_13700K.jpg\" target=\"_blank\" rel=\"noopener\">photo</a> by 4300streetcar, <a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a> (cropped)</li><li>Anti-static wrist strap: <a href=\"https://commons.wikimedia.org/wiki/File:Antistatic_wrist_strap.jpg\" target=\"_blank\" rel=\"noopener\">photo</a> by Kms, <a href=\"https://creativecommons.org/licenses/by/3.0/\" target=\"_blank\" rel=\"noopener\">CC BY 3.0</a> (resized)</li><li>Thermal paste: <a href=\"https://commons.wikimedia.org/wiki/File:Thermal_compound_pl.jpg\" target=\"_blank\" rel=\"noopener\">photo</a> by FxJ, Public domain</li><li>CPU cooler (Hyper 212 EVO): <a href=\"https://commons.wikimedia.org/wiki/File:Cooler_Master_Hyper_212_EVO_-_CPU_Cooler_with_120mm_PWM_Fan_(RR-212E-20PK-R2).jpg\" target=\"_blank\" rel=\"noopener\">photo</a> by osman gucel, <a href=\"https://creativecommons.org/licenses/by/2.0/\" target=\"_blank\" rel=\"noopener\">CC BY 2.0</a> (resized)</li><li>DDR5 UDIMM: <a href=\"https://commons.wikimedia.org/wiki/File:SK_hynix_16GB_DDR5-5600_UDIMM_HMCG78AGBUA084N_BA.jpg\" target=\"_blank\" rel=\"noopener\">photo</a> by ITEagle Europe - Sebastiaan Broekhoven, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY-SA 4.0</a> (cropped, rotated)</li><li>DDR4 SO-DIMM: <a href=\"https://commons.wikimedia.org/wiki/File:DDR_4_RAM_SO-DIMM_8GB_by_Samsung-top_front_PNr\u00b00838.jpg\" target=\"_blank\" rel=\"noopener\">photo</a> by D-Kuru, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY-SA 4.0</a> (resized)</li><li>M.2 NVMe SSD (Samsung 980 PRO): <a href=\"https://commons.wikimedia.org/wiki/File:Samsung_980_PRO_PCIe_4.0_NVMe_SSD_1TB-top_PNr\u00b00915.jpg\" target=\"_blank\" rel=\"noopener\">photo</a> by D-Kuru, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY-SA 4.0</a> (resized)</li><li>Power supply cables: <a href=\"https://commons.wikimedia.org/wiki/File:PC-Netzteilanschluesse_ATX2_numbered_IMGP2167_smial_wp.jpg\" target=\"_blank\" rel=\"noopener\">photo</a> by smial, <a href=\"https://artlibre.org/licence/lal/en/\" target=\"_blank\" rel=\"noopener\">Free Art License</a> (cropped)</li></ul><p style=\"margin:6px 0 0\">From Wikimedia Commons. Resized for the web.</p>";
+/* PC build bench on a real photo (Asus ROG STRIX Z690-A, 1280x1541). Zone boxes are in photo pixels. */
 function labPC(root){
-  const zones={socket:{x:250,y:70,w:110,h:110,l:"CPU socket (LGA)"},dimmA1:{x:400,y:50,w:14,h:170,l:"A1"},dimmA2:{x:422,y:50,w:14,h:170,l:"A2"},dimmB1:{x:444,y:50,w:14,h:170,l:"B1"},dimmB2:{x:466,y:50,w:14,h:170,l:"B2"},atx24:{x:510,y:120,w:26,h:100,l:"24-pin ATX"},eps:{x:250,y:16,w:60,h:22,l:"8-pin CPU (EPS)"},m2:{x:150,y:250,w:200,h:24,l:"M.2 (PCIe x4 NVMe)"},pcie16:{x:80,y:300,w:330,h:20,l:"PCIe x16"},pcie1:{x:80,y:350,w:110,h:16,l:"PCIe x1"},sata:{x:500,y:320,w:36,h:60,l:"SATA ports"},front:{x:430,y:410,w:70,h:20,l:"Front panel header"},cmos:{x:300,y:360,w:34,h:34,l:"CMOS battery"}};
-  const parts=[
-   {id:"strap",n:"Anti-static wrist strap",to:["chassis"]},
-   {id:"cpu",n:"CPU (LGA1700)",to:["socket"]},
-   {id:"paste",n:"Thermal paste",to:["socket"],need:["cpu"]},
-   {id:"cooler",n:"CPU cooler",to:["socket"],need:["cpu"]},
-   {id:"ram1",n:"DDR5 DIMM #1",to:["dimmA1","dimmA2","dimmB1","dimmB2"]},
-   {id:"ram2",n:"DDR5 DIMM #2",to:["dimmA1","dimmA2","dimmB1","dimmB2"]},
-   {id:"ddr4",n:"DDR4 DIMM (spare)",to:[],bad:"DDR4 won't fit a DDR5 slot. The key notch is in a different place."},
-   {id:"sodimm",n:"SO-DIMM (laptop RAM)",to:[],bad:"SO-DIMM is laptop memory. Desktops take full-size DIMMs."},
-   {id:"nvme",n:"M.2 NVMe SSD",to:["m2"]},
-   {id:"gpu",n:"Graphics card",to:["pcie16"],wrong:{pcie1:"A GPU needs the x16 slot. An x1 slot doesn't have the lanes (or the length)."}},
-   {id:"p24",n:"24-pin ATX cable",to:["atx24"]},
-   {id:"p8",n:"8-pin EPS cable",to:["eps"]},
-   {id:"pcie8",n:"8-pin PCIe cable",to:["pcie16"],need:["gpu"]},
-   {id:"fp",n:"Front panel connectors",to:["front"]},
+  const BW=1280,BH=1541;
+  const Z={
+    socket:{b:[600,335,830,655],l:"LGA1700 CPU socket"},
+    dimmA1:{b:[916,168,948,800],l:"DIMM_A1"},dimmA2:{b:[958,168,990,800],l:"DIMM_A2"},dimmB1:{b:[1000,168,1032,800],l:"DIMM_B1"},dimmB2:{b:[1041,168,1073,800],l:"DIMM_B2"},
+    atx24:{b:[1133,345,1182,575],l:"24-pin ATX power"},
+    eps1:{b:[303,110,387,160],l:"8-pin CPU power (EPS) #1"},eps2:{b:[391,110,475,160],l:"8-pin CPU power (EPS) #2"},
+    m2:{b:[300,790,915,862],l:"M.2 slot (under the GEN4 M.2 heatsink)"},
+    pcie16:{b:[305,870,800,916],l:"PCIe x16 slot (PCIEX16(G5))"},
+    pcie1:{b:[305,1152,420,1190],l:"PCIe x1 slot"},
+    pcieLow:{b:[305,1325,780,1368],l:"Bottom x16-length slot (wired x4)"},
+    sata:{b:[1116,890,1186,1112],l:"SATA ports"},
+    front:{b:[1058,1390,1182,1428],l:"Front panel header (PANEL)"},
+    cmos:{b:[286,962,366,1046],l:"CMOS battery"},
+  };
+  const P=[
+    {id:"strap",n:"Anti-static wrist strap",img:"img/strap.jpg",to:["case"]},
+    {id:"cpu",n:"Intel LGA1700 CPU",img:"img/cpu.jpg",to:["socket"]},
+    {id:"paste",n:"Thermal paste",img:"img/paste.jpg",to:["socket"],need:["cpu"]},
+    {id:"cooler",n:"CPU cooler",img:"img/cooler.jpg",to:["socket"],need:["cpu"]},
+    {id:"ram1",n:"DDR5 DIMM #1",img:"img/ddr5.jpg",to:["dimmA1","dimmA2","dimmB1","dimmB2"],ram:1},
+    {id:"ram2",n:"DDR5 DIMM #2",img:"img/ddr5.jpg",to:["dimmA1","dimmA2","dimmB1","dimmB2"],ram:1},
+    {id:"sodimm",n:"Laptop SO-DIMM (DDR4)",img:"img/sodimm.jpg",to:[],bad:"That's a SO-DIMM: laptop memory, about half the length, and DDR4. Desktop boards take full-size DIMMs, and this board takes DDR5 only."},
+    {id:"nvme",n:"M.2 NVMe SSD",img:"img/m2.jpg",to:["m2"]},
+    {id:"gpu",n:"Graphics card (8-pin power)",img:"",to:["pcie16"],wrong:{pcie1:"A graphics card needs the full x16 slot. The x1 slot is too short and has only one lane.",pcieLow:"It would physically fit, but this bottom slot is only wired x4 (labeled PCIEX16(G3)). Put the GPU in the top slot, which has all 16 lanes."}},
+    {id:"p24",n:"24-pin ATX cable",img:"img/cable24.jpg",to:["atx24"]},
+    {id:"p8",n:"8-pin EPS (CPU) cable",img:"img/cable8.jpg",to:["eps1","eps2"]},
+    {id:"pcie8",n:"8-pin PCIe (GPU) cable",img:"img/pcie8.jpg",to:["pcie16"],need:["gpu"],wrong:{eps1:"Careful: PCIe and EPS 8-pin plugs look alike but are keyed and wired differently. The PCIe cable goes to the graphics card, never the CPU header.",eps2:"Careful: PCIe and EPS 8-pin plugs look alike but are keyed and wired differently. The PCIe cable goes to the graphics card, never the CPU header."}},
+    {id:"fp",n:"Front panel leads (power, reset, LEDs)",img:"",to:["front"]},
   ];
   const st={placed:{},ram:[],log:[],sel:null,errors:0};
   const has=id=>!!st.placed[id];
-  function log(m,c){st.log.unshift({m,c});}
+  const log=(m,c)=>st.log.unshift({m,c});
+  const pct=b=>`left:${b[0]/BW*100}%;top:${b[1]/BH*100}%;width:${(b[2]-b[0])/BW*100}%;height:${(b[3]-b[1])/BH*100}%`;
+  function overlays(){let h="";
+    if(has("cpu"))h+=`<img class="ov" src="img/cpu.jpg" alt="" style="${pct([640,395,790,595])};object-fit:contain">`;
+    if(has("cooler"))h+=`<img class="ov" src="img/cooler.jpg" alt="" style="${pct([560,300,870,690])};object-fit:contain">`;
+    st.ram.forEach(z=>{const b=Z[z].b;h+=`<img class="ov" src="img/ddr5v.jpg" alt="" style="${pct(b)};object-fit:fill">`});
+    if(has("gpu"))h+=`<div class="ov plug gpuov" style="${pct([300,862,805,924])}"><span>Graphics card${has("pcie8")?" + 8-pin power":""}</span></div>`;
+    ["p24","p8","fp"].forEach(id=>{if(has(id)){const b=Z[st.placed[id]].b;h+=`<div class="ov plug" style="${pct(b)}"></div>`}});
+    return h}
   function render(){
-    const ramSlots=["dimmA1","dimmA2","dimmB1","dimmB2"];
-    const avail=st.sel?(st.sel.to||[]).concat(st.sel.wrong?Object.keys(st.sel.wrong):[]):[];
-    let svg=`<svg class="board" viewBox="0 0 620 460" role="img" aria-label="ATX motherboard"><rect x="20" y="8" width="580" height="440" rx="10" fill="#1F4D3A" stroke="#123326" stroke-width="3"/>
-      <text x="34" y="440" fill="#9FD3B6" font-size="12" font-family="monospace">ATX · DDR5 · dual channel: use A2 + B2 first</text>`;
-    for(const [k,z] of Object.entries(zones)){
-      let fill="#2C6A50",stroke="#9FD3B6",label=z.l,extra="";
-      if(k==="socket"){fill=has("cpu")?"#B9C2C9":"#3A7A5E";if(has("cooler"))fill="#6B7780";label=has("cooler")?"Cooler installed":has("paste")?"CPU + paste":has("cpu")?"CPU seated":z.l;if(has("paste")&&!has("cooler"))extra=`<circle cx="${z.x+z.w/2}" cy="${z.y+z.h/2}" r="8" fill="#ddd"/>`}
-      if(ramSlots.includes(k)){fill=st.ram.includes(k)?"#3B6FD8":"#173E2E"}
-      if(k==="m2"&&has("nvme"))fill="#222";
-      if(k==="pcie16"&&has("gpu")){fill="#333";label="GPU"+(has("pcie8")?" + 8-pin power":" (needs power)")}
-      if(k==="atx24"&&has("p24"))fill="#E0A847";
-      if(k==="eps"&&has("p8"))fill="#E0A847";
-      if(k==="front"&&has("fp"))fill="#E0A847";
-      svg+=`<g class="zone ${avail.includes(k)?"avail":""}" data-z="${k}" tabindex="0" role="button" aria-label="${esc(z.l)}"><rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>${extra}<rect class="hit" x="${z.x-4}" y="${z.y-4}" width="${z.w+8}" height="${z.h+8}" rx="6"/>${ramSlots.includes(k)?`<text x="${z.x+7}" y="${z.y+z.h+14}" fill="#CFEBDD" font-size="10" text-anchor="middle" font-family="monospace">${z.l}</text>`:`<text x="${z.x+z.w/2}" y="${z.y+z.h/2+4}" fill="#E8F5EE" font-size="11" text-anchor="middle" font-family="sans-serif">${esc(label)}</text>`}</g>`;
-    }
-    svg+=`<g class="zone ${avail.includes("chassis")?"avail":""}" data-z="chassis" tabindex="0" role="button" aria-label="Bare metal chassis"><rect x="540" y="14" width="56" height="40" rx="4" fill="#8A9AA3"/><rect class="hit" x="536" y="10" width="64" height="48" rx="6"/><text x="568" y="38" fill="#111" font-size="10" text-anchor="middle">Chassis</text></g>`;
-    svg+=`</svg>`;
-    const done=parts.filter(p=>!p.bad).every(p=>has(p.id));
-    root.innerHTML=`<div class="labgrid"><div class="card"><div class="board-wrap">${svg}</div></div><div class="card"><h3 style="margin-bottom:6px">Parts tray</h3><p class="muted" style="font-size:13px;margin:0 0 10px">Pick a part, then click where it goes. Order matters.</p><div class="parts">${parts.map(p=>`<button class="part ${st.sel&&st.sel.id===p.id?"sel":""} ${has(p.id)||(p.id.startsWith("ram")&&has(p.id))?"used":""}" data-p="${p.id}">${esc(p.n)}</button>`).join("")}</div>
-      <div class="row" style="margin-top:14px"><button class="btn primary" id="post" ${done?"":"disabled"}>Power on (POST)</button><button class="btn ghost" id="reset">Reset bench</button></div><h3 style="margin:16px 0 8px;font-size:15px">Bench log</h3><div class="log">${st.log.map(l=>`<div class="${l.c||""}">${esc(l.m)}</div>`).join("")||`<div>Start by grounding yourself.</div>`}</div></div></div>`;
-    $$(".part",root).forEach(b=>b.onclick=()=>{const p=parts.find(x=>x.id===b.dataset.p);if(p.bad){st.errors++;log(p.bad,"r");st.sel=null}else st.sel=p;render()});
-    $$(".zone",root).forEach(g=>{const act=()=>place(g.dataset.z);g.onclick=act;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();act()}}});
+    const avail=st.sel?(st.sel.to||[]).concat(Object.keys(st.sel.wrong||{})):[];
+    const done=P.filter(p=>!p.bad).every(p=>has(p.id));
+    root.innerHTML=`<div class="labgrid"><div class="card">
+      <div class="pcwrap" id="pcwrap"><img class="boardimg" src="img/board.jpg" alt="Top view of an Asus ROG STRIX Z690-A ATX motherboard" draggable="false">${overlays()}
+      ${st.showL?Object.entries(Z).map(([k,z])=>`<span class="ztag ${k.startsWith("dimm")?"vert":""}" style="left:${z.b[0]/BW*100}%;top:${z.b[1]/BH*100}%">${esc(k.startsWith("dimm")?z.l.replace("DIMM_",""):k.startsWith("eps")?"EPS "+k.slice(3):z.l)}</span>`).join(""):""}${Object.entries(Z).map(([k,z])=>`<button class="pz ${avail.includes(k)?"avail":""} ${k==="cmos"?"info":""}" data-z="${k}" style="${pct(z.b)}" aria-label="${esc(z.l)}" title="${esc(z.l)}"></button>`).join("")}</div>
+      <div class="row" style="margin-top:10px"><div class="pz case ${avail.includes("case")?"avail":""}" data-z="case" role="button" tabindex="0">PC case: bare metal frame (clip the wrist strap here)</div></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">Real photo of an Asus ROG STRIX Z690-A (LGA1700, DDR5). Drag a part onto the board, or tap a part and then tap where it goes. <button class="btn ghost" id="lbl" style="padding:3px 8px;font-size:12px">${st.showL?"Hide":"Show"} labels</button></p>
+    </div>
+    <div class="card"><h3 style="margin-bottom:6px">Parts tray</h3><p class="muted" style="font-size:13px;margin:0 0 10px">Order matters, just like at a real bench.</p>
+      <div class="ptray">${P.map(p=>`<button class="ppart ${st.sel&&st.sel.id===p.id?"sel":""} ${has(p.id)?"used":""}" data-p="${p.id}">${p.img?`<img src="${p.img}" alt="" draggable="false">`:`<span class="noimg">${p.id==="gpu"?"GPU":"⚡"}</span>`}<span>${esc(p.n)}</span></button>`).join("")}</div>
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="post" ${done?"":"disabled"}>Power on (POST)</button><button class="btn ghost" id="reset">Reset bench</button></div>
+      <h3 style="margin:16px 0 8px;font-size:15px">Bench log</h3><div class="log">${st.log.map(l=>`<div class="${l.c||""}">${esc(l.m)}</div>`).join("")||`<div>Start by grounding yourself.</div>`}</div>
+      <details style="margin-top:12px;font-size:12px" class="muted"><summary>Photo credits</summary>${PHOTO_CREDITS}</details></div></div>`;
+    $$(".ppart",root).forEach(b=>{const p=P.find(x=>x.id===b.dataset.p);
+      b.onclick=()=>{if(b._dragged){b._dragged=false;return}if(p.bad){st.errors++;log(p.bad,"r");st.sel=null}else st.sel=st.sel&&st.sel.id===p.id?null:p;render()};
+      b.onpointerdown=e=>startDrag(e,p,b)});
+    $$("[data-z]",root).forEach(g=>{const act=()=>place(g.dataset.z);g.onclick=act;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();act()}}});
     $("#reset").onclick=()=>labPC(root);
-    $("#post").onclick=()=>{const ch=st.ram.slice().sort().join("+");const dual=ch==="dimmA2+dimmB2";
-      log(dual?"Memory running in dual-channel (A2 + B2).":"Memory is in "+st.ram.map(s=>zones[s].l).join(" + ")+". Check the manual: A2 + B2 enables dual-channel on most boards.",dual?"g":"y");
-      log(`POST passed. Beep! Entering UEFI setup. Mistakes on the bench: ${st.errors}.`,"g");
-      if(st.errors<=2&&dual)log("Clean build. Ready to install an OS.","g");
-      labDone("pcbuild");render()};
+    $("#lbl").onclick=()=>{st.showL=!st.showL;render()};
+    $("#post").onclick=()=>{const dual=st.ram.slice().sort().join("+")==="dimmA2+dimmB2";
+      log(dual?"Memory is in DIMM_A2 + DIMM_B2: dual-channel, as the manual recommends for two sticks.":"Memory is in "+st.ram.map(s=>Z[s].l).join(" + ")+". It boots, but for two sticks this board's manual says A2 + B2 for dual-channel.",dual?"g":"y");
+      log(`POST passed. Entering UEFI setup. Mistakes on the bench: ${st.errors}.`,"g");labDone("pcbuild");render()};
+  }
+  function startDrag(e,p,btn){
+    if(p.bad||has(p.id)&&!p.ram)return;
+    const sx=e.clientX,sy=e.clientY;let ghost=null,over=null,moved=false;
+    const move=ev=>{if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<6)return;
+      if(!moved){moved=true;st.sel=p;ghost=document.createElement("div");ghost.className="dragghost";ghost.innerHTML=p.img?`<img src="${p.img}" alt="">`:`<span class="noimg">⚡</span>`;document.body.appendChild(ghost);
+        $$("[data-z]",root).forEach(z=>z.classList.toggle("avail",(p.to||[]).concat(Object.keys(p.wrong||{})).includes(z.dataset.z)))}
+      ev.preventDefault();ghost.style.left=ev.clientX+"px";ghost.style.top=ev.clientY+"px";
+      const el=document.elementFromPoint(ev.clientX,ev.clientY);const z=el&&el.closest&&el.closest("[data-z]");
+      if(over&&over!==z)over.classList.remove("hot");over=z;if(z)z.classList.add("hot")};
+    const up=ev=>{window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",up);
+      if(!moved)return;btn._dragged=true;ghost&&ghost.remove();if(over){over.classList.remove("hot");place(over.dataset.z)}else render()};
+    window.addEventListener("pointermove",move,{passive:false});window.addEventListener("pointerup",up);
   }
   function place(z){
-    const p=st.sel;if(!p){log("Pick a part from the tray first.","y");return render()}
+    const p=st.sel;
+    if(z==="cmos"&&!p){log("CMOS battery (CR2032 coin cell): keeps the clock and firmware settings when the PC is unplugged. If the date resets every boot, replace it.","y");return render()}
+    if(!p){log("Pick a part from the tray first.","y");return render()}
     if(p.wrong&&p.wrong[z]){st.errors++;log(p.wrong[z],"r");return render()}
-    if(!p.to.includes(z)){st.errors++;log(`${p.n} doesn't go in ${(zones[z]||{l:z}).l}.`,"r");return render()}
-    if(!has("strap")&&p.id!=="strap"){st.errors++;log("ESD risk! Put on the anti-static strap and clip it to bare chassis metal before you touch components.","r");return render()}
-    if(p.need&&!p.need.every(has)){st.errors++;log(`Install ${p.need.join(", ")} first.`,"r");return render()}
-    if(p.id==="cooler"&&!has("paste")){st.errors++;log("Cooler mounted with no thermal paste. That CPU will overheat and shut down. Remove it, add a pea-sized drop of paste, and remount.","r");return render()}
+    if(!p.to.includes(z)){st.errors++;log(`${p.n} doesn't go there (${z==="case"?"the case":Z[z].l}).`,"r");return render()}
+    if(!has("strap")&&p.id!=="strap"){st.errors++;log("ESD risk! Put on the anti-static wrist strap and clip it to the bare metal case frame before touching components.","r");return render()}
+    if(p.need&&!p.need.every(has)){st.errors++;log(`Install the ${p.need.map(n=>P.find(x=>x.id===n).n).join(", ")} first.`,"r");return render()}
+    if(p.id==="cooler"&&!has("paste")){st.errors++;log("Cooler mounted with no thermal paste. That CPU will overheat and shut down. Take it off, add a pea-sized dot of paste, then remount.","r");return render()}
     if(p.id==="paste"&&has("cooler")){log("The cooler is already on.","y");return render()}
-    if(p.id.startsWith("ram")){if(st.ram.includes(z)){log("That slot is taken.","y");return render()}st.ram.push(z)}
+    if(p.ram){if(st.ram.includes(z)){log("That slot already has a stick.","y");return render()}st.ram.push(z)}
     st.placed[p.id]=z;st.sel=null;
-    const msgs={strap:"Wrist strap clipped to the chassis. You're grounded.",cpu:"CPU aligned with the triangle marker and dropped in. Retention arm closed. No force needed.",paste:"Pea-sized dot of thermal paste applied.",cooler:"Cooler mounted and the fan plugged into CPU_FAN.",nvme:"NVMe SSD seated at an angle and secured with one screw.",gpu:"GPU clicked into the top PCIe x16 slot.",p24:"24-pin ATX power connected.",p8:"8-pin EPS CPU power connected.",pcie8:"8-pin PCIe power (150 W) connected to the GPU.",fp:"Power switch, reset and LED leads connected to the front panel header.",ram1:"DIMM seated in "+zones[z]?.l+". Both latches clicked.",ram2:"DIMM seated in "+zones[z]?.l+". Both latches clicked."};
-    log(msgs[p.id]||"Installed.","g");render();
+    const M={strap:"Wrist strap on and clipped to the case frame. You're grounded.",
+      cpu:"Lifted the socket's load lever, lined up the CPU's notches and gold triangle with the socket marking, set it straight down, and closed the lever. Never press on the pins.",
+      paste:"Pea-sized dot of thermal paste in the middle of the CPU's metal lid (the heat spreader).",
+      cooler:"Cooler mounted evenly, and its fan cable plugged into the CPU_FAN header.",
+      nvme:"Took off the M.2 heatsink, slid the SSD in at an angle, pressed it flat and secured it, then put the heatsink back (with the film peeled off its thermal pad).",
+      gpu:"Graphics card clicked into the top PCIe x16 slot, and its bracket screwed to the case.",
+      p24:"24-pin ATX power cable latched into the board's right edge.",
+      p8:"8-pin EPS cable latched into the CPU power header at the top. A high-power CPU may also use the second 8-pin header.",
+      pcie8:"8-pin PCIe power (150 W) plugged into the graphics card.",
+      fp:"Power switch, reset switch and LED leads connected to the PANEL header, matching the + and - markings in the manual.",
+      ram1:`DIMM pushed into ${(Z[z]||{}).l} until both latches clicked.`,ram2:`DIMM pushed into ${(Z[z]||{}).l} until both latches clicked.`};
+    log(M[p.id]||"Installed.","g");render();
   }
   render();
 }
@@ -679,7 +742,45 @@ function labRaid(root){
 }
 
 /* Terminals */
-function labTerm(kind){
+const TERM_GUIDE={
+ linux:[
+  {cmd:"pwd",why:"pwd = print working directory. Linux paths start at / (the root). ~ is short for your home folder, here /home/tech.",h:"You just logged in to server srv01. Which folder are you in?"},
+  {cmd:"ls -l",why:"ls lists files. -l is long format: permissions, owner, size and date. The first column, like -rw-r--r--, is the permission string.",h:"List the files here, including their permissions."},
+  {cmd:"man ls",why:"man opens a command's built-in manual. Press q to quit. Use it whenever you forget an option.",h:"You forgot which options ls has. Open its built-in manual."},
+  {cmd:"chmod 744 backup.sh",why:"Numeric permissions add up r=4, w=2, x=1 per group. Owner 4+2+1 = 7 (rwx), group 4 (r--), others 4 (r--), so 744.",h:"backup.sh must be executable by its owner, and read-only for group and others. Set it with numeric permissions."},
+  {cmd:"ls -l",why:"backup.sh should now show -rwxr--r--: owner rwx, group r--, others r--.",h:"Prove the permissions on backup.sh changed."},
+  {cmd:"cd /var/log",why:"cd changes directory. /var/log is where Linux keeps its log files.",h:"Go to the folder where Linux keeps its log files."},
+  {cmd:"grep failed auth.log",why:"grep prints every line that contains a pattern. auth.log records logins, so repeated 'failed' lines from one IP mean someone is guessing passwords.",h:"Someone may be guessing passwords over SSH. Pull every line containing 'failed' from the authentication log."},
+  {cmd:"cat /etc/resolv.conf",why:"cat prints a file. /etc/resolv.conf lists the DNS servers (nameserver lines) this machine uses.",h:"Show which DNS servers this server is configured to use."},
+  {cmd:"ip address",why:"ip address (or ip a) shows each interface and its IP. It replaced the older ifconfig. Look for inet on eth0.",h:"Find this server's IP address."},
+  {cmd:"dig example.com",why:"dig queries DNS and shows the full answer, including the A record and which server answered. nslookup does a simpler version.",h:"Query DNS for example.com using the detailed lookup tool."},
+  {cmd:"df -h",why:"df = disk free, per file system. -h means human-readable sizes (G, M). Here / is 98% full.",h:"A disk-full alert fired. Show free space on every file system, in readable sizes."},
+  {cmd:"du -h",why:"du = disk usage of files and folders. df tells you WHICH disk is full; du tells you WHAT is filling it.",h:"Find out how much space this log folder is using, in readable sizes."},
+  {cmd:"sudo apt install wireshark",why:"apt is the package manager on Debian and Ubuntu (dnf on Red Hat and Fedora). Installing software needs root, so you put sudo in front.",h:"Install the wireshark package on this Ubuntu server."},
+  {cmd:"ps -e",why:"ps lists processes with their PID (process ID). -e means every process, not just yours.",h:"List every process running on the system."},
+  {cmd:"top",why:"top is a live view of CPU and memory by process, like Task Manager. Press q to quit.",h:"Open the live view of CPU and memory use."}
+ ],
+ win:[
+  {cmd:"ipconfig",why:"ipconfig shows the IP address, subnet mask and default gateway. 169.254.x.x is APIPA: the PC never got a DHCP lease.",h:"Ticket 4471: a user says they have no internet. Start by checking this PC's network settings."},
+  {cmd:"ipconfig /release",why:"/release gives up the current (bad) address.",h:"The address is self-assigned. The cable is plugged back in, so drop that address."},
+  {cmd:"ipconfig /renew",why:"/renew runs the DHCP exchange (Discover, Offer, Request, Acknowledge) again. You should now get a 192.168.1.x address.",h:"Get a fresh address from the DHCP server."},
+  {cmd:"ping 127.0.0.1",why:"127.0.0.1 is the loopback address. A reply means this PC's own TCP/IP stack works.",h:"Confirm this PC's own network stack is working."},
+  {cmd:"ping 192.168.1.1",why:"That's the default gateway (the router). Replies mean the local network works.",h:"Confirm you can reach the router."},
+  {cmd:"ping 9.9.9.9",why:"Replies from an internet IP mean traffic is being routed past your router.",h:"Confirm traffic gets past the router to the internet."},
+  {cmd:"nslookup www.example.com",why:"nslookup asks DNS to turn a name into an IP. If IPs work but names don't, it's a DNS problem.",h:"Make sure names are being turned into addresses."},
+  {cmd:"tracert 9.9.9.9",why:"tracert lists every router hop on the way, using the TTL value. It shows where traffic stops.",h:"Show every router hop between this PC and 9.9.9.9."},
+  {cmd:"ipconfig /all",why:"/all adds the DNS servers, DHCP server and MAC (physical) address.",h:"Record the DNS servers and the MAC address for the ticket."},
+  {cmd:"net use h: \\\\fs01\\shared",why:"net use maps a drive letter to a network share: net use <letter>: \\\\server\\share.",h:"Ticket 4472: map drive H: to the 'shared' folder on server fs01."},
+  {cmd:"sfc /scannow",why:"System File Checker scans and repairs protected Windows system files.",h:"Ticket 4473: built-in Windows tools keep crashing. Repair Windows' protected system files."},
+  {cmd:"chkdsk c: /f",why:"/f fixes logical file system errors. /r also finds bad sectors. The system drive is checked at the next restart.",h:"Check drive C: and fix any file system errors."},
+  {cmd:"gpupdate /force",why:"Applies Group Policy right away instead of waiting for the next sign-in or refresh.",h:"A new policy hasn't reached this PC. Apply Group Policy now."},
+  {cmd:"gpresult /r",why:"Shows which Group Policy Objects are applied to the computer and the user.",h:"Confirm which policies are now applied."},
+  {cmd:"whoami",why:"Shows the signed-in account. whoami /all adds groups and privileges.",h:"Confirm which account you're signed in as."},
+  {cmd:"hostname",why:"Shows the computer's name, which you need for the ticket.",h:"Record this computer's name in the ticket."}
+ ]};
+function labTerm(kind,mode){
+  if(!mode){const r=$("#lab");r.innerHTML=`<div class="grid2"><div class="card"><h3>Easy: guided</h3><p class="muted">Each step tells you the goal, the exact command to type and what it does. Best the first time through.</p><button class="btn primary" id="em">Start guided lab</button></div><div class="card"><h3>Hard: on your own</h3><p class="muted">You get only the ticket, like on the job. Work out the command yourself. Hints are there if you're stuck, but they're counted.</p><button class="btn orange" id="hm">Start hard mode</button></div></div>`;$("#em").onclick=()=>labTerm(kind,"easy");$("#hm").onclick=()=>labTerm(kind,"hard");return}
+  const G=TERM_GUIDE[kind];let hintsUsed=0;const shown={};
   const root=$("#lab");
   const W={ip:"169.254.88.12",mask:"255.255.0.0",gw:"",admin:true,renewed:false,mapped:false};
   const lin={cwd:"/home/tech",perms:{"/home/tech/backup.sh":"-rw-r--r--"},installed:new Set()};
@@ -783,10 +884,20 @@ function labTerm(kind){
   function draw(){
     const done=mi>=missions.length;
     root.innerHTML=`<div class="labgrid"><div><div class="term" id="term" aria-live="polite">${lines.map(l=>`<div class="${l.c||""}">${esc(l.t)}</div>`).join("")}<div class="in"><span>${esc(prompt())}</span><input id="cmd" aria-label="Command" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div><p class="muted" style="font-size:13px">Type <span class="mono">help</span> for commands. Up arrow recalls history. ${kind==="win"?"Windows commands are case-insensitive.":"Linux commands are case-sensitive."}</p></div>
-    <div class="card"><h3 style="margin-bottom:8px">${done?"All missions complete":"Missions"}</h3><div class="missions">${missions.map((m,i)=>`<div class="mission ${i<mi?"done":i===mi?"cur":""}"><b>${i<mi?"✓ ":""}${esc(m.t)}</b>${i<=mi?esc(m.p):""}</div>`).join("")}</div></div></div>`;
+    <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>${done?"All missions complete":"Missions"}</h3><span class="pill ${mode==="easy"?"ok":"warn"}">${mode==="easy"?"Easy: guided":"Hard: on your own"}</span></div>
+    ${done?`<p>${mode==="hard"?(hintsUsed?`Finished with ${hintsUsed} hint${hintsUsed>1?"s":""}. Try again with none.`:"Finished with no hints. You know this cold."):"Nice. Now try Hard mode with no hints."}</p>`:""}
+    <div class="missions">${missions.map((m,i)=>{const g=G[i]||{};const cur=i===mi,past=i<mi;
+      let body="";
+      if(mode==="easy"&&(cur||past))body=`<div>${esc(m.p)}</div>${cur?`<div style="margin-top:6px">Type: <code class="mono" style="background:var(--sunk);padding:2px 6px;border-radius:5px">${esc(g.cmd||"")}</code></div>`:""}<div class="muted" style="margin-top:6px;font-size:13px">${esc(g.why||"")}</div>`;
+      if(mode==="hard"&&cur)body=`<div>${esc(g.h||m.p)}</div>${shown[i]>=1?`<div class="muted" style="margin-top:6px">Hint: ${esc(m.p)}</div>`:""}${shown[i]>=2?`<div style="margin-top:6px">Command: <code class="mono">${esc(g.cmd||"")}</code></div>`:""}<div class="row" style="margin-top:8px">${(shown[i]||0)<1?`<button class="btn ghost" data-hint="1" style="padding:5px 10px">Hint</button>`:""}${(shown[i]||0)<2?`<button class="btn ghost" data-hint="2" style="padding:5px 10px">Show command</button>`:""}</div>`;
+      if(mode==="hard"&&past)body=`<div class="muted" style="font-size:13px">${esc(g.cmd||"")}: ${esc(g.why||"")}</div>`;
+      return `<div class="mission ${past?"done":cur?"cur":""}"><b>${past?"✓ ":""}${esc(mode==="hard"&&!past&&!cur?"Ticket "+(i+1):m.t)}</b>${body}</div>`}).join("")}</div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost" id="swm">Switch to ${mode==="easy"?"Hard":"Easy"} mode</button></div></div></div>`;
+    $$("[data-hint]",root).forEach(b=>b.onclick=()=>{const lv=+b.dataset.hint;if((shown[mi]||0)<lv){hintsUsed+=lv-(shown[mi]||0);shown[mi]=lv}draw()});
+    $("#swm").onclick=()=>labTerm(kind,mode==="easy"?"hard":"easy");
     const t=$("#term");t.scrollTop=t.scrollHeight;const inp=$("#cmd");inp.focus({preventScroll:true});
     t.onclick=()=>inp.focus();
-    inp.onkeydown=e=>{if(e.key==="ArrowUp"){if(hist.length){hi=Math.max(0,hi-1);inp.value=hist[hi]}e.preventDefault()}else if(e.key==="ArrowDown"){hi=Math.min(hist.length,hi+1);inp.value=hist[hi]||"";e.preventDefault()}else if(e.key==="Enter"){const v=inp.value;hist.push(v);hi=hist.length;out(prompt()+" "+v);if(v.trim()){kind==="win"?win(v):lnx(v);const m=missions[mi];if(m){const nv=v.trim().replace(/\s+/g," ");if(m.m.test(kind==="win"?nv.toLowerCase():nv)){mi++;out("✓ Mission complete: "+m.t,"ok");addXp(1);if(mi>=missions.length){out("All missions complete. Nice troubleshooting.","ok");labDone(kind==="win"?"wincli":"linux")}}}}draw()}};
+    inp.onkeydown=e=>{if(e.key==="ArrowUp"){if(hist.length){hi=Math.max(0,hi-1);inp.value=hist[hi]}e.preventDefault()}else if(e.key==="ArrowDown"){hi=Math.min(hist.length,hi+1);inp.value=hist[hi]||"";e.preventDefault()}else if(e.key==="Enter"){const v=inp.value;hist.push(v);hi=hist.length;out(prompt()+" "+v);if(v.trim()){kind==="win"?win(v):lnx(v);const m=missions[mi];if(m){const nv=v.trim().replace(/\s+/g," ");if(m.m.test(kind==="win"?nv.toLowerCase():nv)){mi++;out("✓ Mission complete: "+m.t,"ok");addXp(1);if(mi>=missions.length){out(mode==="hard"?`All missions complete in Hard mode with ${hintsUsed} hint(s).`:"All missions complete. Nice troubleshooting.","ok");labDone(kind==="win"?"wincli":"linux");if(mode==="hard"){S.labs[(kind==="win"?"wincli":"linux")+"Hard"]=Math.min(hintsUsed,(S.labs[(kind==="win"?"wincli":"linux")+"Hard"]??99));save()}}}}}draw()}};
   }
   out(kind==="win"?"Microsoft Windows [Version 10.0.26100.2314]\n(c) Microsoft Corporation. All rights reserved.\n":"Ubuntu 24.04 LTS srv01 tty1\nLast login: Sun Nov 30 08:58 from 192.168.1.57\n","dim");
   draw();
