@@ -136,11 +136,12 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--sunk);border:1px sol
 @media (min-width:900px) and (min-height:620px){
   .wrap{height:100vh;height:100dvh;display:flex;flex-direction:column;padding-block:10px}
   header.top{margin-bottom:10px;flex:none}
-  .grid{flex:1;min-height:0;align-items:stretch;grid-template-columns:200px minmax(0,1.45fr) minmax(0,1fr);gap:12px}
+  .grid{flex:1;min-height:0;align-items:stretch;grid-template-columns:250px minmax(0,1.7fr) minmax(0,1fr);gap:12px}
   .tickets{grid-column:auto;display:flex;flex-direction:column;gap:10px;min-height:0}
   .grid>section{min-height:0;overflow:auto}
   .tickets>p{display:none}
-  .phone{flex:0 1 auto;min-height:220px;max-height:min(100%,560px);display:flex;flex-direction:column;max-width:none;width:100%;border-radius:22px;padding:8px 8px 12px}
+  .grid>section.tickets{overflow:visible}
+  .phone{flex:0 1 auto;min-height:220px;height:min(100%,520px);display:flex;flex-direction:column;max-width:none;width:100%;border-radius:26px;padding:8px 8px 14px}
   .pbody{padding:10px;border-radius:16px}
   .pstatus{font-size:10px;padding:2px 6px 6px}
   .pstatus span:last-child{display:none}
@@ -155,7 +156,7 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--sunk);border:1px sol
   .tkb{flex:none;max-height:34%;overflow:auto}
   .term{flex:0 1 auto;height:min(46vh,420px);min-height:170px}
   .log{flex:none;max-height:84px}
-  #rack.compact svg.rack{height:min(54vh,560px);max-width:none}
+  svg.rack,#rack.compact svg.rack{height:max(420px,calc(100dvh - 175px));max-width:none}
 }
 @media (max-width:899px){
   .grid{grid-template-columns:1fr}
