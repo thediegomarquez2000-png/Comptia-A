@@ -153,7 +153,7 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--sunk);border:1px sol
   .noob{position:relative!important;flex:none;margin:0;max-height:58%;overflow:auto;left:auto;bottom:auto;width:auto;padding:12px 14px}
   .nb-t{font-size:20px}
   .grid>section[data-tab="term"]{display:flex;flex-direction:column}
-  .tkb{flex:none;max-height:34%;overflow:auto}
+  .tkb{flex:none;max-height:48%;overflow:auto}
   .term{flex:0 1 auto;height:min(46vh,420px);min-height:170px}
   .log{flex:none;max-height:84px}
   #rack svg.rack{height:max(420px,calc(100dvh - 215px));max-width:none}
@@ -212,6 +212,127 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--sunk);border:1px sol
 @keyframes act{50%{opacity:.2}}
 @media (prefers-reduced-motion:reduce){.act,.lg span,.rkwrap.zoom #bench{animation:none!important}}
 @media (max-width:899px){.rkwrap.zoom{grid-template-columns:1fr}#mini{display:none!important}}
+
+/* ---- friendlier: hands bar, inventory tabs, ticket card, toasts ---- */
+.inv{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:var(--sunk);padding:10px}
+.hands{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.hands .hk{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.hands b{font-size:13.5px}.hands b.hold{color:var(--cyan)}
+.hands .sp{flex:1}
+.invtabs{display:flex;gap:4px;margin:10px 0 8px;flex-wrap:wrap}
+.invtabs button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 11px;font-weight:600;font-size:13px;color:var(--muted)}
+.invtabs button.on{color:var(--ink);border-color:var(--amber);box-shadow:inset 0 -2px 0 var(--amber)}
+.invp .cart{margin-top:0}.invp .part{background:var(--panel)}
+.ih{font-size:12px;margin:8px 0 0}
+.tkf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:12.5px;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--ink)}
+.tkf span,.tkd>span{display:block;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.tkd{margin-top:8px;color:var(--ink);font-size:13.5px}
+.tkd i{text-transform:none;letter-spacing:0;font-style:normal}
+.steps.rb li{cursor:pointer;border-radius:6px;padding:1px 4px;margin-left:-4px}
+.steps.rb li:hover{background:var(--sunk)}
+.steps.rb li.done::marker{color:var(--green)}
+.toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:65;max-width:min(560px,calc(100vw - 32px));background:#0B1114;color:#E3EBEF;border:1px solid #3E4D55;border-left:5px solid var(--blue);border-radius:10px;padding:10px 14px;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.45);pointer-events:none;animation:tin .2s ease-out}
+.toast.g{border-left-color:var(--green)}.toast.y{border-left-color:var(--amber)}.toast.r{border-left-color:var(--red);background:#2A1010}
+@keyframes tin{from{opacity:0;transform:translate(-50%,-8px)}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+@media (max-width:899px){.tkf{grid-template-columns:1fr 1fr}}
+
+/* ---- stations: look at one thing at a time (pager, laptop, rack, cart) ---- */
+.grid{grid-template-columns:minmax(0,1fr)!important}
+.grid>section:not(.tabon){display:none!important}
+body.allviews .grid>section{display:block!important}
+body.allviews .mtabs,body.allviews .turn{display:none!important}
+.mtabs{display:flex;gap:6px;position:fixed;left:0;right:0;bottom:0;z-index:46;background:var(--panel);border-top:1px solid var(--line);padding:6px max(10px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px));justify-content:center}
+.mtabs button{flex:1;max-width:220px;border:0;background:none;padding:10px 4px;font-weight:700;color:var(--muted);border-radius:10px;position:relative}
+.mtabs button.on{background:var(--sunk);color:var(--ink);box-shadow:inset 0 -3px 0 var(--amber)}
+.mtabs button.ping{color:var(--green)}
+.mtabs button.ping::after{content:"";position:absolute;top:7px;right:18%;width:9px;height:9px;border-radius:50%;background:var(--green);animation:blink 1.2s steps(2) infinite}
+.wrap{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
+.turn{position:fixed;top:50%;z-index:44;transform:translateY(-50%);border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--ink);font-weight:700;font-size:13px;padding:14px 10px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.25);writing-mode:vertical-rl}
+.turn.l{left:6px;transform:translateY(-50%) rotate(180deg)}.turn.r{right:6px}
+.turn:hover{border-color:var(--amber)}
+@media (max-width:899px){.turn{display:none}}
+.noob{position:fixed!important;left:max(16px,env(safe-area-inset-left,0px))!important;bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;top:auto!important;width:min(380px,calc(100vw - 32px))!important;max-height:55vh!important;overflow:auto;z-index:45;margin:0!important}
+/* pager station */
+.grid>section.tickets.tabon{display:flex!important;flex-direction:column;align-items:center}
+.tickets .phone{width:100%;max-width:340px}
+.tickets>p{display:block!important;max-width:340px;text-align:center}
+/* laptop station */
+.laptop{background:none!important;border:0!important;padding:0!important;display:flex;flex-direction:column;align-items:center}
+.lid{width:100%;max-width:1200px;background:#15191C;border:2px solid #2E373C;border-radius:16px 16px 6px 6px;padding:12px 12px 16px;box-shadow:0 14px 30px rgba(0,0,0,.35)}
+.screen{background:var(--bg);border-radius:6px;padding:10px;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:10px}
+.base{width:100%;max-width:1260px;height:14px;background:linear-gradient(#4A545A,#22292D);border-radius:0 0 16px 16px;position:relative}
+.base::after{content:"";position:absolute;left:50%;top:0;width:110px;height:5px;transform:translateX(-50%);background:#1A1F22;border-radius:0 0 6px 6px}
+.win{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.wbar{display:flex;gap:6px;align-items:center;padding:6px 10px;background:var(--sunk);border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--muted)}
+.wbar i{width:9px;height:9px;border-radius:50%;background:#59656B;display:inline-block}.wbar i:first-child{background:#E0625A}.wbar i:nth-child(2){background:#E2B33F}.wbar i:nth-child(3){background:#52B85E}
+.wbar span{margin-left:6px}
+.wbody{padding:10px 12px;overflow:auto;min-height:0}
+.tkwin .tkb{max-height:none!important}
+.termwin .term{border-radius:0;border:0;flex:1 1 auto;height:calc(100dvh - 285px)!important;min-height:240px}
+.tfoot{justify-content:space-between;padding:8px 10px;margin:0}
+.tkwin .log{max-height:140px}
+@media (max-width:999px){.screen{grid-template-columns:1fr}.termwin .term{height:max(240px,calc(100dvh - 420px))!important}}
+/* rack station */
+#rack svg.rack{height:max(380px,calc(100dvh - 250px))!important;max-width:none}
+.rkwrap.zoom{grid-template-columns:170px minmax(0,1fr)}
+.rkwrap.zoom #bench{max-width:900px}
+#handsChip{margin-left:8px;font-size:11.5px}
+@media (max-width:899px){#rack svg.rack{height:min(64vh,560px)!important}#handsChip{display:none}}
+/* cart station */
+.cartst{max-width:1000px;margin:0 auto;width:100%}
+.cartst .inv{margin-top:10px}
+.cartst .part,.cartst .tool{padding:12px 14px;font-size:14px}
+.cartst .cart .part{flex:1 1 200px}
+
+/* ---- 3D world ---- */
+#world{position:fixed;inset:0;z-index:0;display:block;touch-action:none}
+body.has3d{background:#0B1013}
+body.has3d .hall{display:none}
+body.has3d .wrap{position:relative;z-index:1;pointer-events:none}
+body.has3d .wrap>*{pointer-events:auto}
+body.has3d .wrap>.grid{pointer-events:none}
+body.has3d .wrap>.grid>section.tabon{pointer-events:auto}
+body.has3d header.top{background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);border-radius:12px;padding:6px 12px;backdrop-filter:blur(4px)}
+body.has3d .grid>section.card.tabon{background:color-mix(in srgb,var(--panel) 93%,transparent);backdrop-filter:blur(3px);max-width:1120px;width:100%;margin:0 auto;animation:pin .32s ease-out}
+body.has3d .grid>section.laptop.tabon{background:none!important;backdrop-filter:none}
+body.has3d .grid>section.cartst.tabon{margin-top:auto;max-height:50vh;overflow:auto}
+body.has3d .tickets>p{display:none!important}
+@keyframes pin{from{opacity:0;transform:translateY(14px) scale(.985)}}
+body.looking .wrap>.grid,body.looking .noob,body.looking .turn{visibility:hidden}
+.lookb{position:fixed;right:16px;top:70px;z-index:40;background:#0B1114;color:#BFE6FF;border:1px solid #3E4D55;border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}
+.lookhint{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:50;background:#0B1114;color:#E3EBEF;border:1px solid #3E4D55;border-radius:12px;padding:8px 12px;font-size:13.5px;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px)}
+.lookhint[hidden],.mg[hidden],.lookb[hidden]{display:none}
+@media (max-width:899px){.lookb{top:auto;bottom:64px;right:12px}.lookhint{top:auto;bottom:110px}}
+.mg{position:fixed;inset:0;z-index:62;display:flex;align-items:flex-start;justify-content:flex-start;padding:16px;background:rgba(4,8,10,.25)}
+.mgc{width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#0E1518;color:#E3EBEF;border:1px solid #3E4D55;border-radius:14px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.5);animation:pin .25s ease-out}
+.mgh{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.mgd{font-size:13px;margin:6px 0 10px}
+.mgq{font-weight:600;margin:10px 0 6px}
+.mgo{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.mgo .btn{text-align:left;white-space:normal}
+.mgo .btn.ok{border-color:#3DD68C;background:#123322}.mgo .btn.bad{border-color:#E5484D;background:#2A1010}.mgo .btn.sel{border-color:#5AA2F0;background:#13283D}
+.mgf .mgok,.mgf .mgno{border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13.5px}
+.mgok{background:#123322;border:1px solid #2E8F5C}.mgno{background:#2A1A10;border:1px solid #A86A1E}
+.mgpic{background:#05090B;border-radius:10px;padding:8px;display:flex;justify-content:center;gap:16px}
+.mgdark{position:relative;height:190px;border-radius:10px;overflow:hidden;background:#20292E;touch-action:none;--x:-200px;--y:-200px;cursor:crosshair}
+.mgdark::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#2A3237 0 26px,#1A2024 26px 30px)}
+.mglab{position:absolute;background:#F4F1E4;color:#111;font:600 12px monospace;padding:3px 6px;border-radius:3px;white-space:nowrap}
+.mgbeam{position:absolute;inset:0;background:radial-gradient(circle at var(--x) var(--y),transparent 0,transparent 46px,rgba(0,0,0,.985) 78px)}
+.tester small{display:block;color:#9FB2BB;font-size:11px;margin-bottom:4px}
+.wm{display:flex;gap:4px}.wm span{width:22px;height:22px;border-radius:50%;background:#1E2A22;color:#6E8C80;font-size:11px;display:grid;place-items:center}.wm span.on{background:#3DD68C;color:#062012;box-shadow:0 0 10px #3DD68C}
+.mgface{width:200px;height:200px;border-radius:50%}
+.mgseq{margin:4px 0 8px;padding-left:20px;font-size:13.5px;color:#7CF2AE}
+@media (prefers-reduced-motion:reduce){body.has3d .grid>section.card.tabon,.mgc{animation:none}}
+body.allviews .wrap{height:auto!important}
+body.allviews .grid>section{overflow:visible!important;max-height:none!important}
+body.allviews .noob{position:static!important;width:auto!important;max-height:none!important}
+.mgctx{font-size:12.5px;color:#F2C46B;margin:6px 0 0}
+.mgc .btn{background:#18232A;color:#E3EBEF;border:1px solid #3E4D55}
+.mgc .btn.primary{background:#1C4632;border-color:#3DD68C;color:#E8FFF2}
+.mgc .btn:disabled{opacity:.55}
+.mgc .muted{color:#9FB2BB}
+@media (max-width:899px){.mg{padding:10px}.mgc{max-height:60dvh}body.has3d .grid>section.cartst.tabon{max-height:46dvh}}
 </style>
 
 <div class="hall" id="hall" aria-hidden="true"></div>
@@ -236,21 +357,36 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--sunk);border:1px sol
       <p class="muted" style="font-size:12px;margin-top:10px">Fictional site and hardware. Commands and procedures mirror real Linux tools and common data center practice.</p>
     </section>
     <section class="card" data-tab="rack">
-      <div class="row" style="justify-content:space-between"><h3 id="rkTitle">Rack R07</h3><span class="row"><button class="btn small" id="zoomBtn" hidden></button><div class="seg" role="tablist" aria-label="Rack view"><button data-view="front">Front</button><button data-view="rear">Rear</button></div></span></div>
+      <div class="row" style="justify-content:space-between"><h3 id="rkTitle">Rack R07</h3><span class="pill" id="handsChip"></span><span class="row"><button class="btn small" id="zoomBtn" hidden></button><div class="seg" role="tablist" aria-label="Rack view"><button data-view="front">Front</button><button data-view="rear">Rear</button></div></span></div>
       <div id="aisle" class="aisle"></div>
       <div id="rkwrap" class="rkwrap"><div id="mini" class="mini"></div><div id="rack"></div><div id="bench" class="bench"></div></div>
     </section>
-    <section class="card" data-tab="term">
-      <div class="row" style="justify-content:space-between"><h3 id="tkTitle">Pick a ticket</h3><span class="pill" id="tkState"></span></div>
-      <div id="tkBody" class="muted tkb" style="margin:6px 0 10px;font-size:13.5px">Choose a ticket from the queue to start your shift.</div>
-      <div class="term" id="term" aria-live="polite"></div>
-      <div class="row" style="margin-top:10px;justify-content:space-between"><span class="muted" style="font-size:12px">Type <kbd>help</kbd>. <kbd>↑</kbd> recalls commands.</span><button class="btn go" id="closeBtn" disabled>Close ticket</button></div>
-      <div class="log" id="log"></div>
+    <section class="card laptop" data-tab="term">
+      <div class="lid"><div class="screen">
+        <div class="win tkwin"><div class="wbar"><i></i><i></i><i></i><span>Ticketing · DC Ops queue</span></div><div class="wbody">
+          <div class="row" style="justify-content:space-between"><h3 id="tkTitle">Pick a ticket</h3><span class="pill" id="tkState"></span></div>
+          <div id="tkBody" class="muted tkb" style="margin:6px 0 10px;font-size:13.5px">Open the Pager and pick a ticket to start your shift.</div>
+          <div class="log" id="log"></div>
+        </div></div>
+        <div class="win termwin"><div class="wbar"><i></i><i></i><i></i><span>Terminal · ssh session</span></div>
+          <div class="term" id="term" aria-live="polite"></div>
+          <div class="row tfoot"><span class="muted" style="font-size:12px">Type <kbd>help</kbd>. <kbd>↑</kbd> recalls commands.</span><button class="btn go" id="closeBtn" disabled>Close ticket</button></div>
+        </div>
+      </div></div><div class="base" aria-hidden="true"></div>
+    </section>
+    <section class="card cartst" data-tab="cart">
+      <div class="row" style="justify-content:space-between"><h3>Spares cart and tool belt</h3><span class="muted" style="font-size:12.5px">Parked in the aisle behind you</span></div>
+      <div id="invbox"></div>
     </section>
   </div>
 </div>
-<nav class="mtabs" aria-label="Sections"><button data-tabbtn="pager">Pager</button><button data-tabbtn="rack">Rack</button><button data-tabbtn="term">Terminal</button></nav>
+<nav class="mtabs" aria-label="Where you're looking"><button data-tabbtn="pager">Pager</button><button data-tabbtn="term">Laptop</button><button data-tabbtn="rack">Rack</button><button data-tabbtn="cart">Cart</button></nav>
+<button id="lookBtn" class="lookb" hidden>Look around</button>
+<div id="lookHint" class="lookhint" hidden>Drag to look around. Click your pager, the laptop or the rack, or crouch at the spares cart and click a tool. <button class="btn small" id="lookDone">Back</button></div>
+<div id="mg" class="mg" hidden role="dialog" aria-label="Using a tool"></div>
+<button class="turn l" id="turnL" hidden></button><button class="turn r" id="turnR" hidden></button>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function(){"use strict";
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -339,7 +475,7 @@ newWorld(null);
 
 /* ---------------- rendering: rack ---------------- */
 const UH=18, RX=70, RW=280, TOPY=10;
-let zoom=false, lastWhy=null, lastWhyForce=false, whySeen=new Set(), legendOpen=false;
+let invTab=store.get("invTab","spares"), zoom=false, lastWhy=null, lastWhyForce=false, whySeen=new Set(), legendOpen=false;
 const uy=u=>TOPY+(42-u)*UH; // top y of unit u (1..42)
 function rackSVG(){
   const vy=uy(42)-8, vh=uy(9)-uy(42)+12;
@@ -385,7 +521,7 @@ function drawRack(){
   const zb=$("#zoomBtn");zb.hidden=!sel;zb.textContent=z?"← Whole rack":`Walk up to ${sel}`;zb.onclick=()=>{zoom=!zoom;part=null;drawRack();drawBench();const sc=$('[data-tab="rack"]');if(sc)sc.scrollTop=0};
   const ai=$("#aisle");ai.className="aisle "+view;ai.innerHTML=view==="front"?`<b>Cold aisle</b> · you're facing the server fronts: drives, power buttons, ID lights. Cool air gets pulled in here.`:`<b>Hot aisle</b> · the server backs: power supplies, network cables, PDUs. Hot exhaust blows out here.`;
   const svg=rackSVG();
-  $("#rack").innerHTML=z?"":svg;$("#mini").innerHTML=z?`<div class="mini-k">You are here</div>${svg}<div class="mini-k">Click another server to walk over</div>`:"";
+  if(window.__world)window.__world.sync();$("#rack").innerHTML=z?"":svg;$("#mini").innerHTML=z?`<div class="mini-k">You are here</div>${svg}<div class="mini-k">Click another server to walk over</div>`:"";
   $$(".srv").forEach(g=>{const a=()=>{sel=g.dataset.s;part=null;zoom=true;drawRack();drawBench();const sc=$('[data-tab="rack"]');if(sc)sc.scrollTop=0;if(typeof noobTick==="function")noobTick()};g.onclick=a;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();a()}}});
   $$("[data-view]").forEach(b=>{b.classList.toggle("on",b.dataset.view===view);b.onclick=()=>{view=b.dataset.view;part=null;drawRack();drawBench()}});
 }
@@ -393,13 +529,19 @@ function drawRack(){
 /* ---------------- bench: selected server close-up ---------------- */
 function drawBench(){
   const B=$("#bench");const sv=sel&&host(sel);
-  const cart=`<h3 style="font-size:14px;margin-top:12px">Spares cart <span class="muted" style="font-weight:400;font-size:12px">${held?"holding: "+esc(heldData?heldData.label:CART.find(c=>c.id===held).n):"pick up a part"}</span></h3><div class="cart">${CART.map(c=>`<button class="part ${held===c.id?"held":""}" data-cart="${c.id}">${esc(c.n)}</button>`).join("")}</div>
-   <div class="row" style="margin-top:8px">${held?`<button class="btn small" id="drop">${heldData?"Put it back where it came from":"Return part to cart"}</button>`:""}${heldData?`<button class="btn small" id="shelf">Bad-parts shelf (RMA)</button>`:""}<button class="btn small" id="undoBtn" ${undoStack.length?"":"disabled"}>Undo last step</button></div>`;
+
   const need=T&&mode!=="dco"?(TKTOOLS[T.id]||[]):[];
+  const holding=held?(heldData?heldData.label:CART.find(c=>c.id===held).n):null, needN=need.filter(x=>x!=="strap").length;
+  const hands=`<div class="hands"><span class="hk">In your hands</span><b class="${holding?"hold":""}">${holding?esc(holding):"nothing"}</b>${held?`<button class="btn small" id="drop">${heldData?"Put it back where it came from":"Return part to cart"}</button>`:""}${heldData?`<button class="btn small" id="shelf">Bag it for RMA</button>`:""}<span class="sp"></span><button class="btn small ${strap?"go":""} ${need.includes("strap")?"need":""}" id="strap">${strap?"ESD strap ON":"Put on ESD wrist strap"}</button><button class="btn small" id="undoBtn" ${undoStack.length?"":"disabled"}>Undo last step</button></div>`;
+  const tabs=`<div class="invtabs" role="tablist">${[["spares","Spares cart"],["tools","Tool belt"+(needN?` · ${needN} needed`:"")],["key","LED & cable key"]].map(([k,l])=>`<button data-inv="${k}" role="tab" aria-selected="${invTab===k}" class="${invTab===k?"on":""}">${l}</button>`).join("")}</div>`;
+  const pane=invTab==="tools"?`<div class="tools">${TOOLS.filter(t=>t.id!=="strap").map(t=>`<button class="tool ${need.includes(t.id)?"need":""}" data-tool="${t.id}">${esc(t.n)}</button>`).join("")}</div><p class="muted ih">Tap a tool to see what it's for.${needN?" Green ones are needed for this ticket.":""}</p>`
+    :invTab==="key"?`<div class="lg">${LEGEND.map(([c,t])=>`<div>${c}${esc(t)}</div>`).join("")}</div>`
+    :`<div class="cart">${CART.map(c=>`<button class="part ${held===c.id?"held":""}" data-cart="${c.id}">${esc(c.n)}</button>`).join("")}</div><p class="muted ih">Tap a part to pick it up, then turn to the Rack and tap where it goes.</p>`;
+  const inv=`<div class="inv">${hands}${tabs}<div class="invp">${pane}</div></div>`;
   const tools=`<h3 style="font-size:14px;margin-top:14px">Tool belt <span class="muted" style="font-weight:400;font-size:12px">${need.length?"green = needed for this ticket. Tap any tool to see what it's for.":"tap a tool to see what it's for"}</span></h3><div class="tools">${TOOLS.map(t=>t.id==="strap"?`<button class="btn small ${strap?"go":""} ${need.includes("strap")?"need":""}" id="strap">${strap?"ESD strap ON":"Put on ESD wrist strap"}</button>`:`<button class="tool ${need.includes(t.id)?"need":""}" data-tool="${t.id}">${esc(t.n)}</button>`).join("")}</div>`;
   const legend=`<details class="legend" id="legend" ${legendOpen?"open":""}><summary>LED and cable color key</summary><div class="lg">${LEGEND.map(([c,t])=>`<div>${c}${esc(t)}</div>`).join("")}</div></details>`;
   const why=`<div class="why" id="why" ${lastWhy&&(mode!=="dco"||lastWhyForce)?"":"hidden"}>${lastWhy?esc(lastWhy).replace(/^([^:]+):/,"<b>$1:</b>"):""}</div>`;
-  if(!sv){B.innerHTML=`<p class="muted">Select a server in the rack to work on it.</p>`+why+tools+cart;wireCart();return}
+  if(!sv){B.innerHTML=`<p class="muted">Select a server in the rack to work on it.</p>`+why;$("#invbox").innerHTML=inv;handsChip(holding);wireCart();return}
   let face="";
   const top=sv.slid&&sv.lid;
   if(top){
@@ -409,12 +551,12 @@ function drawBench(){
   }else{
     face=`${rearSVG(sv)}<p class="muted" style="font-size:12px;margin:4px 0 0">Drag the round plug handles to plug in or unplug. Tap a PSU, NIC port or MGMT port for more options.</p>`;
   }
-  B.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="font-size:15px">${sv.name} <span class="muted" style="font-weight:400;font-size:12px">U${sv.u}-${sv.u+1}, asset ${7000+sv.u}</span></h3>${top?`<button class="btn small" id="closeLid">Close lid and slide in</button>`:""}</div>${face}${part?`<div class="pinfo">${esc(partInfo(sv,part))}</div>`:""}<div class="actions" id="acts">${actionsFor(sv)}</div>${why}${legend}`+tools+cart;
+  B.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="font-size:15px">${sv.name} <span class="muted" style="font-weight:400;font-size:12px">U${sv.u}-${sv.u+1}, asset ${7000+sv.u}</span></h3>${top?`<button class="btn small" id="closeLid">Close lid and slide in</button>`:""}</div>${face}${part?`<div class="pinfo">${esc(partInfo(sv,part))}</div>`:""}<div class="actions" id="acts">${actionsFor(sv)}</div>${why}`;$("#invbox").innerHTML=inv;handsChip(holding);
   $$("#bench [data-p]").forEach(el=>el.setAttribute("data-tip",partInfo(sv,el.dataset.p)));
   $$("#bench [data-h]").forEach(el=>el.setAttribute("data-tip",HTIP[el.dataset.h.replace(/[01]$/,"")]||""));
   $$('#bench [data-drop^="port:"]').forEach(el=>el.setAttribute("data-tip",`tor-r07 Ethernet${el.dataset.drop.split(":")[1]}: drop the switch end of the cable here`));
   $$('#bench [data-drop^="pdu:"]').forEach(el=>{const [,f,i]=el.dataset.drop.split(":");el.setAttribute("data-tip",`PDU ${f} outlet ${+i+1} (feed ${f}). Drop a power cord plug here.`)});
-  $("#legend").ontoggle=e=>{legendOpen=e.target.open};
+
   $$("[data-p]",B).forEach(b=>{b.onclick=()=>{part=b.dataset.p;drawBench()};b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();part=b.dataset.p;drawBench()}}});
   if(!top&&view==="rear")wireRear(sv);
   wireDrops(sv);
@@ -422,9 +564,11 @@ function drawBench(){
   $$("[data-a]",B).forEach(b=>b.onclick=()=>act(sv,b.dataset.a));
   if($("#closeLid"))$("#closeLid").onclick=()=>act(sv,"closelid");
   wireCart();
+  if(window.__world)window.__world.hands();
 }
 function wireCart(){
-  $$("[data-tool]").forEach(b=>b.onclick=()=>{const t=TOOLS.find(x=>x.id===b.dataset.tool);setWhy(`${t.n}: ${t.d}`,true)});
+  $$("[data-inv]").forEach(b=>b.onclick=()=>{invTab=b.dataset.inv;store.set("invTab",invTab);drawBench()});
+  $$("[data-tool]").forEach(b=>b.onclick=()=>openTool(b.dataset.tool));
   $$("[data-cart]").forEach(b=>b.onclick=()=>{if(b._dragged){b._dragged=false;return}if(heldData){const bad=heldData.health==="failed"||heldData.errors>0||heldData.ok===false;if(!bad)return log(`Your hands are full (${heldData.label}). That part is healthy: put it back where it came from first.`,"y");log(`Bagged and tagged ${heldData.label} (faulty) for RMA, then grabbed the replacement.`,"g");heldData=null}held=held===b.dataset.cart?null:b.dataset.cart;if(held)flags.picked=true;drawBench()});
   if($("#shelf"))$("#shelf").onclick=()=>{log(`Bagged and tagged ${heldData.label} for RMA on the bad-parts shelf.`,"g");held=null;heldData=null;drawBench();setWhy("Why: failed parts are bagged and tagged for RMA so the vendor replaces them, and so nobody puts a bad part back in a server.")};
   $("#strap").onclick=()=>{strap=!strap;log(strap?"Wrist strap on, clipped to the rack's ground point.":"Wrist strap off.",strap?"g":"y");drawBench();if(strap)setWhy("Why: static from your body can kill memory and boards without any visible damage. Ground yourself before touching internals.")};
@@ -709,7 +853,7 @@ function out(t,c){lines.push({t,c})}
 function prompt(){return W.shell==="bastion"?"tech@bastion:~$":`tech@${W.shell}:~$`}
 function drawTerm(){
   const el=$("#term");el.innerHTML=lines.map(l=>`<div class="${l.c||""}">${esc(l.t)}</div>`).join("")+`<div class="in"><span>${esc(prompt())}</span><input id="cmd" aria-label="Command" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`;
-  el.scrollTop=el.scrollHeight;const i=$("#cmd");
+  el.scrollTop=el.scrollHeight;if(window.__world)window.__world.term();const i=$("#cmd");
   i.onkeydown=e=>{if(e.key==="Enter"){const v=i.value;hist.push(v);hi=hist.length;out(prompt()+" "+v);run(v.trim());whyCmd(v.trim());drawTerm();$("#cmd").focus();noobTick()}else if(e.key==="ArrowUp"){if(hist.length){hi=Math.max(0,hi-1);i.value=hist[hi]}e.preventDefault()}else if(e.key==="ArrowDown"){hi=Math.min(hist.length,hi+1);i.value=hist[hi]||"";e.preventDefault()}};
   el.onclick=()=>i.focus();
 }
@@ -887,6 +1031,7 @@ function noobTick(){
   if($("#nbShow"))$("#nbShow").onclick=()=>{nb.show=true;noobTick()};
   if($("#nbFill"))$("#nbFill").onclick=()=>{const i=$("#cmd");i.value=nb.cmd;i.focus();i.scrollIntoView({block:"center"})};
   let sel_=nb.i<st.length?st[nb.i].hl:(resolved?null:"#closeBtn");
+  if(sel_&&/cart/.test(sel_)&&invTab!=="spares"){invTab="spares";return drawBench()}
   { const tg=sel_&&$(sel_);
     if(tg&&tg.closest("#bench")&&!(zoom&&sel===T.h)&&!sv.crashed&&!nb.min){
       box.insertAdjacentHTML("beforeend","");
@@ -901,10 +1046,17 @@ function noobTick(){
 }
 /* ---------------- phone layout: one section at a time ---------------- */
 const MQ=matchMedia("(max-width:899px)");let tab="pager";
-function setTab(t){if(!t)return;tab=t;$$(".grid>section").forEach(x=>x.classList.toggle("tabon",x.dataset.tab===t));markTabs();if(MQ.matches)scrollTo(0,0)}
+const STATIONS=["pager","term","rack","cart"],SNAME={pager:"Pager",term:"Laptop",rack:"Rack",cart:"Spares cart"};
+function setTab(t){if(!t)return;tab=t;if(window.__world){window.__world.go(t);document.body.classList.remove("looking")}$$(".grid>section").forEach(x=>{x.classList.toggle("tabon",x.dataset.tab===t);if(x.dataset.tab===t)x.scrollTop=0});markTabs();scrollTo(0,0);
+  const i=STATIONS.indexOf(t),L=STATIONS[i-1],R=STATIONS[i+1];const l=$("#turnL"),r=$("#turnR");
+  l.hidden=!L;r.hidden=!R;if(L){l.textContent="◀ "+SNAME[L];l.onclick=()=>setTab(L)}if(R){r.textContent=SNAME[R]+" ▶";r.onclick=()=>setTab(R)}
+  if(t==="term"){const c=$("#cmd");if(c&&!MQ.matches)setTimeout(()=>c.focus({preventScroll:true}),30)}}
+function handsChip(h){const c=$("#handsChip");if(c)c.textContent=`${strap?"Strap on":"No strap"} · hands: ${h?h:"empty"}`}
+document.addEventListener("keydown",e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;if($(".modal"))return;const i=STATIONS.indexOf(tab);if(e.key==="ArrowLeft"&&i>0){e.preventDefault();setTab(STATIONS[i-1])}if(e.key==="ArrowRight"&&i<STATIONS.length-1){e.preventDefault();setTab(STATIONS[i+1])}});
 function markTabs(){$$("[data-tabbtn]").forEach(b=>{b.classList.toggle("on",b.dataset.tabbtn===tab);b.classList.toggle("ping",mode==="noob"&&!!T&&nb.tab===b.dataset.tabbtn&&tab!==nb.tab)})}
-function placeNoob(){const n=$("#noob");if(MQ.matches)$(".wrap").appendChild(n);else $(".phone").after(n)}
+function placeNoob(){$(".wrap").appendChild($("#noob"))}
 $$("[data-tabbtn]").forEach(b=>b.onclick=()=>setTab(b.dataset.tabbtn));
+if(new URLSearchParams(location.search).has("all"))document.body.classList.add("allviews");
 document.addEventListener("focusin",e=>{if(e.target.id==="cmd")document.body.classList.add("typing")});document.addEventListener("focusout",e=>{if(e.target.id==="cmd")document.body.classList.remove("typing")});
 MQ.addEventListener("change",placeNoob);placeNoob();setTab("pager");
 
@@ -999,7 +1151,7 @@ function debrief(sc){
   const allNoob=ORDER.every(id=>store.get(doneKey(id,"noob"),false)),allMed=ORDER.every(id=>store.get(doneKey(id,"medium"),false));
   const level=mode==="noob"&&allNoob?`<p class="pill ok" style="display:inline-block">Level up: you've finished every ticket in Noob. Try Medium next.</p>`:mode==="medium"&&allMed?`<p class="pill ok" style="display:inline-block">Level up: try DCO mode, just the ticket like the real floor.</p>`:"";
   m.innerHTML=`<div class="card" style="max-width:560px"><p class="eyebrow" style="margin:0;font-family:var(--mono);font-size:12px;color:var(--muted)">After-action review</p><h3 style="font-size:22px;margin:4px 0 8px">${esc(t.t)} · ${sc}/100</h3>
-   <h4 style="margin:10px 0 4px">What you learned</h4><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">${(t.learn||[]).map(x=>`<li>${x}</li>`).join("")}</ul>
+   <h4 style="margin:10px 0 4px">What you learned</h4><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">${(t.learn||[]).map(x=>`<li>${x}</li>`).join("")}</ul>${(TKTOOLS[t.id]||[]).length?`<h4 style="margin:12px 0 4px">Tools for this job</h4><ul style="margin:0;padding-left:18px">${TKTOOLS[t.id].map(id=>{const u=t.usedTools&&t.usedTools.has(id)||(id==="strap"&&strap);return `<li>${u?"✓":"○"} ${esc(TOOLS.find(x=>x.id===id).n)}${u?"":" <span class=\"muted\">(not used: crouch at the cart and try it next time)</span>"}</li>`}).join("")}</ul>`:""}
    ${level}<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="dbStay">Stay here</button>${nx?`<button class="btn go" id="dbNext">Next ticket: ${esc(TICKETS.find(x=>x.id===nx).t)}</button>`:""}</div></div>`;
   document.body.appendChild(m);$("#dbStay",m).onclick=()=>m.remove();
   if($("#dbNext",m))$("#dbNext",m).onclick=()=>{m.remove();if(!arrivals.some(a=>a.id===nx))arrive(TICKETS.find(x=>x.id===nx));const a=arrivals.find(x=>x.id===nx);a.state="acc";startTicket(TICKETS.find(x=>x.id===nx))};
@@ -1016,7 +1168,8 @@ function intro(){
   $("#inGo",m).onclick=()=>{m.remove();store.set("seenIntro",1);mode="noob";store.set("mode2",mode);drawTop();startShift(true);const a=arrivals.find(x=>x.id==="orient");a.state="acc";startTicket(TICKETS.find(x=>x.id==="orient"))};
 }
 /* ---------------- flow ---------------- */
-function log(m,c){const L=$("#log");const d=document.createElement("div");d.className=c||"";d.textContent=m;L.prepend(d)}
+function log(m,c){const L=$("#log");const d=document.createElement("div");d.className=c||"";d.textContent=m;L.prepend(d);toast(m,c)}
+let toastT=null;function toast(m,c){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";t.setAttribute("role","status");document.body.appendChild(t)}t.className="toast "+(c||"");t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},c==="r"?6500:4000)}
 function drawTop(){$("#scoreTop").textContent=T?`Score ${score}`:"";$("#modePill").textContent=mode==="noob"?"Noob: step-by-step":mode==="medium"?"Medium: step list":"DCO: ticket only";$("#modePill").className="pill "+(mode==="noob"?"ok":mode==="medium"?"warn":"bad");$$("[data-mode]").forEach(b=>b.classList.toggle("on",b.dataset.mode===mode))}
 const SLA={"Sev 2":10,"Sev 3":20,"Sev 4":30};
 let arrivals=[],shiftStart=0,nextArr=null,seen=new Set();
@@ -1027,6 +1180,7 @@ function startShift(practice){arrivals=[];shiftStart=Date.now();clearTimeout(nex
   if(practice){ORDER.map(id=>TICKETS.find(t=>t.id===id)).forEach(arrive);return}
   let i=0;const go=()=>{if(i<order.length){arrive(order[i++]);nextArr=setTimeout(go,60000+Math.random()*60000)}};go()}
 function drawQueue(){const best=store.get("best",{});const q=$("#queue");if(!arrivals.length)return;
+  {const n=arrivals.filter(a=>a.state==="new").length,b=$('[data-tabbtn="pager"]');if(b)b.textContent=n?`Pager (${n})`:"Pager";if(window.__world)window.__world.phone(n)}
   const rec=nextRec();q.innerHTML=arrivals.slice().reverse().map(a=>{const t=TICKETS.find(x=>x.id===a.id);const left=a.at+SLA[t.pri]*60000-(a.doneAt||Date.now());
     return `<button class="page ${a.state==="new"&&Date.now()-a.at<3200?"new":""} ${T&&T.id===t.id&&a.state!=="done"?"cur":""} ${a.state==="done"?"done":""}" data-t="${t.id}"><b><span class="sev sev${t.pri.slice(-1)}">${t.pri.toUpperCase()}</span>${esc(t.t)}${t.id===rec&&a.state!=="done"?' <span class="pill ok" style="font-size:10.5px">'+(T?"Up next":"Start here")+'</span>':""}</b><small>${t.h} · paged ${a.clock} · ${a.state==="done"?"resolved":`SLA <span class="sla ${left<0?"late":""}" data-sla="${t.id}">${fmt(left)}</span>`}${best[t.id+mode]!=null?` · best ${best[t.id+mode]}`:""}</small></button>`}).join("");
   $$("[data-t]",q).forEach(b=>b.onclick=()=>{const a=arrivals.find(x=>x.id===b.dataset.t);if(a.state==="done")return;a.state="acc";startTicket(TICKETS.find(t=>t.id===b.dataset.t))})}
@@ -1036,7 +1190,8 @@ $("#shiftBtn").onclick=()=>startShift(false);$("#practiceBtn").onclick=()=>start
 function drawTicket(){
   if(!T)return;
   $("#tkTitle").textContent=`${T.t} · ${T.h}`;
-  const ar=arrivals.find(x=>x.id===T.id);$("#tkBody").innerHTML=`<div class="muted" style="font-size:12px;margin-bottom:4px">${T.pri} · SLA ${SLA[T.pri]} min · host ${T.h} · rack R07 U${host(T.h).u} · asset ${7000+host(T.h).u}${ar?" · paged "+ar.clock:""}</div><div>${esc(T.body)}</div>`+(mode!=="dco"&&TKTOOLS[T.id]?`<div style="font-size:12.5px;margin-top:6px"><b>Bring:</b> ${TKTOOLS[T.id].map(i=>esc(TOOLS.find(t=>t.id===i).n)).join(", ")}</div>`:"")+(mode!=="dco"?`<ol class="steps">${T.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`:`<div class="row" style="margin-top:8px"><button class="btn small" id="hint">Hint (−5)</button><span class="muted" style="font-size:12px">Hints used: ${hintsUsed}</span></div><div id="hintBox" class="muted" style="font-size:12.5px;margin-top:6px"></div>`);
+  const ar=arrivals.find(x=>x.id===T.id);const u=host(T.h).u;$("#tkBody").innerHTML=`<div class="tkf"><div><span>Ticket</span>DCO-${48210+ORDER.indexOf(T.id)*7}</div><div><span>Severity</span><b class="sev sev${T.pri.slice(-1)}">${T.pri.toUpperCase()}</b> ${SLA[T.pri]} min SLA</div><div><span>Location</span>DH2 · Row C · R07 · U${u}-${u+1}</div><div><span>Host / asset</span>${T.h} · ${7000+u}</div><div><span>Opened</span>${ar?ar.clock:"—"} by monitoring</div><div><span>Assigned</span>you (DCO tech, night shift)</div></div><div class="tkd"><span>Description</span>${esc(T.body)}</div>`+(mode!=="dco"&&TKTOOLS[T.id]?`<div style="font-size:12.5px;margin-top:6px"><b>Bring:</b> ${TKTOOLS[T.id].map(i=>esc(TOOLS.find(t=>t.id===i).n)).join(", ")}</div>`:"")+(mode!=="dco"?`<div class="tkd" style="margin-top:8px"><span>Runbook <i>(tap a step to tick it off)</i></span></div><ol class="steps rb">${T.steps.map(s=>`<li tabindex="0">${esc(s)}</li>`).join("")}</ol>`:`<div class="row" style="margin-top:8px"><button class="btn small" id="hint">Hint (−5)</button><span class="muted" style="font-size:12px">Hints used: ${hintsUsed}</span></div><div id="hintBox" class="muted" style="font-size:12.5px;margin-top:6px"></div>`);
+  $$("#tkBody .rb li").forEach(li=>{li.onclick=()=>li.classList.toggle("done");li.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();li.classList.toggle("done")}}});
   if($("#hint"))$("#hint").onclick=()=>{if(hintsUsed>=T.steps.length)return;$("#hintBox").innerHTML+=`<div>• ${esc(T.steps[hintsUsed])}</div>`;hintsUsed++;score=Math.max(0,score-5);drawTop();$("#hint").parentElement.querySelector(".muted").textContent="Hints used: "+hintsUsed};
 }
 function startTicket(t){
@@ -1079,6 +1234,230 @@ $$("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;store.set("mode2
     for(let r=0;r<12;r++){const ty=yt0+(yb0-yt0)*(r+1)/13;s+=`<circle class="${(k+r)%3===0?"blink":""}" cx="${x0+(x1-x0)*.5}" cy="${ty}" r="${2.2*(1-t0*.7)}" fill="${(k*7+r)%11===0?"#F2A93B":"#3DD68C"}" style="animation-delay:${(k*r%7)*.2}s"/>`}}});
   for(let i=0;i<5;i++){s+=`<rect x="${vx-140+i*60}" y="10" width="40" height="8" rx="3" fill="#BFE6FF" opacity=".5"/>`}
   $("#hall").innerHTML=s+`</svg>`})();
+/* ---------------- tools used on the ticket (mini-games) ---------------- */
+let heldTool=null,mgTimer=null;const mgDone=new Set(store.get("tools",[]));
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const tkHost=()=>T?T.h:"r07-u18";
+const mapPort=()=>{const sv=host(tkHost());return sv?sv.u:18};
+const onTicket=id=>!!(T&&(TKTOOLS[T.id]||[]).includes(id));
+const BADPART={disk:"failed drive",mem:"bad DIMM",fan:"dead fan module",optic:"dead SFP28 optic",crc:"damaged DAC cable"};
+function openTool(id){const t=TOOLS.find(x=>x.id===id);if(!t)return;clearInterval(mgTimer);heldTool=id;if(window.__world)window.__world.hands();
+  const m=$("#mg");m.hidden=false;
+  const ctx=T?`<p class="mgctx">${onTicket(id)?"For this ticket":"Not needed for this ticket, but here's how it works"} · <b>${esc(T.t)}</b> · ${esc(T.h)}</p>`:`<p class="mgctx">Practice (no ticket open)</p>`;
+  m.innerHTML=`<div class="mgc"><div class="mgh"><b>In your hand: ${esc(t.n)}</b><button class="btn small" id="mgX">Put it back</button></div>${ctx}<p class="muted mgd">${esc(t.d)}</p><div id="mgB"></div><div id="mgF" class="mgf" aria-live="polite"></div></div>`;
+  $("#mgX").onclick=closeTool;(MG[id]||MG.screw)($("#mgB"))}
+function closeTool(){clearInterval(mgTimer);heldTool=null;const m=$("#mg");m.hidden=true;m.innerHTML="";if(window.__world)window.__world.hands()}
+function mgWin(msg){const id=heldTool;mgDone.add(id);store.set("tools",[...mgDone]);if(T){T.usedTools=T.usedTools||new Set();T.usedTools.add(id)}
+  $("#mgF").innerHTML=`<div class="mgok"><b>Done.</b> ${esc(msg)}</div><button class="btn small" id="mgAgain">Again</button> <button class="btn small" id="mgOk">Put it back</button>`;
+  $("#mgAgain").onclick=()=>openTool(id);$("#mgOk").onclick=closeTool;if(T&&onTicket(id))log(`Used the ${TOOLS.find(x=>x.id===id).n.toLowerCase()} correctly.`,"g")}
+function mgNo(msg){$("#mgF").innerHTML=`<div class="mgno"><b>Not quite.</b> ${esc(msg)}</div>`}
+function mgPick(el,q,opts,cb){el.insertAdjacentHTML("beforeend",`<p class="mgq">${esc(q)}</p><div class="mgo">${opts.map((o,i)=>`<button class="btn" data-mo="${i}">${esc(o.t)}</button>`).join("")}</div>`);
+  $$("[data-mo]",el).forEach(b=>b.onclick=()=>{const o=opts[+b.dataset.mo];if(o.ok){$$("[data-mo]",el).forEach(x=>x.disabled=true);b.classList.add("ok");(cb||mgWin)(o.why)}else{b.classList.add("bad");mgNo(o.why)}})}
+const MG={
+ strap(el){el.innerHTML=`<div class="mgpic"><svg viewBox="0 0 320 150" width="100%" style="max-width:420px"><rect x="20" y="10" width="40" height="130" fill="#2A3237"/><rect x="260" y="10" width="40" height="130" fill="#2A3237"/><rect x="66" y="40" width="188" height="36" rx="3" fill="#33404A"/><rect x="66" y="86" width="188" height="36" rx="3" fill="#33404A"/>
+   <circle cx="40" cy="130" r="7" fill="#C9A74A"/><text x="40" y="112" fill="#E3EBEF" font-size="11" text-anchor="middle">⏚ A</text><rect x="70" y="44" width="40" height="28" fill="#1C2328"/><text x="90" y="34" fill="#E3EBEF" font-size="11" text-anchor="middle">B</text><circle cx="280" cy="40" r="6" fill="#1D2226"/><text x="280" y="28" fill="#E3EBEF" font-size="11" text-anchor="middle">C</text><rect x="230" y="92" width="18" height="24" fill="#222"/><text x="239" y="84" fill="#E3EBEF" font-size="11" text-anchor="middle">D</text></svg></div>`;
+  const why=T&&(T.id==="mem"||T.id==="fan")?` You're about to touch ${T.id==="mem"?"DIMMs":"a fan header"} inside ${T.h}, so this comes first.`:"";
+  mgPick(el,"Where do you clip the wrist strap?",shuffle([
+   {t:"A: the bare-metal ground stud marked ⏚ on the rack frame",ok:1,why:"Strap on and grounded. Static from your body can't jump into the parts now."+why},
+   {t:"B: the server's plastic front bezel",why:"Plastic doesn't conduct. You'd be wearing the strap but not grounded."},
+   {t:"C: a painted screw head on the rail",why:"Paint insulates. Use the bare-metal ground point, usually marked ⏚."},
+   {t:"D: the PDU power outlet",why:"Never. Outlets are for power cords. The ground point is a stud on the rack frame."}]),
+   why=>{strap=true;log("Wrist strap on, clipped to the rack's ground point.","g");drawBench();mgWin(why)})},
+ light(el){const h=tkHost(),p=mapPort();
+  el.innerHTML=`<p class="mgq">${T?`You're at the back of the rack looking for ${esc(h)}'s NIC1 cable.`:"Find the cable label."} It's dark back here: move your pointer or finger to shine the light.</p><div class="mgdark" id="mgDark"><div class="mglab" style="left:${10+rnd(45)}%;top:${15+rnd(55)}%">${esc(h)} NIC1 → tor-r07 Ethernet${p}</div><div class="mgbeam"></div></div>`;
+  const d=$("#mgDark",el),mv=e=>{const r=d.getBoundingClientRect(),pt=e.touches?e.touches[0]:e;d.style.setProperty("--x",(pt.clientX-r.left)+"px");d.style.setProperty("--y",(pt.clientY-r.top)+"px")};
+  d.addEventListener("pointermove",mv);d.addEventListener("touchmove",mv,{passive:true});
+  let extra=" Now compare it to where the cable is actually plugged in.";
+  if(T&&T.id==="port")extra=` Now run lldpctl on ${h}: if it says a different port, the cable is in the wrong place. Move it to Ethernet${p}.`;
+  if(T&&(T.id==="link"||T.id==="crc"))extra=` Good, this is the right cable on the right server. Now check if it's seated (link LED) before you touch it.`;
+  const opts=shuffle([p,((p+11)%48)+1,((p+23)%48)+1,((p+37)%48)+1]).map(x=>({t:"tor-r07 Ethernet"+x,ok:x===p,why:x===p?"Right."+extra:"Shine the light around and read the label again. Never guess a port."}));
+  mgPick(el,"Which switch port does the label say?",opts)},
+ label(el){const h=tkHost(),p=mapPort();
+  mgPick(el,T&&T.id==="crc"?`You replaced the damaged DAC on ${h} NIC1, which goes to tor-r07 Ethernet${p}. What label goes on the new cable?`:`You re-patched ${h} NIC1 to tor-r07 Ethernet${p}. What label goes on the cable?`,shuffle([
+   {t:`${h} NIC1 ↔ tor-r07 Ethernet${p}, on BOTH ends`,ok:1,why:"Both ends, both endpoints. The next tech can trace it from either side without pulling cables."},
+   {t:`"NIC1" on the server end only`,why:"One end, one endpoint isn't enough. Label both ends with host, port and destination."},
+   {t:"No label, it's the same as the old one",why:"Every replaced or moved cable gets labeled. Unlabeled cables cause the next outage."},
+   {t:`${h} NIC1 ↔ tor-r07 Ethernet${(p%48)+1}, on both ends`,why:"Wrong port number. The label must match the cable map and where it's actually plugged in."}]))},
+ tester(el){let c,ctx="Practice cable from the cart.";
+  if(T&&T.id==="crc"){const n=host(T.h).nic[0];c=n.bad?{k:"open",pin:6}:{k:"pass"};ctx=n.bad?`Testing the DAC you pulled from ${T.h} NIC1.`:`Testing the new cable now in ${T.h} NIC1.`}
+  else c=[{k:"pass"},{k:"open",pin:1+rnd(8)},{k:"cross"}][rnd(3)];
+  let step=0;const row=id=>`<div class="wm" id="${id}">${[1,2,3,4,5,6,7,8].map(i=>`<span data-pin="${i}">${i}</span>`).join("")}</div>`;
+  el.innerHTML=`<p class="mgq">${esc(ctx)}</p><div class="mgpic tester"><div><small>Main unit</small>${row("wmA")}</div><div><small>Remote end</small>${row("wmB")}</div></div><p class="muted" style="font-size:12.5px">The lights run 1 to 8. On a good cable each remote light matches the main one.</p>`;
+  mgTimer=setInterval(()=>{const i=step%9+1;step++;$$("#wmA span",el).forEach(x=>x.classList.toggle("on",+x.dataset.pin===i));
+    let r=i;if(c.k==="open"&&i===c.pin)r=0;if(c.k==="cross"&&(i===1||i===2))r=3-i;$$("#wmB span",el).forEach(x=>x.classList.toggle("on",+x.dataset.pin===r))},500);
+  const fix=T&&T.id==="crc"?" Back on the ticket: grab a new DAC from the cart, swap it in, label it, and bag the bad one for RMA.":" Replace it, don't reseat it again.";
+  mgPick(el,"What's the result?",[
+   {t:"Pass: the cable is good",ok:c.k==="pass",why:c.k==="pass"?(T&&T.id==="crc"?"The new cable tests clean. Run ethtool -S eth0 again and the CRC count should stop climbing.":"Every pin matched. If errors continue, look at the port, optic or NIC instead."):"Look again: one remote light doesn't match."},
+   {t:"Fail: one wire is open (a light never comes on)",ok:c.k==="open",why:c.k==="open"?`Pin ${c.pin} is open: a broken conductor. That's what caused the CRC errors.`+fix:"Not this one. Watch which remote light comes on for each pin."},
+   {t:"Fail: wires are crossed (lights out of order)",ok:c.k==="cross",why:c.k==="cross"?"Pins 1 and 2 are swapped: a miswired cable."+fix:"Not this one. Is a remote light missing, or out of order?"}])},
+ scope(el){let dirt=3+rnd(5),seen=false,cleaned=0;
+  const ctx=T&&T.id==="optic"?`You've seated the new SFP28 optic in ${T.h} NIC2. Before the LC fiber goes back in, check its end face.`:"Check this LC fiber end before you plug it in.";
+  el.innerHTML=`<p class="mgq">${esc(ctx)}</p><div class="mgpic"><canvas id="mgFace" width="220" height="220" class="mgface"></canvas></div><div class="mgo"><button class="btn" id="mgIn">Look through the scope</button><button class="btn" id="mgCl">Click the cleaning pen</button><button class="btn primary" id="mgCo">Plug the fiber in</button></div>`;
+  const cv=$("#mgFace",el),g=cv.getContext("2d"),dots=[...Array(9)].map(()=>[60+rnd(100),60+rnd(100),2+rnd(5)]);
+  const draw=()=>{g.fillStyle="#000";g.fillRect(0,0,220,220);if(!seen){g.fillStyle="#9FB2BB";g.font="14px sans-serif";g.textAlign="center";g.fillText("Not inspected yet",110,115);return}
+   g.fillStyle="#2B3A12";g.beginPath();g.arc(110,110,95,0,7);g.fill();g.fillStyle="#AFC85A";g.beginPath();g.arc(110,110,45,0,7);g.fill();g.fillStyle="#F4F8E0";g.beginPath();g.arc(110,110,9,0,7);g.fill();
+   g.fillStyle="#3A2A10";dots.slice(0,dirt).forEach(([x,y,r])=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()})};draw();
+  $("#mgIn",el).onclick=()=>{seen=true;draw();$("#mgF").innerHTML=dirt?`<div class="mgno">${dirt} specks of dirt on the end face. Don't plug it in like this.</div>`:`<div class="mgok">End face is clean.</div>`};
+  $("#mgCl",el).onclick=()=>{cleaned++;dirt=Math.max(0,dirt-(2+rnd(3)));seen=false;draw();$("#mgF").innerHTML=`<div class="mgok">Click. Cleaned. Now look again to be sure it worked.</div>`};
+  $("#mgCo",el).onclick=()=>{if(!seen)return mgNo("You haven't looked since your last change. Always inspect right before you connect.");
+   if(dirt)return mgNo("Still dirty. Dirt on a fiber end causes errors and low RX power, and it can scratch the connector it touches. Clean, then look again.");
+   mgWin((cleaned?"Inspect, clean, inspect, connect: the fiber habit every DC tech is graded on.":"It was clean the first time, so it's fine to connect.")+(T&&T.id==="optic"?" Now run ethtool -m eth1 and check the TX and RX power.":""))}},
+ bag(el){const part=T&&BADPART[T.id]?BADPART[T.id]:"failed part";
+  const steps=[`Put the ${part} in an anti-static bag`,"Seal the bag","Fill out the RMA tag: serial number, host, failure reason","Put it on the RMA shelf (never back on the spares cart)"];let n=0;
+  el.innerHTML=`<p class="mgq">${T&&BADPART[T.id]?`You've pulled the ${esc(part)} from ${esc(T.h)}.`:""} Tap the steps in order.</p><ol class="mgseq" id="mgSeq"></ol><div class="mgo">${shuffle(steps).map(t=>`<button class="btn" data-st="${esc(t)}">${esc(t)}</button>`).join("")}</div>`;
+  $$("[data-st]",el).forEach(b=>b.onclick=()=>{if(b.dataset.st===steps[n]){n++;b.disabled=true;$("#mgSeq",el).insertAdjacentHTML("beforeend",`<li>${esc(b.dataset.st)}</li>`);$("#mgF").innerHTML="";if(n===steps.length)mgWin("Bagged, sealed, tagged and shelved. The vendor sends a replacement, and nobody reuses the bad part by mistake.")}else mgNo("Not yet. What has to happen before that?")})},
+ cart(el){const want=new Set(["vga","usb"]),on=new Set();
+  const O=[["vga","Monitor cable → the server's VGA port"],["usb","Keyboard → the server's USB port"],["mgmt","Laptop Ethernet → MGMT port"],["pwr","Crash cart power → PDU outlet"]];
+  el.innerHTML=`<p class="mgq">${T?esc(T.h):"A server"} won't answer over the network. Which two cables do you plug in to see its console?</p><div class="mgo">${O.map(([k,t])=>`<button class="btn" data-cc="${k}" aria-pressed="false">${esc(t)}</button>`).join("")}</div><button class="btn primary" id="mgChk">Check</button>`;
+  $$("[data-cc]",el).forEach(b=>b.onclick=()=>{const k=b.dataset.cc;on.has(k)?on.delete(k):on.add(k);b.setAttribute("aria-pressed",on.has(k));b.classList.toggle("sel",on.has(k))});
+  $("#mgChk",el).onclick=()=>{if(on.size===2&&[...on].every(k=>want.has(k)))mgWin("VGA for the screen, USB for the keyboard. Now you can see boot errors or a kernel panic directly.");else mgNo("A crash cart is just a monitor and keyboard: video out, keyboard in. Nothing goes into the PDU or the MGMT port.")}},
+ screw(el){let n=0;el.innerHTML=`<p class="mgq">Tighten the four rack screws holding the rail. Tap each one.</p><div class="mgpic"><svg viewBox="0 0 300 120" width="100%" style="max-width:420px"><rect x="20" y="20" width="260" height="80" rx="4" fill="#33404A"/>${[[40,35],[260,35],[40,85],[260,85]].map(([x,y],i)=>`<g data-sc="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="11" fill="#9AA5AB"/><path d="M${x-6} ${y}h12M${x} ${y-6}v12" stroke="#2B3237" stroke-width="2.5"/></g>`).join("")}</svg></div>`;
+  $$("[data-sc]",el).forEach(g=>g.onclick=()=>{if(g.dataset.done)return;g.dataset.done=1;g.querySelector("circle").setAttribute("fill","#3DD68C");if(++n===4)mgWin("Snug, not cranked: over-tightening strips cage nuts. Drives, fans, PSUs and DIMMs in this server are tool-less, so you only need this when racking gear.")})}};
+MG.pen=MG.scope;
+$("#mg").addEventListener("click",e=>{if(e.target.id==="mg")closeTool()});
+
+/* ---------------- 3D data hall (low-poly, three.js) ---------------- */
+const toolHL={},cartTools={};
+window.__world=(()=>{
+  if(!window.THREE||document.body.classList.contains("allviews"))return null;
+  let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){return null}
+  if(!R.getContext())return null;
+  const cv=R.domElement;cv.id="world";document.body.prepend(cv);document.body.classList.add("has3d");
+  R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1013);scene.fog=new THREE.Fog(0x0b1013,3.5,14);
+  const cam=new THREE.PerspectiveCamera(64,1,0.03,40);cam.position.set(0,1.62,0.45);cam.rotation.order="YXZ";scene.add(cam);
+  scene.add(new THREE.AmbientLight(0x9fb2bb,0.65));
+  const sun=new THREE.DirectionalLight(0xffffff,0.55);sun.position.set(1.5,4,3);scene.add(sun);
+  const pl=new THREE.PointLight(0xcfe6ff,0.7,7);pl.position.set(0,2.8,0);scene.add(pl);
+  const L=(c,e)=>new THREE.MeshLambertMaterial({color:c,emissive:e||0});
+  const B=(w,h,d,m,x,y,z,parent)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof m==="number"?L(m):m);o.position.set(x,y,z);(parent||scene).add(o);return o};
+  const Cy=(r,h,c,x,y,z,parent,rx,rz)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,10),L(c));o.position.set(x,y,z);o.rotation.x=rx||0;o.rotation.z=rz||0;parent.add(o);return o};
+  const canvas=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
+  const tex=c=>{const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t};
+  const pick=[];const mark=(o,st,label)=>{o.traverse(m=>{if(m.isMesh){m.userData.st=st;m.userData.label=label;pick.push(m)}})};
+  {const c=canvas(128,128),g=c.getContext("2d");g.fillStyle="#2A3236";g.fillRect(0,0,128,128);g.strokeStyle="#161B1E";g.lineWidth=4;g.strokeRect(0,0,128,128);
+   const t=tex(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(30,30);const f=new THREE.Mesh(new THREE.PlaneGeometry(18,18),new THREE.MeshLambertMaterial({map:t}));f.rotation.x=-Math.PI/2;scene.add(f);
+   const c2=canvas(128,128),g2=c2.getContext("2d");g2.fillStyle="#2E4656";g2.fillRect(0,0,128,128);g2.fillStyle="#1A2A34";for(let y=8;y<128;y+=10)for(let x=8;x<128;x+=10)g2.fillRect(x,y,5,5);g2.strokeStyle="#161B1E";g2.lineWidth=4;g2.strokeRect(0,0,128,128);
+   const t2=tex(c2);t2.wrapS=t2.wrapT=THREE.RepeatWrapping;t2.repeat.set(15,2);const f2=new THREE.Mesh(new THREE.PlaneGeometry(9,1.2),new THREE.MeshLambertMaterial({map:t2}));f2.rotation.x=-Math.PI/2;f2.position.set(0,0.002,0.25);scene.add(f2)}
+  {const c=new THREE.Mesh(new THREE.PlaneGeometry(18,18),L(0x14191c));c.rotation.x=Math.PI/2;c.position.y=3.1;scene.add(c);
+   for(const z of [0.25,-3.6,3.9])B(8,0.04,0.12,new THREE.MeshBasicMaterial({color:0xdfefff}),0,3.05,z);
+   B(9,0.07,0.32,0xB89B2E,0,2.38,-1.75);B(9,0.07,0.32,0xB89B2E,0,2.38,2.25);
+   for(let x=-4.2;x<=4.2;x+=0.6)B(0.02,0.3,0.02,0x555b5f,x,2.56,-1.75)}
+  const LEDS=[];
+  function genericRack(seed){const c=canvas(128,430),g=c.getContext("2d");g.fillStyle="#121618";g.fillRect(0,0,128,430);g.fillStyle="#252C30";g.fillRect(4,0,8,430);g.fillRect(116,0,8,430);
+    let r=seed;const rn=()=>{r=(r*9301+49297)%233280;return r/233280};let y=8;
+    while(y<410){const h=rn()<.6?18:9;if(rn()<.18){g.fillStyle="#1B2124";g.fillRect(14,y,100,h-1)}else{g.fillStyle=rn()<.5?"#2E373C":"#323B40";g.fillRect(14,y,100,h-1);g.fillStyle="#1A1F22";for(let i=0;i<6;i++)g.fillRect(18+i*12,y+3,9,h-7);g.fillStyle=rn()<.06?"#F2A93B":"#3DD68C";g.fillRect(106,y+3,4,4)}y+=h}
+    return tex(c)}
+  const gtex=[genericRack(7),genericRack(19),genericRack(42),genericRack(77)];
+  const rackCv=canvas(256,860),rackTex=tex(rackCv);
+  function rackAt(x,zFace,facing,name,live,k){const grp=new THREE.Group();grp.position.set(x,0,zFace);grp.rotation.y=facing;scene.add(grp);
+    B(0.6,2.05,1.0,0x1b2124,0,1.025,-0.5,grp);
+    const f=new THREE.Mesh(new THREE.PlaneGeometry(0.56,2.0),new THREE.MeshLambertMaterial({map:live?rackTex:gtex[k%4],emissive:0x111111}));f.position.set(0,1.02,0.002);grp.add(f);
+    const lc=canvas(128,32),lg=lc.getContext("2d");lg.fillStyle=live?"#F2A93B":"#E8ECEE";lg.fillRect(0,0,128,32);lg.fillStyle="#13202A";lg.font="bold 20px monospace";lg.textAlign="center";lg.fillText(name,64,23);
+    const lab=new THREE.Mesh(new THREE.PlaneGeometry(0.24,0.06),new THREE.MeshBasicMaterial({map:tex(lc)}));lab.position.set(0,2.1,0.01);grp.add(lab);
+    if(!live)for(let i=0;i<5;i++){const m=new THREE.MeshBasicMaterial({color:0x3DD68C});const o=new THREE.Mesh(new THREE.PlaneGeometry(0.012,0.012),m);o.position.set(0.21,0.2+Math.random()*1.6,0.004);grp.add(o);LEDS.push({m,ph:Math.random()*6})}
+    return grp}
+  for(let i=-7;i<=7;i++){const g=rackAt(i*0.62,-1.2,0,"R"+String(7+i).padStart(2,"0"),i===0,i+7);if(i===0)mark(g,"rack","Rack R07: your rack")}
+  for(let i=-7;i<=7;i++)rackAt(i*0.62,1.75,Math.PI,"R"+String(30-i),false,i+9);
+  function drawRackTex(){const g=rackCv.getContext("2d"),Hh=860,uh=(Hh-20)/42,yU=u=>10+(42-u)*uh;
+    g.fillStyle="#121618";g.fillRect(0,0,256,Hh);g.fillStyle="#2A3237";g.fillRect(6,0,16,Hh);g.fillRect(234,0,16,Hh);
+    g.fillStyle="#0B0E10";for(let u=1;u<=42;u++){g.fillRect(11,yU(u)+uh/2-2,5,4);g.fillRect(240,yU(u)+uh/2-2,5,4)}
+    g.fillStyle="#20292E";g.fillRect(26,yU(42),204,uh-2);g.fillStyle="#3DD68C";for(let i=0;i<24;i++)if(i%3)g.fillRect(34+i*8,yU(42)+6,4,4);
+    for(let u=36;u<=41;u++){g.fillStyle="#1C2326";g.fillRect(26,yU(u),204,uh-2);g.fillStyle="#12181B";for(let i=0;i<20;i++)g.fillRect(32+i*10,yU(u)+5,5,uh-12)}
+    if(W)W.servers.forEach(sv=>{const y=yU(sv.u+1),h=uh*2-2;g.fillStyle="#2E383E";g.fillRect(26,y,204,h);
+      for(let b=0;b<8;b++){const d=sv.disks.find(x=>x.bay===b);const bx=32+b*21;g.fillStyle=d?(d.present?"#46525A":"#050708"):"#222A2F";g.fillRect(bx,y+4,17,h-8);
+        if(d&&d.present){g.fillStyle=sv.locate===d.dev?"#5AA2F0":d.health==="failed"?"#F2A93B":(sv.power?"#3DD68C":"#25302A");g.fillRect(bx+11,y+6,4,4)}}
+      g.fillStyle=sv.power?"#3DD68C":"#333";g.beginPath();g.arc(218,y+h/2,5,0,7);g.fill();
+      let sick=false;try{sick=sv.crashed||sv.disks.some(d=>d.health==="failed")||sv.fans.some(f=>!f.ok)||sv.psu.some(p=>!p.cord||!p.ok)}catch(e){}
+      if(sick){g.fillStyle="#F2A93B";g.beginPath();g.arc(204,y+h/2,4,0,7);g.fill()}
+      if(T&&T.h===sv.name){g.strokeStyle="#F2A93B";g.lineWidth=3;g.strokeRect(25,y-1,206,h+2)}
+      g.fillStyle="#CFDDE3";g.font="11px monospace";g.fillText(sv.name,140,y+h-4)});
+    rackTex.needsUpdate=true}
+  const termCv=canvas(512,320),termTex=tex(termCv);
+  {const grp=new THREE.Group();grp.position.set(-0.95,0,0.05);grp.rotation.y=1.05;scene.add(grp);
+   for(const [x,z] of [[-.28,-.2],[.28,-.2],[-.28,.2],[.28,.2]]){B(0.03,0.9,0.03,0x3A4247,x,0.47,z,grp);Cy(0.03,0.03,0x111111,x,0.03,z,grp,0,Math.PI/2)}
+   B(0.62,0.04,0.46,0x4A545A,0,0.92,0,grp);B(0.62,0.03,0.46,0x2C3337,0,0.35,0,grp);
+   B(0.4,0.02,0.27,0x1E2326,0,0.95,0.03,grp);B(0.36,0.004,0.12,0x111111,0,0.962,0.06,grp);
+   const scr=new THREE.Group();scr.position.set(0,0.96,-0.1);scr.rotation.x=-0.28;grp.add(scr);
+   B(0.4,0.26,0.012,0x1E2326,0,0.13,0,scr);const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.37,0.23),new THREE.MeshBasicMaterial({map:termTex}));sp.position.set(0,0.13,0.007);scr.add(sp);
+   B(0.5,0.12,0.36,0x262C30,0,0.42,0,grp);
+   mark(grp,"term","Crash-cart laptop: ticket and terminal")}
+  function drawTermTex(){const g=termCv.getContext("2d");g.fillStyle="#05090B";g.fillRect(0,0,512,320);g.fillStyle="#1B272E";g.fillRect(0,0,512,22);g.fillStyle="#9FB2BB";g.font="13px monospace";g.fillText("Terminal",10,16);
+    const ls=lines.flatMap(l=>String(l.t).split("\n").map(t=>({t,c:l.c}))).slice(-14);g.font="14px monospace";
+    ls.forEach((l,i)=>{g.fillStyle=l.c==="err"?"#FF9A9A":l.c==="ok"?"#7CF2AE":l.c==="dim"?"#6E8C80":"#BFF5D3";g.fillText(l.t.slice(0,58),10,44+i*18)});
+    g.fillStyle="#BFF5D3";try{g.fillText(prompt()+" _",10,44+ls.length*18)}catch(e){}termTex.needsUpdate=true}
+  function toolMesh(id){const g=new THREE.Group();
+    if(id==="strap"){g.add(new THREE.Mesh(new THREE.TorusGeometry(0.035,0.008,6,18),L(0x2D6CDF)));const c=new THREE.Mesh(new THREE.TorusGeometry(0.05,0.003,4,24,Math.PI*1.6),L(0x111111));c.position.x=0.06;g.add(c);B(0.02,0.012,0.008,0x9AA5AB,0.11,0,0,g)}
+    else if(id==="light"){Cy(0.016,0.13,0x2B2F33,0,0,0,g,0,Math.PI/2);Cy(0.022,0.03,0x2B2F33,0.075,0,0,g,0,Math.PI/2);const l=new THREE.Mesh(new THREE.CircleGeometry(0.018,10),new THREE.MeshBasicMaterial({color:0xFFF6C8}));l.position.x=0.091;l.rotation.y=Math.PI/2;g.add(l)}
+    else if(id==="label"){B(0.07,0.13,0.03,0xE3B800,0,0,0,g);B(0.055,0.03,0.005,0x99CC99,0,0.035,0.016,g);B(0.055,0.05,0.004,0x222222,0,-0.02,0.016,g)}
+    else if(id==="tester"){B(0.07,0.12,0.03,0x2F6FBF,0,0,0,g);for(let i=0;i<8;i++)B(0.005,0.005,0.004,0x3DD68C,-0.025+i*0.007,0.035,0.016,g);B(0.035,0.06,0.025,0x2F6FBF,0.07,-0.02,0,g)}
+    else if(id==="scope"){Cy(0.018,0.12,0x444C52,0,0,0,g);Cy(0.026,0.03,0x222222,0,0.07,0,g);B(0.05,0.04,0.02,0x30373C,0,-0.06,0.02,g)}
+    else if(id==="pen"){Cy(0.013,0.14,0x1FA3B5,0,0,0,g,0,0.3);Cy(0.006,0.03,0xEEEEEE,-0.026,0.075,0,g,0,0.3)}
+    else if(id==="bag"){B(0.12,0.15,0.006,new THREE.MeshLambertMaterial({color:0x9AA7B0,transparent:true,opacity:0.8}),0,0,0,g);B(0.05,0.03,0.008,0xF2A93B,0.02,0.05,0.004,g)}
+    else if(id==="cart"){B(0.14,0.09,0.01,0x1B1F22,0,0,0,g);B(0.13,0.08,0.002,new THREE.MeshBasicMaterial({color:0x22424F}),0,0,0.006,g);B(0.14,0.008,0.05,0x30373C,0,-0.06,0.02,g)}
+    else{Cy(0.014,0.09,0xC0392B,0,0.04,0,g);Cy(0.004,0.08,0xB8C0C5,0,-0.04,0,g)}
+    return g}
+  function partMesh(k){const g=new THREE.Group();
+    if(k==="drive"){B(0.1,0.025,0.14,0x6E7A80,0,0,0,g);B(0.1,0.03,0.01,0x2B3237,0,0,0.075,g);B(0.012,0.006,0.002,0xF2A93B,0.03,0.008,0.081,g)}
+    else if(k==="dimm"){B(0.13,0.032,0.004,0x1F6F3A,0,0,0,g);for(let i=0;i<8;i++)B(0.012,0.018,0.003,0x111111,-0.05+i*0.014,0.003,0.003,g);B(0.13,0.004,0.005,0xD4AF37,0,-0.017,0,g)}
+    else if(k==="psu"){B(0.08,0.04,0.18,0x30373C,0,0,0,g);B(0.06,0.03,0.004,0x111111,0,0,0.092,g)}
+    else if(k==="fan"){B(0.06,0.06,0.04,0x262C30,0,0,0,g);const r=new THREE.Mesh(new THREE.CircleGeometry(0.025,10),L(0x111111));r.position.z=0.021;g.add(r)}
+    else if(k==="optic"){B(0.014,0.012,0.06,0xB8C0C5,0,0,0,g);B(0.004,0.02,0.004,0x2D6CDF,0,0.012,0.03,g)}
+    else g.add(new THREE.Mesh(new THREE.TorusGeometry(0.05,0.008,6,18),L(k==="fiber"?0x7FD3D9:0x4FD1D9)));
+    return g}
+  {const grp=new THREE.Group();grp.position.set(0.95,0,0.05);grp.rotation.y=-1.05;scene.add(grp);
+   for(const [x,z] of [[-.32,-.22],[.32,-.22],[-.32,.22],[.32,.22]]){B(0.025,1.0,0.025,0x6C767B,x,0.52,z,grp);Cy(0.03,0.03,0x111111,x,0.03,z,grp,0,Math.PI/2)}
+   for(const y of [0.22,0.6,0.98])B(0.68,0.025,0.48,0x59646A,0,y,0,grp);
+   const spare=(k,x,z)=>{const m=partMesh(k);m.position.set(x,1.02,z);grp.add(m);mark(m,"cart","Spare parts (top shelf)")};
+   spare("drive",-0.22,-0.05);spare("drive",-0.1,-0.05);spare("psu",0.12,0);spare("fan",0.25,0.1);spare("dimm",-0.2,0.12);spare("optic",0.05,0.15);spare("dac",0,-0.15);
+   const lab=canvas(256,40),lg=lab.getContext("2d");lg.fillStyle="#0B0E10";lg.fillRect(0,0,256,40);lg.fillStyle="#F2A93B";lg.font="bold 22px sans-serif";lg.textAlign="center";lg.fillText("TOOLS ↓",128,28);
+   const lp=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.047),new THREE.MeshBasicMaterial({map:tex(lab)}));lp.position.set(0,0.585,0.243);grp.add(lp);
+   const spots=[["strap",-0.24,0.66,0.06],["light",-0.06,0.64,0.08],["label",0.12,0.69,0.06],["tester",0.26,0.69,0.08],["scope",-0.22,0.29,0.06],["pen",-0.07,0.31,0.08],["bag",0.08,0.31,0.06],["cart",0.24,0.29,0.06],["screw",0.0,0.27,-0.12]];
+   for(const [id,x,y,z] of spots){const m=toolMesh(id);m.position.set(x,y,z);m.rotation.x=-0.5;grp.add(m);const t=TOOLS.find(q=>q.id===id);mark(m,"tool:"+id,t?t.n:id);
+     const hl=new THREE.Mesh(new THREE.PlaneGeometry(0.14,0.14),new THREE.MeshBasicMaterial({color:0x3DD68C,transparent:true,opacity:0}));hl.rotation.x=-Math.PI/2;hl.position.set(x,y<0.5?0.236:0.616,z);grp.add(hl);toolHL[id]=hl;cartTools[id]=m}}
+  const phCv=canvas(128,220),phTex=tex(phCv);
+  {const grp=new THREE.Group();grp.position.set(0.02,1.02,0.02);grp.rotation.set(-0.95,0,0);scene.add(grp);
+   B(0.075,0.15,0.01,0x101417,0,0,0,grp);const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.066,0.135),new THREE.MeshBasicMaterial({map:phTex}));sp.position.z=0.0055;grp.add(sp);
+   mark(grp,"pager","Your on-call pager")}
+  function drawPhone(n){const g=phCv.getContext("2d");g.fillStyle="#141B20";g.fillRect(0,0,128,220);g.fillStyle="#9FB2BB";g.font="12px monospace";g.textAlign="left";g.fillText("DC Ops Pager",14,22);
+    g.fillStyle=n?"#F2A93B":"#3DD68C";g.font="bold 46px sans-serif";g.textAlign="center";g.fillText(String(n||0),64,110);g.font="13px sans-serif";g.fillStyle="#E3EBEF";g.fillText(n?"new pages":"all clear",64,135);phTex.needsUpdate=true}
+  const hand=new THREE.Group();hand.position.set(0.15,-0.13,-0.38);cam.add(hand);
+  hand.add(new THREE.PointLight(0xffffff,0.6,1.2));
+  let handKey="";
+  function hands(){const ck=held?((CART.find(c=>c.id===held)||{}).k):(heldData&&heldData.k);
+    const k=heldTool?"t:"+heldTool:ck?"p:"+ck:(held||heldData)?"p:drive":"";
+    for(const id in cartTools)cartTools[id].visible=id!==heldTool;
+    if(k===handKey)return;handKey=k;while(hand.children.length>1)hand.remove(hand.children[1]);
+    if(!k)return;const m=k[0]==="t"?toolMesh(k.slice(2)):partMesh(k.slice(2));m.scale.setScalar(1.6);m.rotation.set(0.35,-0.5,0.1);hand.add(m);hand.userData.t0=performance.now()}
+  const VIEW={pager:{y:0,p:-0.5,h:1.62,x:0,z:0.45},term:{y:1.05,p:-0.42,h:1.62,x:0,z:0.45},rack:{y:0,p:-0.06,h:1.62,x:0,z:0.45},cart:{y:-1.05,p:-0.78,h:0.95,x:0.12,z:0.42}};
+  let tgt={...VIEW.pager},cur={...VIEW.pager};
+  const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function size(){const w=innerWidth,h=innerHeight;if(!hand)return;R.setSize(w,h,false);cv.style.width=w+"px";cv.style.height=h+"px";cam.aspect=w/h;cam.fov=w<700?78:64;hand.position.set(w<700?0.04:0.2,w<700?-0.17:-0.02,-0.42);hand.userData.y=hand.position.y;cam.updateProjectionMatrix()}
+  addEventListener("resize",size);size();
+  const ray=new THREE.Raycaster(),v2=new THREE.Vector2();let drag=null;
+  function hit(e){v2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(v2,cam);const h=ray.intersectObjects(pick,false)[0];return h&&h.object.userData}
+  function use(u){if(!u)return;if(u.st.startsWith("tool:")){document.body.classList.remove("looking");if(tab!=="cart")setTab("cart");openTool(u.st.slice(5))}else{document.body.classList.remove("looking");setTab(u.st)}}
+  cv.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,ty:tgt.y,tp:tgt.p,moved:0}});
+  addEventListener("pointermove",e=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved=Math.max(drag.moved,Math.abs(dx)+Math.abs(dy));if(document.body.classList.contains("looking")){tgt.y=drag.ty-dx*0.005;tgt.p=Math.max(-1.3,Math.min(0.6,drag.tp-dy*0.005))}}
+    else if(e.target===cv){const u=hit(e);cv.style.cursor=u?"pointer":(document.body.classList.contains("looking")?"grab":"default");cv.title=u?(u.st.startsWith("tool:")?"Pick up: ":"Go to: ")+u.label:""}});
+  addEventListener("pointerup",e=>{if(!drag)return;const d=drag;drag=null;if(d.moved<6&&e.target===cv)use(hit(e))});
+  let t0=performance.now();
+  function loop(t){requestAnimationFrame(loop);const k=still?1:Math.min(1,(t-t0)/1000*5);t0=t;
+    for(const q of ["y","p","h","x","z"])cur[q]+=(tgt[q]-cur[q])*k;cam.position.set(cur.x,cur.h,cur.z);cam.rotation.set(cur.p,cur.y,0);
+    if(hand.children.length>1&&!still){const a=(t-(hand.userData.t0||0))/1000;hand.position.y=hand.userData.y+Math.sin(a*2)*0.006;hand.children[1].rotation.y=-0.5+Math.sin(a*0.8)*0.25;hand.position.z=-0.42-(1-Math.min(1,a*4))*0.2}
+    const pulse=(Math.sin(t/260)+1)/2;const need=(T&&mode!=="dco"&&TKTOOLS[T.id])||[];for(const id in toolHL)toolHL[id].material.opacity=need.includes(id)&&id!==heldTool?0.25+pulse*0.45:0;
+    LEDS.forEach(l=>{l.m.color.setHex(Math.sin(t/180+l.ph)>0.2?0x3DD68C:0x14301F)});R.render(scene,cam)}
+  requestAnimationFrame(loop);
+  drawRackTex();drawTermTex();drawPhone(0);hands();
+  return {go(t){const v=VIEW[t];if(v)tgt={...v}},look(){tgt={...cur}},sync:drawRackTex,term:drawTermTex,phone:drawPhone,hands}
+})();
+if(window.__world){const lb=$("#lookBtn"),lh=$("#lookHint");lb.hidden=false;
+  lb.onclick=()=>{const on=!document.body.classList.contains("looking");document.body.classList.toggle("looking",on);if(on)window.__world.look();else setTab(tab)};
+  $("#lookDone").onclick=()=>{document.body.classList.remove("looking");setTab(tab)};
+  new MutationObserver(()=>{const on=document.body.classList.contains("looking");lh.hidden=!on;lb.textContent=on?"Back":"Look around"}).observe(document.body,{attributes:true,attributeFilter:["class"]});
+  window.__world.go(tab);window.__world.sync();window.__world.term()}
+
 drawTop();drawQueue();drawRack();drawBench();
 out("Welcome to the night shift. Pick a ticket from the queue, read it, then ssh to the host.\nType 'help' for the commands you can use.","dim");drawTerm();
 if(!store.get("seenIntro",0))setTimeout(intro,300);
