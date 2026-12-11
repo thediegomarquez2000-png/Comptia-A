@@ -1,0 +1,6 @@
+{
+  "appId": "com.rackstack.aplus",
+  "appName": "Rack & Stack A+",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}

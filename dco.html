@@ -133,7 +133,7 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--sunk);border:1px sol
 </style>
 
 <div class="hall" id="hall" aria-hidden="true"></div>
-</head><body>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0E1412"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"></head><body>
 <div class="wrap">
   <header class="top">
     <h1>DCO Sim</h1><a href="index.html" style="color:var(--muted);font-size:13px">← Back to study site</a>
@@ -882,4 +882,4 @@ if(!store.get("seenIntro",0))setTimeout(intro,300);
 })();
 </script>
 
-</body></html>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:"&&location.hostname!=="localhost"){navigator.serviceWorker.register("sw.js").catch(function(){})}</script></body></html>

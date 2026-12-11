@@ -275,7 +275,7 @@ svg.board{width:100%;max-width:640px;display:block;margin:0 auto}
 .gl-item details summary{cursor:pointer;color:var(--blue);font-size:13px;margin-top:4px}
 </style>
 
-</head><body>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0E1412"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"></head><body>
 <header class="top">
   <div class="wrap">
     <div class="topbar">
@@ -1082,4 +1082,4 @@ fetch("content.dat").then(r=>r.arrayBuffer()).then(b=>{const u=new Uint8Array(b)
 })();
 </script>
 
-</body></html>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:"&&location.hostname!=="localhost"){navigator.serviceWorker.register("sw.js").catch(function(){})}</script></body></html>

@@ -1,0 +1,11 @@
+{
+  "name": "rack-and-stack-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Android wrapper for the Rack & Stack A+ study app (built by GitHub Actions).",
+  "dependencies": {
+    "@capacitor/android": "6.1.2",
+    "@capacitor/cli": "6.1.2",
+    "@capacitor/core": "6.1.2"
+  }
+}
