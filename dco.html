@@ -78,7 +78,7 @@ svg.rack{width:100%;max-width:430px;display:block;margin:0 auto}
 .opt{display:block;width:100%;text-align:left;margin-top:6px;border:1px solid var(--line);background:var(--sunk);border-radius:8px;padding:8px 10px}
 .opt.sel{border-color:var(--amber)}
 .phone{background:#05080A;border:3px solid #2B363D;border-radius:30px;padding:10px 10px 16px;max-width:300px;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.pstatus{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:#9FB2BB;padding:4px 10px 8px}
+.pstatus{display:flex;gap:6px;white-space:nowrap;overflow:hidden;justify-content:space-between;font-family:var(--mono);font-size:11px;color:#9FB2BB;padding:4px 10px 8px}
 .pbody{background:var(--panel);border-radius:20px;padding:12px;min-height:420px}
 .page{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--sunk);border-radius:12px;padding:9px 11px;margin-top:8px}
 .page.new{border-color:var(--amber);animation:ring 1s ease-in-out 3}
@@ -130,6 +130,51 @@ g.nb-hl{outline:none!important;animation:nbpg 1.1s ease-in-out infinite}
 @keyframes nbpg{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.nb-hl,g.nb-hl{animation:none}}
 kbd{font-family:var(--mono);font-size:12px;background:var(--sunk);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+
+/* ---- fit-to-screen layout ---- */
+.mtabs{display:none}
+@media (min-width:900px) and (min-height:620px){
+  .wrap{height:100vh;height:100dvh;display:flex;flex-direction:column;padding-block:10px}
+  header.top{margin-bottom:10px;flex:none}
+  .grid{flex:1;min-height:0;align-items:stretch;grid-template-columns:230px minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .tickets{grid-column:auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+  .grid>section{min-height:0;overflow:auto}
+  .tickets>p{display:none}
+  .phone{flex:1 1 auto;min-height:220px;display:flex;flex-direction:column;max-width:none;width:100%;border-radius:24px}
+  .pbody{flex:1;min-height:0;display:flex;flex-direction:column}
+  #queue{flex:1;min-height:0;overflow:auto;margin-right:-6px;padding-right:6px}
+  .page{padding:7px 9px;margin-top:6px}
+  .noob{position:relative!important;flex:none;margin:0;max-height:58%;overflow:auto;left:auto;bottom:auto;width:auto;padding:12px 14px}
+  .nb-t{font-size:20px}
+  .grid>section[data-tab="term"]{display:flex;flex-direction:column}
+  .tkb{flex:none;max-height:34%;overflow:auto}
+  .term{flex:1 1 auto;height:auto;min-height:170px}
+  .log{flex:none;max-height:84px}
+  #rack.compact svg.rack{height:min(30vh,280px);max-width:none}
+}
+@media (max-width:899px){
+  .grid{grid-template-columns:1fr}
+  .tickets{grid-column:auto}
+  .grid>section:not(.tabon){display:none}
+  header.top>.muted{display:none}
+  header.top{margin-bottom:10px}
+  h1{font-size:22px}
+  .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .mtabs{display:flex;gap:6px;position:fixed;left:0;right:0;bottom:0;z-index:46;background:var(--panel);border-top:1px solid var(--line);padding:6px max(10px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
+  .mtabs button{flex:1;border:0;background:none;padding:10px 4px;font-weight:700;color:var(--muted);border-radius:10px;position:relative}
+  .mtabs button.on{background:var(--sunk);color:var(--ink)}
+  .mtabs button.ping{color:var(--green)}
+  .mtabs button.ping::after{content:"";position:absolute;top:7px;right:18%;width:9px;height:9px;border-radius:50%;background:var(--green);animation:blink 1.2s steps(2) infinite}
+  .noob{position:fixed!important;bottom:calc(66px + env(safe-area-inset-bottom,0px))!important;max-height:52vh;overflow:auto;padding:12px 14px}
+  .wrap{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))}
+  body.typing .mtabs{display:none}
+  header.top{flex-wrap:nowrap}
+  #modePill{display:none}
+  .score{font-size:15px}
+  .tkb{max-height:32vh;overflow:auto}
+  .term{height:max(220px,calc(100dvh - 560px))}
+  #rack.compact svg.rack{height:min(34vh,300px);max-width:none}
+}
 </style>
 
 <div class="hall" id="hall" aria-hidden="true"></div>
@@ -141,7 +186,7 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--sunk);border:1px sol
     <span style="margin-left:auto" class="row"><span class="pill" id="modePill"></span><span class="score" id="scoreTop"></span></span>
   </header>
   <div class="grid">
-    <section class="tickets">
+    <section class="tickets" data-tab="pager">
       <div class="phone" aria-label="On-call phone">
         <div class="pstatus"><span id="pclock">02:00</span><span>DC Ops Pager</span><span>▮▮▮ 82%</span></div>
         <div class="pbody">
@@ -153,20 +198,21 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--sunk);border:1px sol
       <div class="noob" id="noob" role="status" aria-live="polite" hidden></div>
       <p class="muted" style="font-size:12px;margin-top:10px">Fictional site and hardware. Commands and procedures mirror real Linux tools and common data center practice.</p>
     </section>
-    <section class="card">
-      <div class="row" style="justify-content:space-between"><h3>Rack R07</h3><div class="seg" role="tablist" aria-label="Rack view"><button data-view="front">Front</button><button data-view="rear">Rear</button></div></div>
+    <section class="card" data-tab="rack">
+      <div class="row" style="justify-content:space-between"><h3>Rack R07</h3><span class="row"><button class="btn small" id="rackSize"></button><div class="seg" role="tablist" aria-label="Rack view"><button data-view="front">Front</button><button data-view="rear">Rear</button></div></span></div>
       <div id="rack"></div>
       <div id="bench" class="bench"></div>
     </section>
-    <section class="card">
+    <section class="card" data-tab="term">
       <div class="row" style="justify-content:space-between"><h3 id="tkTitle">Pick a ticket</h3><span class="pill" id="tkState"></span></div>
-      <div id="tkBody" class="muted" style="margin:6px 0 10px;font-size:13.5px">Choose a ticket from the queue to start your shift.</div>
+      <div id="tkBody" class="muted tkb" style="margin:6px 0 10px;font-size:13.5px">Choose a ticket from the queue to start your shift.</div>
       <div class="term" id="term" aria-live="polite"></div>
       <div class="row" style="margin-top:10px;justify-content:space-between"><span class="muted" style="font-size:12px">Type <kbd>help</kbd>. <kbd>↑</kbd> recalls commands.</span><button class="btn go" id="closeBtn" disabled>Close ticket</button></div>
       <div class="log" id="log"></div>
     </section>
   </div>
 </div>
+<nav class="mtabs" aria-label="Sections"><button data-tabbtn="pager">Pager</button><button data-tabbtn="rack">Rack</button><button data-tabbtn="term">Terminal</button></nav>
 
 <script>
 (function(){"use strict";
@@ -256,9 +302,11 @@ newWorld(null);
 
 /* ---------------- rendering: rack ---------------- */
 const UH=18, RX=70, RW=280, TOPY=10;
+let rackBig=!!store.get("rackBig",false);
 const uy=u=>TOPY+(42-u)*UH; // top y of unit u (1..42)
 function rackSVG(){
-  let s=`<svg class="rack" viewBox="0 0 420 ${TOPY+42*UH+20}" role="img" aria-label="Rack R07 ${view} view">`;
+  const vy=rackBig?0:uy(42)-8, vh=rackBig?TOPY+42*UH+20:uy(9)-uy(42)+12;
+  let s=`<svg class="rack" viewBox="0 ${vy} 420 ${vh}" role="img" aria-label="Rack R07 ${view} view">`;
   s+=`<rect x="${RX-14}" y="${TOPY-4}" width="${RW+28}" height="${42*UH+8}" rx="6" fill="#1A2227" stroke="#33424A"/>`;
   for(let u=1;u<=42;u++){s+=`<text x="${RX-20}" y="${uy(u)+13}" font-size="9" fill="#6E7F88" text-anchor="end" font-family="IBM Plex Mono">${u}</text>`}
   if(view==="rear"){
@@ -292,6 +340,7 @@ function rackSVG(){
   return s+`</svg>`;
 }
 function drawRack(){
+  $("#rack").classList.toggle("compact",!rackBig);$("#rackSize").textContent=rackBig?"Shrink rack":"Expand rack";$("#rackSize").onclick=()=>{rackBig=!rackBig;store.set("rackBig",rackBig);drawRack()};
   $("#rack").innerHTML=rackSVG();
   $$(".srv").forEach(g=>{const a=()=>{sel=g.dataset.s;part=null;drawRack();drawBench()};g.onclick=a;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();a()}}});
   $$("[data-view]").forEach(b=>{b.classList.toggle("on",b.dataset.view===view);b.onclick=()=>{view=b.dataset.view;part=null;drawRack();drawBench()}});
@@ -758,13 +807,13 @@ const NOOB={
 };
 let nb={i:0,since:0,show:false,min:false};
 const flags={inspected:false,picked:false};
-function noobReset(){nb={i:0,since:cmdLog.length,show:false,min:false};flags.inspected=false;flags.picked=false}
+function noobReset(){nb={i:0,since:cmdLog.length,show:false,min:matchMedia("(max-width:899px)").matches};flags.inspected=false;flags.picked=false}
 function noobTick(){
   const box=$("#noob");if(!box)return;
   $$(".nb-hl").forEach(e=>e.classList.remove("nb-hl"));
   if(mode!=="noob"||!T){box.hidden=true;return}
   const st=NOOB[T.id];const resolved=$("#tkState").textContent==="Resolved";
-  while(nb.i<st.length&&st[nb.i].ok(nb.since)){nb.i++;nb.since=cmdLog.length;nb.show=false;nb.flash=true}
+  while(nb.i<st.length&&st[nb.i].ok(nb.since)){nb.i++;nb.since=cmdLog.length;nb.show=false;nb.flash=true;if(matchMedia("(max-width:899px)").matches)nb.min=true}
   box.hidden=false;
   const sv=host(T.h);
   if(sv.crashed){box.innerHTML=`<div class="nb-k">Uh oh</div><div class="nb-t">That caused an outage</div><p>Read the red message in the log to see why. In real life you'd escalate right away. Here you can just start this ticket over.</p><div class="row"><button class="btn warn" id="nbRestart">Restart ticket</button></div>`;$("#nbRestart").onclick=()=>startTicket(T);return}
@@ -775,14 +824,26 @@ function noobTick(){
     html=`<div class="nb-k">Step ${nb.i+1} of ${st.length+1}${nb.flash?' <span class="nb-done">✓ done!</span>':""}</div><div class="nb-t">${esc(c.t)}</div>${c.d?`<p>${esc(c.d)}</p>`:""}${nb.show?`<div class="nb-show">${esc(c.show)}</div>${cmd?`<button class="btn small" id="nbFill" style="margin-top:6px">Put it in the terminal (you press Enter)</button>`:""}`:`<button class="btn small" id="nbShow">Show me how</button>`}${nw.length?`<div class="nb-words">${nw.map(w=>`<div><b>${esc(w)}</b>: ${esc(WORDS[w])}</div>`).join("")}</div>`:""}`;
     nb.cmd=cmd}
   nb.flash=false;
-  box.innerHTML=`<button class="nb-min" id="nbMin" aria-label="${nb.min?"Expand":"Minimize"}">${nb.min?"▲":"▼"}</button>`+(nb.min?`<div class="nb-t" style="font-size:16px">Objective: ${esc(nb.i<st.length?st[nb.i].t:"Close the ticket")}</div>`:html)+`<div class="row" style="margin-top:8px"><button class="btn small" id="nbRestart">Restart ticket</button></div>`;
+  box.innerHTML=`<button class="nb-min" id="nbMin" aria-label="${nb.min?"Expand":"Minimize"}">${nb.min?"▲":"▼"}</button>`+(nb.min?`<div class="nb-k">Objective ${Math.min(nb.i+1,st.length+1)} of ${st.length+1}${nb.flash?' <span class="nb-done">✓ done!</span>':""}</div><div class="nb-t" style="font-size:18px">${esc(nb.i<st.length?st[nb.i].t:"Close the ticket")}</div>`:html)+`<div class="row" style="margin-top:8px">${nb.min?`<button class="btn small" id="nbOpen">Show me how</button>`:""}<button class="btn small" id="nbRestart">Restart ticket</button></div>`;
   $("#nbMin").onclick=()=>{nb.min=!nb.min;noobTick()};
+  if($("#nbOpen"))$("#nbOpen").onclick=()=>{nb.min=false;nb.show=true;noobTick();setTab(nb.tab)};
   $("#nbRestart").onclick=()=>startTicket(T);
   if($("#nbShow"))$("#nbShow").onclick=()=>{nb.show=true;noobTick()};
   if($("#nbFill"))$("#nbFill").onclick=()=>{const i=$("#cmd");i.value=nb.cmd;i.focus();i.scrollIntoView({block:"center"})};
   const sel_=nb.i<st.length?st[nb.i].hl:(resolved?null:"#closeBtn");
   if(sel_&&(nb.show||sel_==="#cmd"||sel_==="#closeBtn")){const el=$(sel_);if(el)el.classList.add("nb-hl")}
+  const tgt=sel_&&$(sel_), sec=tgt&&tgt.closest("[data-tab]");nb.tab=sec?sec.dataset.tab:null;markTabs();
+  if($("#nbShow")&&nb.tab)$("#nbShow").addEventListener("click",()=>setTab(nb.tab));
+  if($("#nbFill"))$("#nbFill").addEventListener("click",()=>setTab("term"),{capture:true});
 }
+/* ---------------- phone layout: one section at a time ---------------- */
+const MQ=matchMedia("(max-width:899px)");let tab="pager";
+function setTab(t){if(!t)return;tab=t;$$(".grid>section").forEach(x=>x.classList.toggle("tabon",x.dataset.tab===t));markTabs();if(MQ.matches)scrollTo(0,0)}
+function markTabs(){$$("[data-tabbtn]").forEach(b=>{b.classList.toggle("on",b.dataset.tabbtn===tab);b.classList.toggle("ping",mode==="noob"&&!!T&&nb.tab===b.dataset.tabbtn&&tab!==nb.tab)})}
+function placeNoob(){const n=$("#noob");if(MQ.matches)$(".wrap").appendChild(n);else $(".phone").after(n)}
+$$("[data-tabbtn]").forEach(b=>b.onclick=()=>setTab(b.dataset.tabbtn));
+document.addEventListener("focusin",e=>{if(e.target.id==="cmd")document.body.classList.add("typing")});document.addEventListener("focusout",e=>{if(e.target.id==="cmd")document.body.classList.remove("typing")});
+MQ.addEventListener("change",placeNoob);placeNoob();setTab("pager");
 
 /* ---------------- beginner helpers ---------------- */
 const WORDS={ssh:"Secure Shell: logs you in to another computer's command line over the network.",bastion:"A 'jump box' you log in to first, then hop to the servers.",eth0:"The server's first network interface (its main data network port).",eth1:"The second network interface (here, the storage network over fiber).",ethtool:"Linux tool that shows a network port's link, speed and error counters.",ping:"Sends test packets to see if another device answers.",raid:"Using several disks together. RAID 1 mirrors two disks so one can fail safely.",mdadm:"Linux tool that manages software RAID arrays.",mdstat:"/proc/mdstat: a live status file for software RAID.",smartctl:"Reads a drive's own health report (SMART).",psu:"Power supply unit. Servers have two for redundancy.",pdu:"Power distribution unit: the power strip in the rack. A and B are separate feeds.",bmc:"Baseboard management controller: a tiny computer inside the server for remote management, even when the OS is down.",ipmitool:"Talks to the BMC: hardware sensors, event log (SEL), power.",sel:"System Event Log: the BMC's hardware event history.",esd:"Electrostatic discharge: a static shock that can kill parts.",dimm:"A memory stick.",rdimm:"Registered DIMM: server memory with ECC error correction.",ecc:"Error-correcting code: memory that fixes single-bit errors and logs them.",edac:"The Linux subsystem that reports memory errors.",sfp28:"A pluggable 25 Gb network module. An optic version takes a fiber cable.",optic:"A transceiver that turns electrical signals into laser light for fiber.",lldp:"A protocol where the switch tells the server which port it's plugged into.",lldpctl:"Shows what LLDP learned: switch name and port.",crc:"Cyclic redundancy check: catches damaged network frames.",dac:"Direct attach copper: a short copper cable with SFP ends built in.",sla:"Service level agreement: the deadline to fix a ticket.",vlan:"A separate virtual network on the same switch. Wrong port = wrong VLAN.",led:"A status light.",ledctl:"Turns a drive bay's locate LED on or off."};
@@ -827,7 +888,7 @@ function startShift(practice){arrivals=[];shiftStart=Date.now();clearTimeout(nex
   let i=0;const go=()=>{if(i<order.length){arrive(order[i++]);nextArr=setTimeout(go,60000+Math.random()*60000)}};go()}
 function drawQueue(){const best=store.get("best",{});const q=$("#queue");if(!arrivals.length)return;
   const rec=nextRec();q.innerHTML=arrivals.slice().reverse().map(a=>{const t=TICKETS.find(x=>x.id===a.id);const left=a.at+SLA[t.pri]*60000-(a.doneAt||Date.now());
-    return `<button class="page ${a.state==="new"?"new":""} ${T&&T.id===t.id&&a.state!=="done"?"cur":""} ${a.state==="done"?"done":""}" data-t="${t.id}"><b><span class="sev sev${t.pri.slice(-1)}">${t.pri.toUpperCase()}</span>${esc(t.t)}${t.id===rec&&a.state!=="done"?' <span class="pill ok" style="font-size:10.5px">'+(T?"Up next":"Start here")+'</span>':""}</b><small>${t.h} · paged ${a.clock} · ${a.state==="done"?"resolved":`SLA <span class="sla ${left<0?"late":""}" data-sla="${t.id}">${fmt(left)}</span>`}${best[t.id+mode]!=null?` · best ${best[t.id+mode]}`:""}</small></button>`}).join("");
+    return `<button class="page ${a.state==="new"&&Date.now()-a.at<3200?"new":""} ${T&&T.id===t.id&&a.state!=="done"?"cur":""} ${a.state==="done"?"done":""}" data-t="${t.id}"><b><span class="sev sev${t.pri.slice(-1)}">${t.pri.toUpperCase()}</span>${esc(t.t)}${t.id===rec&&a.state!=="done"?' <span class="pill ok" style="font-size:10.5px">'+(T?"Up next":"Start here")+'</span>':""}</b><small>${t.h} · paged ${a.clock} · ${a.state==="done"?"resolved":`SLA <span class="sla ${left<0?"late":""}" data-sla="${t.id}">${fmt(left)}</span>`}${best[t.id+mode]!=null?` · best ${best[t.id+mode]}`:""}</small></button>`}).join("");
   $$("[data-t]",q).forEach(b=>b.onclick=()=>{const a=arrivals.find(x=>x.id===b.dataset.t);if(a.state==="done")return;a.state="acc";startTicket(TICKETS.find(t=>t.id===b.dataset.t))})}
 setInterval(()=>{$("#pclock").textContent=gameClock();arrivals.forEach(a=>{const t=TICKETS.find(x=>x.id===a.id);const el=$(`[data-sla="${a.id}"]`);if(el&&a.state!=="done"){const left=a.at+SLA[t.pri]*60000-Date.now();el.textContent=fmt(left);el.classList.toggle("late",left<0)}});
   if(T){const a=arrivals.find(x=>x.id===T.id);if(a&&a.state!=="done"){const left=a.at+SLA[T.pri]*60000-Date.now();$("#scoreTop").textContent=`Score ${score} · SLA ${fmt(left)}`}}},1000);
@@ -839,6 +900,7 @@ function drawTicket(){
   if($("#hint"))$("#hint").onclick=()=>{if(hintsUsed>=T.steps.length)return;$("#hintBox").innerHTML+=`<div>• ${esc(T.steps[hintsUsed])}</div>`;hintsUsed++;score=Math.max(0,score-5);drawTop();$("#hint").parentElement.querySelector(".muted").textContent="Hints used: "+hintsUsed};
 }
 function startTicket(t){
+  if(typeof setTab==="function")setTab("term");
   T=t;newWorld(t);sel=t.h;view="front";part=null;held=null;heldData=null;undoStack.length=0;strap=false;score=100;hintsUsed=0;stepsDone=new Set();start=Date.now();lines.length=0;$("#log").innerHTML="";
   out(`Ticket assigned: ${t.pri} ${t.t} on ${t.h}. Type 'ticket' to reread it.`,"dim");
   $("#tkState").textContent="Open";$("#tkState").className="pill warn";$("#closeBtn").disabled=false;
