@@ -115,6 +115,9 @@ svg.rack{width:100%;max-width:430px;display:block;margin:0 auto}
 .nb-t{font-family:var(--display);font-size:24px;font-weight:700;line-height:1.15;margin-top:4px;padding-right:26px}
 .nb-show{background:#05140C;border:1px dashed #3DD68C;border-radius:10px;padding:9px 11px;font-family:var(--mono);font-size:13.5px;white-space:pre-wrap}
 .nb-done{color:#3DD68C;margin-left:6px}
+.nb-words{margin-top:10px;border-top:1px solid rgba(61,214,140,.35);padding-top:8px;font-size:12.5px;color:#BFEAD2;display:flex;flex-direction:column;gap:4px}
+.nb-words b{color:#7CF2AE;font-family:var(--mono)}
+.modal code{font-family:var(--mono);background:var(--sunk);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12.5px}
 .noob .btn{background:#1C4632;color:#E8FFF2;border-color:#3DD68C}
 .noob .btn.warn{background:#F2A93B;color:#1C1205}
 @media (max-width:1100px){.noob{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));top:auto;z-index:45;width:min(380px,calc(100vw - 32px));margin:0}}
@@ -191,49 +194,56 @@ const host=n=>W.servers.find(s=>s.name===n);
 
 /* ---------------- scenarios ---------------- */
 const TICKETS=[
- {id:"link",t:"Host unreachable",h:"r07-u18",pri:"Sev 3",
+ {id:"orient",t:"Orientation: your first shift",h:"r07-u18",pri:"Sev 4",
+  body:"Training ticket. Nothing is broken. Learn the controls: the terminal, the rack, the spares cart and the wrist strap. Take your time.",
+  init:s=>{},
+  steps:["Type help in the terminal","Type ticket to reread the ticket","ssh r07-u18 to log in","Run uptime","Type exit to log out","Look at the Rear of the rack, then the Front","Read a drive label: click Bay 0, then 'Read sled label'","Put on the ESD wrist strap","Pick up any part from the cart, then put it back","Close the ticket"],
+  fixed:s=>true,
+  learn:["The terminal is where you diagnose. You start on a 'bastion' (a jump box) and ssh into the server named on the ticket.","Front of a server: drives, power button, ID light. Rear: power supplies, network ports, management port.","Always ground yourself with an ESD strap before touching parts, and always check the label before you pull anything."],
+  causes:["Training complete","Failed hard drive","Unplugged cable","Bad power supply"],cause:0},
+ {id:"link",learn:["A server can be \"up\" (its management port still answers) while its data network is down.", "<code>ip link</code> shows eth0 DOWN and <code>ethtool eth0</code> shows \"Link detected: no\". That points at the physical cable.", "Always try the simplest physical fix first: reseat the cable until the latch clicks, then prove it with ping."],t:"Host unreachable",h:"r07-u18",pri:"Sev 3",
   body:"Monitoring: r07-u18 stopped answering pings at 02:14. Out-of-band management still responds. Check the data network link.",
   init:s=>{s.nic[0].seated=false},
   steps:["ssh r07-u18 (goes over the management network)","ip link   (look for eth0 state)","ethtool eth0   (Link detected?)","Rear view: select r07-u18, inspect NIC 1, reseat the cable","ip link and ping 10.7.0.1 to confirm"],
   fixed:s=>s.nic[0].seated&&s.nic[0].port===s.u,
   causes:["Loose / unseated network cable","Failed power supply","Wrong IP address","Switch is down"],cause:0},
- {id:"disk",t:"RAID degraded",h:"r07-u22",pri:"Sev 3",
+ {id:"disk",learn:["RAID 1 mirrors two disks. <code>cat /proc/mdstat</code> shows [U_] when one side is gone, and (F) marks the failed disk.", "Remove the bad disk from the array with mdadm, light its bay with <code>ledctl locate</code>, and match the serial on the label before you pull anything.", "Pulling the HEALTHY disk of a degraded mirror loses data. Never skip the serial check. After the swap, <code>mdadm --add</code> and wait for [UU]."],t:"RAID degraded",h:"r07-u22",pri:"Sev 3",
   body:"Alert: md0 on r07-u22 is degraded. Replace the failed drive and rebuild the mirror. Verify the serial number before you pull anything.",
   init:s=>{s.disks[1].health="failed";s.mdRebuilt=false},
   steps:["ssh r07-u22","cat /proc/mdstat   (which member shows (F)?)","smartctl -H /dev/sdb   and   lsblk -o NAME,SERIAL","sudo mdadm --manage /dev/md0 --remove /dev/sdb","sudo ledctl locate=/dev/sdb   (lights that bay blue)","Front view: match the serial, pull that bay, insert the spare drive (hot-swap, no shutdown)","sudo mdadm --manage /dev/md0 --add /dev/sdb, then cat /proc/mdstat until [UU]"],
   fixed:s=>s.disks.every(d=>d.present&&d.health==="ok"&&d.inArray)&&s.mdRebuilt,
   causes:["Failed hard drive","Bad SATA controller","Full file system","Unseated drive sled"],cause:0},
- {id:"psu",t:"Power redundancy lost",h:"r07-u14",pri:"Sev 2",
+ {id:"psu",learn:["Servers have two power supplies so that one can fail without an outage. That only works if they are on DIFFERENT feeds (PDU A and PDU B).", "<code>ipmitool sel list</code> reads the hardware event log. \"AC lost\" means the supply has no power coming in.", "Plugging both supplies into the same PDU looks fine until that PDU trips."],t:"Power redundancy lost",h:"r07-u14",pri:"Sev 2",
   body:"Alert: r07-u14 reports a power supply problem. The host is up on one supply, so it has no redundancy left.",
   init:s=>{s.psu[1].cord=null},
   steps:["ssh r07-u14","sudo ipmitool sel list   (what happened?)","sudo ipmitool sdr type 'Power Supply'","Rear view: inspect PS2 and its cord","Plug PS2 into PDU B (feed B). Each PSU must be on a different feed.","sudo ipmitool sdr type 'Power Supply' to confirm"],
   fixed:s=>s.psu.every(p=>p.ok&&p.present)&&s.psu[0].cord&&s.psu[1].cord&&s.psu[0].cord!==s.psu[1].cord,
   causes:["Power cord unplugged from feed B","Both feeds failed","Motherboard failure","Overheating"],cause:0},
- {id:"mem",t:"Memory errors",h:"r07-u10",pri:"Sev 3",
+ {id:"mem",learn:["Correctable ECC errors are logged per slot. <code>edac-util -v</code> and the SEL point you to the exact DIMM.", "Memory is NOT hot-swappable: shut down from the OS, ground yourself, then swap.", "Servers use RDIMMs (registered ECC). A desktop UDIMM won't even POST."],t:"Memory errors",h:"r07-u10",pri:"Sev 3",
   body:"Alert: r07-u10 is logging a high rate of correctable ECC errors. Replace the faulty DIMM in a maintenance window. Customer workloads were already drained.",
   init:s=>{s.dimms.B2.errors=1534},
   steps:["ssh r07-u10","sudo ipmitool sel list   and   edac-util -v   (which slot?)","sudo shutdown -h now   (DIMMs are NOT hot-swappable)","Put on the ESD wrist strap","Slide the server out and open the lid (top view)","Remove DIMM B2, insert a DDR5 RDIMM from the cart","Close the lid, slide in, press the power button","ssh r07-u10, then edac-util -v and free -h"],
   fixed:s=>s.power&&!s.crashed&&Object.values(s.dimms).every(d=>d.present&&d.type==="RDIMM"&&d.errors===0)&&!s.lid&&!s.slid,
   causes:["Faulty DIMM in slot B2","CPU failure","Bad power supply","Firmware bug"],cause:0},
- {id:"fan",t:"High temperature",h:"r07-u26",pri:"Sev 2",
+ {id:"fan",learn:["<code>ipmitool sensor</code> shows fan RPM and temperatures. A fan at 0 RPM with hot CPUs is your culprit.", "Fans are hot-swappable in most servers: slide out, open the lid and swap with the server still running.", "Close the lid quickly: servers need the lid on for correct airflow."],t:"High temperature",h:"r07-u26",pri:"Sev 2",
   body:"Alert: CPU temperature on r07-u26 is critical and climbing. Find out why before it throttles or shuts down.",
   init:s=>{s.fans[2].ok=false},
   steps:["ssh r07-u26","sudo ipmitool sensor   (look at FAN and Temp rows)","Put on the ESD wrist strap","Slide the server out and open the lid. Fans are hot-swappable here, so no shutdown is needed.","Remove FAN3 and insert a new fan module","Close the lid, slide back in","sudo ipmitool sensor to confirm"],
   fixed:s=>s.fans.every(f=>f.ok&&f.present)&&!s.lid&&!s.slid,
   causes:["Failed fan (FAN3)","Thermal paste dried out","Room cooling failure","Bad temperature sensor"],cause:0},
- {id:"crc",t:"Packet loss and CRC errors",h:"r07-u30",pri:"Sev 3",
+ {id:"crc",learn:["CRC errors mean damaged frames, usually from a bad cable, a dirty optic or a bad port.", "<code>ethtool -S eth0</code> shows rx_crc_errors. If it keeps climbing after a reseat, replace the cable.", "Flapping links show up in <code>dmesg</code> as repeated \"Link is Down / up\"."],t:"Packet loss and CRC errors",h:"r07-u30",pri:"Sev 3",
   body:"Customer reports intermittent timeouts to r07-u30. Network team sees the switch port flapping and logging CRC errors.",
   init:s=>{s.nic[0].bad=true},
   steps:["ssh r07-u30","ping -c 20 10.7.0.1   (some loss?)","ethtool -S eth0   (rx_crc_errors climbing?)","dmesg | tail   (link going up and down?)","Rear view: inspect NIC1 and reseat the cable. Run ethtool -S again: still climbing?","Pick up a 25G DAC cable from the cart and replace the cable on NIC1","ethtool -S eth0 and ping -c 20 10.7.0.1 to confirm"],
   fixed:s=>!s.nic[0].bad&&s.nic[0].seated&&s.nic[0].port===s.u,
   causes:["Damaged / faulty network cable","Wrong VLAN","Failed hard drive","DNS misconfiguration"],cause:0},
- {id:"optic",t:"Storage network link down",h:"r07-u14",pri:"Sev 2",
+ {id:"optic",learn:["Fiber links use an SFP optic plus a fiber patch. <code>ethtool -m eth1</code> reads the optic's laser power.", "TX power near zero means YOUR optic's laser is dead. TX fine but RX low points at the fiber or the far end.", "Unplug and cap the fiber before swapping an optic, and never look into a fiber end."],t:"Storage network link down",h:"r07-u14",pri:"Sev 2",
   body:"r07-u14 lost its second (storage) network link, eth1, which runs over fiber to the aggregation switch. Find out whether it's the optic, the fiber or the far end.",
   init:s=>{s.nic[1].optic="dead"},
   steps:["ssh r07-u14","ip -br link   (eth1 DOWN?)","ethtool eth1   (Link detected?)","ethtool -m eth1   (read the optic's laser TX and RX power)","TX power near zero means THIS optic's laser is dead. RX low with TX fine would point to the fiber or the far end.","Rear view: NIC2. Hold a 25G SR SFP28 optic from the cart and replace the optic (unplug the LC fiber first, cap the ends, swap, reconnect)","ip -br link and ethtool -m eth1 to confirm"],
   fixed:s=>s.nic[1].optic==="ok"&&s.nic[1].seated,
   causes:["Failed SFP28 optic (no TX power)","Dirty fiber connector on the far end","Wrong VLAN","Failed hard drive"],cause:0},
- {id:"port",t:"No network after install",h:"r07-u34",pri:"Sev 4",
+ {id:"port",learn:["A link can be UP and still not work if it's on the wrong switch port (wrong VLAN).", "<code>lldpctl</code> tells you which switch and port you are really plugged into.", "Always compare against the cable map, then re-patch to the exact port it lists."],t:"No network after install",h:"r07-u34",pri:"Sev 4",
   body:"New install r07-u34 can't reach its gateway. Link lights are on. Cable map: r07-u34 NIC1 → tor-r07 Ethernet34.",
   init:s=>{s.nic[0].port=35},
   steps:["ssh r07-u34","ip -br link   (is eth0 UP?)","ping 10.7.0.1   (fails?)","lldpctl   (which switch port are you really on?)","Rear view: select NIC 1, move the switch end to port 34","ping 10.7.0.1 and lldpctl to confirm"],
@@ -312,7 +322,7 @@ function drawBench(){
   wireCart();
 }
 function wireCart(){
-  $$("[data-cart]").forEach(b=>b.onclick=()=>{if(b._dragged){b._dragged=false;return}if(heldData){const bad=heldData.health==="failed"||heldData.errors>0||heldData.ok===false;if(!bad)return log(`Your hands are full (${heldData.label}). That part is healthy: put it back where it came from first.`,"y");log(`Bagged and tagged ${heldData.label} (faulty) for RMA, then grabbed the replacement.`,"g");heldData=null}held=held===b.dataset.cart?null:b.dataset.cart;drawBench()});
+  $$("[data-cart]").forEach(b=>b.onclick=()=>{if(b._dragged){b._dragged=false;return}if(heldData){const bad=heldData.health==="failed"||heldData.errors>0||heldData.ok===false;if(!bad)return log(`Your hands are full (${heldData.label}). That part is healthy: put it back where it came from first.`,"y");log(`Bagged and tagged ${heldData.label} (faulty) for RMA, then grabbed the replacement.`,"g");heldData=null}held=held===b.dataset.cart?null:b.dataset.cart;if(held)flags.picked=true;drawBench()});
   if($("#shelf"))$("#shelf").onclick=()=>{log(`Bagged and tagged ${heldData.label} for RMA on the bad-parts shelf.`,"g");held=null;heldData=null;drawBench()};
   $("#strap").onclick=()=>{strap=!strap;log(strap?"Wrist strap on, clipped to the rack's ground point.":"Wrist strap off.",strap?"g":"y");drawBench()};
   if($("#drop"))$("#drop").onclick=putBack;
@@ -342,7 +352,7 @@ function act(sv,a){
   if(internal&&!strap&&a!=="inspect"){penal(15,"ESD violation: you touched components inside the chassis without a wrist strap.");}
   if(a==="closelid"){sv.lid=false;sv.slid=false;part=null;log(`${sv.name}: lid closed and slid back into the rack.`,"g");return refresh()}
   if(k==="b"){const d=sv.disks.find(x=>x.bay===+v);
-    if(a==="inspect"){log(`Bay ${v} sled label: ${d.serial}  (4 TB SATA)`, "y")}
+    if(a==="inspect"){flags.inspected=true;log(`Bay ${v} sled label: ${d.serial}  (4 TB SATA)`, "y")}
     if(a==="pull"){
       if(d.health==="ok"&&sv.disks.some(x=>x!==d&&x.present&&x.health==="failed")){undoStack.length=0;penal(50,`OUTAGE: you pulled the HEALTHY drive (${d.serial}). The mirror lost its only good copy and the host crashed. Always match the serial and use the locate LED.`);sv.crashed=true;d.present=false;d.inArray=false;return refresh()}
       if(d.health==="ok"){penal(20,"You pulled a healthy drive with no reason. The array is now degraded.");}
@@ -613,7 +623,7 @@ function run(raw){
   m=c.match(/^ping(?: -c ?\d+)? (\S+)$/);
   if(m){const tgt=m[1];if(!sv){const h=W.servers.find(x=>x.ip===tgt||x.name===tgt);if(h){const up=h.power&&!h.crashed&&h.nic[0].seated&&!h.nic[0].swUnplugged&&h.nic[0].port===h.u;return out(up?pingOK(tgt):pingFail(tgt),up?"":"err")}return out(pingOK(tgt))}
     const ok=sv.nic[0].seated&&!sv.nic[0].swUnplugged&&sv.nic[0].port===sv.u;if(ok&&sv.nic[0].bad)return out(`PING ${tgt} 56(84) bytes of data.\n64 bytes from ${tgt}: icmp_seq=1 ttl=64 time=0.24 ms\n64 bytes from ${tgt}: icmp_seq=4 ttl=64 time=0.22 ms\n64 bytes from ${tgt}: icmp_seq=9 ttl=64 time=31.8 ms\n--- ${tgt} ping statistics ---\n20 packets transmitted, 13 received, 35% packet loss`,"warn");return out(ok?pingOK(tgt):`PING ${tgt} 56(84) bytes of data.\nFrom ${sv.ip} icmp_seq=1 Destination Host Unreachable\nFrom ${sv.ip} icmp_seq=2 Destination Host Unreachable\n--- ${tgt} ping statistics ---\n3 packets transmitted, 0 received, +2 errors, 100% packet loss`,ok?"":"err")}
-  if(!sv)return out(`${c.split(" ")[0]}: run that on the host. Connect first with: ssh <host>`,"err");
+  if(!sv){const w=c.split(" ")[0];if(!KNOWN.includes(w)){const sg=suggest(w);return out(`${w}: command not found.${sg?` Did you mean '${sg}'?`:""} Type help to see every command.`,"err")}return out(`You're on the bastion, not the server. '${w}' runs on the server, so log in first: ssh ${T?T.h:"<host>"}`,"err")}
   const n0=Object.assign({},sv.nic[0],{seated:sv.nic[0].seated&&!sv.nic[0].swUnplugged});
   if(/^ip (link|l)( show)?$/.test(c))return out(`1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 state UNKNOWN\n2: eth0: <BROADCAST,MULTICAST${n0.seated?",UP,LOWER_UP":",UP"}> mtu 9001 state ${n0.seated?"UP":"DOWN"}\n    link/ether 3c:ec:ef:${sv.u}:a1:0${0}\n3: eth1: <BROADCAST,MULTICAST,UP${sv.nic[1].optic==="ok"?",LOWER_UP":""}> mtu 9001 state ${sv.nic[1].optic==="ok"?"UP":"DOWN"}`,n0.seated&&sv.nic[1].optic==="ok"?"":"warn");
   if(/^ip -br (link|l|a|addr|address)$/.test(c))return out(`lo      UNKNOWN  127.0.0.1/8\neth0    ${n0.seated?"UP     ":"DOWN   "}  ${sv.ip}/24\neth1    ${sv.nic[1].optic==="ok"?"UP     ":"DOWN   "}  10.70.0.${sv.u}/24`);
@@ -656,7 +666,7 @@ function run(raw){
   if(c==="hostname")return out(sv.name);
   if(/^(shutdown -h now|poweroff|shutdown now|systemctl poweroff)$/.test(c)){sv.power=false;W.shell="bastion";stepsDone.add("shutdown");log(`${sv.name}: clean OS shutdown. Power LED off.`,"g");refresh();return out(`Broadcast message from root@${sv.name}: The system will power off now!\nConnection to ${sv.name} closed by remote host.`,"ok")}
   if(/^(reboot|shutdown -r now)$/.test(c)){W.shell="bastion";return out(`Connection to ${sv.name} closed by remote host. (rebooting; this won't fix hardware)`,"dim")}
-  return out(`${c.split(" ")[0]}: command not found (type help)`,"err");
+  {const w=c.split(" ")[0];const sg=suggest(w);return out(`${w}: command not found.${sg&&sg!==w?` Did you mean '${sg}'?`:""} Type help to see every command.`,"err")}
 }
 const pingOK=t=>`PING ${t} 56(84) bytes of data.\n64 bytes from ${t}: icmp_seq=1 ttl=64 time=0.21 ms\n64 bytes from ${t}: icmp_seq=2 ttl=64 time=0.19 ms\n--- ${t} ping statistics ---\n2 packets transmitted, 2 received, 0% packet loss`;
 const pingFail=t=>`PING ${t} 56(84) bytes of data.\n--- ${t} ping statistics ---\n3 packets transmitted, 0 received, 100% packet loss`;
@@ -668,6 +678,18 @@ const ranSince=(re,i)=>cmdLog.some((c,k)=>k>=i&&re.test(c.c)&&(!T||c.shell===T.h
 const sh=()=>T&&W.shell===T.h;
 const S0=()=>host(T.h);
 const NOOB={
+ orient:[
+  {t:"Meet your terminal",d:"This black box is a Linux terminal. You type commands and press Enter. Let's start with the built-in help.",show:"Type:  help",hl:"#cmd",ok:i=>ranSince(/^help$/,i)},
+  {t:"Read your ticket",d:"Tickets tell you which server, what's wrong and how urgent it is.",show:"Type:  ticket",hl:"#cmd",ok:i=>ranSince(/^ticket$/,i)},
+  {t:"Log in to a server",d:"You start on the 'bastion', a jump box. ssh connects you to the server on the ticket.",show:"Type:  ssh r07-u18",hl:"#cmd",ok:i=>sh()},
+  {t:"Run your first check",d:"uptime shows how long the server has been running and how busy it is.",show:"Type:  uptime",hl:"#cmd",ok:i=>ranSince(/^uptime$/,i)},
+  {t:"Log out",d:"When you're done on a server, go back to the bastion.",show:"Type:  exit",hl:"#cmd",ok:i=>W.shell==="bastion"&&ranSince(/^exit$/,i)},
+  {t:"Walk to the back of the rack",d:"The rear has power supplies, network ports and the management port.",show:"Click the 'Rear' button above the rack.",hl:'[data-view="rear"]',ok:i=>view==="rear"},
+  {t:"Now the front",d:"The front has drives, the power button and the blue ID light.",show:"Click the 'Front' button above the rack.",hl:'[data-view="front"]',ok:i=>view==="front"},
+  {t:"Read a drive label",d:"Before you ever pull a drive, you read its serial number to be sure it's the right one.",show:"Click Bay 0 in the server drawing, then 'Read sled label'.",hl:'[data-p="b:0"]',ok:i=>flags.inspected},
+  {t:"Ground yourself",d:"Static electricity can kill parts. A wrist strap clipped to the rack keeps you safe.",show:"Click 'Put on ESD wrist strap' under the Spares cart.",hl:"#strap",ok:i=>strap},
+  {t:"Pick up a part",d:"The spares cart holds replacement parts.",show:"Click any part in the Spares cart.",hl:".cart",ok:i=>flags.picked},
+  {t:"Put it back",d:"Return parts you didn't use.",show:"Click 'Return part to cart'.",hl:"#drop",ok:i=>flags.picked&&!held}],
  link:[
   {t:"Connect to the server",d:"Log in to r07-u18 over the management network.",show:"Type:  ssh r07-u18  and press Enter.",hl:"#cmd",ok:i=>sh()},
   {t:"Look at the network links",d:"Check whether eth0 (the data network) is UP or DOWN.",show:"Type:  ip link",hl:"#cmd",ok:i=>ranSince(/^ip (link|l)( show)?$/,i)},
@@ -735,7 +757,8 @@ const NOOB={
   {t:"Prove it works",d:"",show:"Type:  ping 10.7.0.1",hl:"#cmd",ok:i=>ranSince(/^ping/,i)}],
 };
 let nb={i:0,since:0,show:false,min:false};
-function noobReset(){nb={i:0,since:cmdLog.length,show:false,min:false}}
+const flags={inspected:false,picked:false};
+function noobReset(){nb={i:0,since:cmdLog.length,show:false,min:false};flags.inspected=false;flags.picked=false}
 function noobTick(){
   const box=$("#noob");if(!box)return;
   $$(".nb-hl").forEach(e=>e.classList.remove("nb-hl"));
@@ -748,14 +771,48 @@ function noobTick(){
   let html;
   if(resolved)html=`<div class="nb-k">Ticket closed</div><div class="nb-t">Nice work!</div><p>Pick another ticket on the pager. When these feel easy, switch to Medium.</p>`;
   else if(nb.i>=st.length)html=`<div class="nb-k">Last step</div><div class="nb-t">Close the ticket</div><p>Click the green 'Close ticket' button and pick the root cause.</p>${nb.show?`<div class="nb-show">The answer is: <b>${esc(T.causes[T.cause])}</b></div>`:`<button class="btn small" id="nbShow">Show me</button>`}`;
-  else{const c=st[nb.i];html=`<div class="nb-k">Step ${nb.i+1} of ${st.length+1}${nb.flash?' <span class="nb-done">✓ done!</span>':""}</div><div class="nb-t">${esc(c.t)}</div>${c.d?`<p>${esc(c.d)}</p>`:""}${nb.show?`<div class="nb-show">${esc(c.show)}</div>`:`<button class="btn small" id="nbShow">Show me how</button>`}`}
+  else{const c=st[nb.i];const cmd=(c.show.match(/^Type:\s+(.+?)(\s{3}|$)/)||[])[1];const nw=newWords(c.t+" "+c.d+" "+c.show);
+    html=`<div class="nb-k">Step ${nb.i+1} of ${st.length+1}${nb.flash?' <span class="nb-done">✓ done!</span>':""}</div><div class="nb-t">${esc(c.t)}</div>${c.d?`<p>${esc(c.d)}</p>`:""}${nb.show?`<div class="nb-show">${esc(c.show)}</div>${cmd?`<button class="btn small" id="nbFill" style="margin-top:6px">Put it in the terminal (you press Enter)</button>`:""}`:`<button class="btn small" id="nbShow">Show me how</button>`}${nw.length?`<div class="nb-words">${nw.map(w=>`<div><b>${esc(w)}</b>: ${esc(WORDS[w])}</div>`).join("")}</div>`:""}`;
+    nb.cmd=cmd}
   nb.flash=false;
   box.innerHTML=`<button class="nb-min" id="nbMin" aria-label="${nb.min?"Expand":"Minimize"}">${nb.min?"▲":"▼"}</button>`+(nb.min?`<div class="nb-t" style="font-size:16px">Objective: ${esc(nb.i<st.length?st[nb.i].t:"Close the ticket")}</div>`:html)+`<div class="row" style="margin-top:8px"><button class="btn small" id="nbRestart">Restart ticket</button></div>`;
   $("#nbMin").onclick=()=>{nb.min=!nb.min;noobTick()};
   $("#nbRestart").onclick=()=>startTicket(T);
   if($("#nbShow"))$("#nbShow").onclick=()=>{nb.show=true;noobTick()};
+  if($("#nbFill"))$("#nbFill").onclick=()=>{const i=$("#cmd");i.value=nb.cmd;i.focus();i.scrollIntoView({block:"center"})};
   const sel_=nb.i<st.length?st[nb.i].hl:(resolved?null:"#closeBtn");
   if(sel_&&(nb.show||sel_==="#cmd"||sel_==="#closeBtn")){const el=$(sel_);if(el)el.classList.add("nb-hl")}
+}
+
+/* ---------------- beginner helpers ---------------- */
+const WORDS={ssh:"Secure Shell: logs you in to another computer's command line over the network.",bastion:"A 'jump box' you log in to first, then hop to the servers.",eth0:"The server's first network interface (its main data network port).",eth1:"The second network interface (here, the storage network over fiber).",ethtool:"Linux tool that shows a network port's link, speed and error counters.",ping:"Sends test packets to see if another device answers.",raid:"Using several disks together. RAID 1 mirrors two disks so one can fail safely.",mdadm:"Linux tool that manages software RAID arrays.",mdstat:"/proc/mdstat: a live status file for software RAID.",smartctl:"Reads a drive's own health report (SMART).",psu:"Power supply unit. Servers have two for redundancy.",pdu:"Power distribution unit: the power strip in the rack. A and B are separate feeds.",bmc:"Baseboard management controller: a tiny computer inside the server for remote management, even when the OS is down.",ipmitool:"Talks to the BMC: hardware sensors, event log (SEL), power.",sel:"System Event Log: the BMC's hardware event history.",esd:"Electrostatic discharge: a static shock that can kill parts.",dimm:"A memory stick.",rdimm:"Registered DIMM: server memory with ECC error correction.",ecc:"Error-correcting code: memory that fixes single-bit errors and logs them.",edac:"The Linux subsystem that reports memory errors.",sfp28:"A pluggable 25 Gb network module. An optic version takes a fiber cable.",optic:"A transceiver that turns electrical signals into laser light for fiber.",lldp:"A protocol where the switch tells the server which port it's plugged into.",lldpctl:"Shows what LLDP learned: switch name and port.",crc:"Cyclic redundancy check: catches damaged network frames.",dac:"Direct attach copper: a short copper cable with SFP ends built in.",sla:"Service level agreement: the deadline to fix a ticket.",vlan:"A separate virtual network on the same switch. Wrong port = wrong VLAN.",led:"A status light.",ledctl:"Turns a drive bay's locate LED on or off."};
+function newWords(text){const t=(text||"").toLowerCase();return Object.keys(WORDS).filter(w=>new RegExp("(^|[^a-z0-9])"+w+"([^a-z0-9]|$)").test(t)).slice(0,3)}
+const KNOWN=["help","ticket","ssh","exit","ping","ip","ethtool","lldpctl","cat","lsblk","smartctl","mdadm","ledctl","ipmitool","edac-util","free","dmesg","uptime","hostname","shutdown","clear"];
+function suggest(w){let best=null,bd=9;KNOWN.forEach(k=>{const d=lev(w,k);if(d<bd){bd=d;best=k}});return bd<=2?best:null}
+function lev(a,b){const m=[];for(let i=0;i<=a.length;i++){m[i]=[i];for(let j=1;j<=b.length;j++)m[i][j]=i?Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1)):j}return m[a.length][b.length]}
+const ORDER=["orient","link","psu","port","crc","optic","fan","disk","mem"];
+const doneKey=(id,m)=>"done:"+id+":"+m;
+function nextRec(){return ORDER.find(id=>!store.get(doneKey(id,mode),false)&&(!T||id!==T.id))}
+function debrief(sc){
+  const t=T;const m=document.createElement("div");m.className="modal";const nx=nextRec();
+  const allNoob=ORDER.every(id=>store.get(doneKey(id,"noob"),false)),allMed=ORDER.every(id=>store.get(doneKey(id,"medium"),false));
+  const level=mode==="noob"&&allNoob?`<p class="pill ok" style="display:inline-block">Level up: you've finished every ticket in Noob. Try Medium next.</p>`:mode==="medium"&&allMed?`<p class="pill ok" style="display:inline-block">Level up: try DCO mode, just the ticket like the real floor.</p>`:"";
+  m.innerHTML=`<div class="card" style="max-width:560px"><p class="eyebrow" style="margin:0;font-family:var(--mono);font-size:12px;color:var(--muted)">After-action review</p><h3 style="font-size:22px;margin:4px 0 8px">${esc(t.t)} · ${sc}/100</h3>
+   <h4 style="margin:10px 0 4px">What you learned</h4><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">${(t.learn||[]).map(x=>`<li>${x}</li>`).join("")}</ul>
+   ${level}<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="dbStay">Stay here</button>${nx?`<button class="btn go" id="dbNext">Next ticket: ${esc(TICKETS.find(x=>x.id===nx).t)}</button>`:""}</div></div>`;
+  document.body.appendChild(m);$("#dbStay",m).onclick=()=>m.remove();
+  if($("#dbNext",m))$("#dbNext",m).onclick=()=>{m.remove();if(!arrivals.some(a=>a.id===nx))arrive(TICKETS.find(x=>x.id===nx));const a=arrivals.find(x=>x.id===nx);a.state="acc";startTicket(TICKETS.find(x=>x.id===nx))};
+}
+function intro(){
+  const m=document.createElement("div");m.className="modal";
+  m.innerHTML=`<div class="card" style="max-width:560px"><h3 style="font-size:24px">Welcome to the night shift</h3>
+   <p class="muted" style="margin:6px 0 10px">You're a data center tech. Tickets come in on your phone, you diagnose servers in the terminal, and you fix the hardware in the rack.</p>
+   <ol style="padding-left:18px;margin:0;display:flex;flex-direction:column;gap:6px"><li><b>Phone:</b> your ticket pager. Tap a ticket to work it.</li><li><b>Rack:</b> the servers. Switch Front/Rear, tap a server part to see what you can do.</li><li><b>Terminal:</b> type Linux commands to find what's wrong.</li><li><b>Spares cart:</b> replacement parts. Drag them onto the server.</li></ol>
+   <p style="margin:12px 0 0">New to this? Start with <b>Orientation</b> in <b>Noob</b> mode. A green panel will tell you exactly what to do next, and you can't get stuck.</p>
+   <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="inSkip">I'll explore</button><button class="btn go" id="inGo">Start Orientation</button></div></div>`;
+  document.body.appendChild(m);
+  $("#inSkip",m).onclick=()=>{m.remove();store.set("seenIntro",1)};
+  $("#inGo",m).onclick=()=>{m.remove();store.set("seenIntro",1);mode="noob";store.set("mode2",mode);drawTop();startShift(true);const a=arrivals.find(x=>x.id==="orient");a.state="acc";startTicket(TICKETS.find(x=>x.id==="orient"))};
 }
 /* ---------------- flow ---------------- */
 function log(m,c){const L=$("#log");const d=document.createElement("div");d.className=c||"";d.textContent=m;L.prepend(d)}
@@ -766,11 +823,11 @@ const fmt=ms=>{const neg=ms<0;ms=Math.abs(ms);const m=Math.floor(ms/60000),sec=M
 const gameClock=()=>{const e=shiftStart?Date.now()-shiftStart:0;const mins=120+Math.floor(e/60000);return String(Math.floor(mins/60)%24).padStart(2,"0")+":"+String(mins%60).padStart(2,"0")};
 function arrive(t){if(arrivals.some(a=>a.id===t.id))return;arrivals.push({id:t.id,at:Date.now(),clock:gameClock(),state:"new"});try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}drawQueue();if(T)log(`Pager: new ${t.pri} ticket, ${t.t} (${t.h}).`,"y")}
 function startShift(practice){arrivals=[];shiftStart=Date.now();clearTimeout(nextArr);const order=TICKETS.slice().sort(()=>Math.random()-.5);
-  if(practice){order.forEach(arrive);return}
+  if(practice){ORDER.map(id=>TICKETS.find(t=>t.id===id)).forEach(arrive);return}
   let i=0;const go=()=>{if(i<order.length){arrive(order[i++]);nextArr=setTimeout(go,60000+Math.random()*60000)}};go()}
 function drawQueue(){const best=store.get("best",{});const q=$("#queue");if(!arrivals.length)return;
-  q.innerHTML=arrivals.slice().reverse().map(a=>{const t=TICKETS.find(x=>x.id===a.id);const left=a.at+SLA[t.pri]*60000-(a.doneAt||Date.now());
-    return `<button class="page ${a.state==="new"?"new":""} ${T&&T.id===t.id&&a.state!=="done"?"cur":""} ${a.state==="done"?"done":""}" data-t="${t.id}"><b><span class="sev sev${t.pri.slice(-1)}">${t.pri.toUpperCase()}</span>${esc(t.t)}</b><small>${t.h} · paged ${a.clock} · ${a.state==="done"?"resolved":`SLA <span class="sla ${left<0?"late":""}" data-sla="${t.id}">${fmt(left)}</span>`}${best[t.id+mode]!=null?` · best ${best[t.id+mode]}`:""}</small></button>`}).join("");
+  const rec=nextRec();q.innerHTML=arrivals.slice().reverse().map(a=>{const t=TICKETS.find(x=>x.id===a.id);const left=a.at+SLA[t.pri]*60000-(a.doneAt||Date.now());
+    return `<button class="page ${a.state==="new"?"new":""} ${T&&T.id===t.id&&a.state!=="done"?"cur":""} ${a.state==="done"?"done":""}" data-t="${t.id}"><b><span class="sev sev${t.pri.slice(-1)}">${t.pri.toUpperCase()}</span>${esc(t.t)}${t.id===rec&&a.state!=="done"?' <span class="pill ok" style="font-size:10.5px">'+(T?"Up next":"Start here")+'</span>':""}</b><small>${t.h} · paged ${a.clock} · ${a.state==="done"?"resolved":`SLA <span class="sla ${left<0?"late":""}" data-sla="${t.id}">${fmt(left)}</span>`}${best[t.id+mode]!=null?` · best ${best[t.id+mode]}`:""}</small></button>`}).join("");
   $$("[data-t]",q).forEach(b=>b.onclick=()=>{const a=arrivals.find(x=>x.id===b.dataset.t);if(a.state==="done")return;a.state="acc";startTicket(TICKETS.find(t=>t.id===b.dataset.t))})}
 setInterval(()=>{$("#pclock").textContent=gameClock();arrivals.forEach(a=>{const t=TICKETS.find(x=>x.id===a.id);const el=$(`[data-sla="${a.id}"]`);if(el&&a.state!=="done"){const left=a.at+SLA[t.pri]*60000-Date.now();el.textContent=fmt(left);el.classList.toggle("late",left<0)}});
   if(T){const a=arrivals.find(x=>x.id===T.id);if(a&&a.state!=="done"){const left=a.at+SLA[T.pri]*60000-Date.now();$("#scoreTop").textContent=`Score ${score} · SLA ${fmt(left)}`}}},1000);
@@ -801,10 +858,11 @@ $("#closeBtn").onclick=()=>{
     if(pick!==T.cause)penal(10,"Root cause in your notes is wrong. The fix worked, but the next tech will be misled.");
     if(sv.locate){penal(3,"You left the locate LED on. Turn it off with ledctl locate_off.");sv.locate=null}
     if(held){log("Return unused parts to the cart.","y")}
-    const arr=arrivals.find(x=>x.id===T.id);if(arr){if(Date.now()>arr.at+SLA[T.pri]*60000)penal(15,`SLA breached: ${T.pri} tickets must be resolved within ${SLA[T.pri]} minutes.`);arr.state="done";arr.doneAt=Date.now()}
+    const arr=arrivals.find(x=>x.id===T.id);if(arr){if(T.id!=="orient"&&Date.now()>arr.at+SLA[T.pri]*60000)penal(15,`SLA breached: ${T.pri} tickets must be resolved within ${SLA[T.pri]} minutes.`);arr.state="done";arr.doneAt=Date.now()}
     const mins=Math.round((Date.now()-start)/60000);
     const best=store.get("best",{});const k=T.id+mode;if(best[k]==null||score>best[k]){best[k]=score;store.set("best",best)}
-    $("#tkState").textContent="Resolved";$("#tkState").className="pill ok";$("#closeBtn").disabled=true;
+    store.set(doneKey(T.id,mode),true);
+    $("#tkState").textContent="Resolved";$("#tkState").className="pill ok";$("#closeBtn").disabled=true;setTimeout(()=>debrief(score),250);
     out(`Ticket resolved. Score ${score}/100 in about ${mins} min${mins===1?"":"s"}.`,"ok");drawTerm();drawQueue();
     log(`Resolved: ${T.t}. Score ${score}. ${score>=90?"Clean work.":score>=70?"Solid, with a few costly moves.":"Fixed, but review the red log lines."}`,"g");
   };
@@ -820,6 +878,7 @@ $$("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;store.set("mode2
   $("#hall").innerHTML=s+`</svg>`})();
 drawTop();drawQueue();drawRack();drawBench();
 out("Welcome to the night shift. Pick a ticket from the queue, read it, then ssh to the host.\nType 'help' for the commands you can use.","dim");drawTerm();
+if(!store.get("seenIntro",0))setTimeout(intro,300);
 })();
 </script>
 
