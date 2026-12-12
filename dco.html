@@ -355,6 +355,53 @@ body.coachdim #noob.coach:not(:hover){opacity:.18}
 .cx p{margin:6px 0;color:#D6F5E3;font-size:13px}.cx b{color:#7CF2AE}
 .cx-d{margin-top:10px;font-size:13px}.cx-d summary{cursor:pointer;color:#7CF2AE}.cx-d summary code{font-family:var(--mono);color:#BFF5D3}
 @media (min-width:900px){#noob.coach{left:auto!important;right:16px!important;top:118px!important;bottom:auto!important;width:min(380px,calc(100vw - 32px))!important;max-height:calc(100dvh - 200px)!important}}
+
+/* ---- phones ---- */
+.lapseg,.chips,.kbobj{display:none}
+@media (max-width:899px){
+  .lapseg{display:flex;gap:4px;background:rgba(11,17,20,.85);border:1px solid #3E4D55;border-radius:12px;padding:4px;margin:0 0 8px;width:100%}
+  .lapseg button{flex:1;border:0;border-radius:9px;padding:9px;font-weight:700;background:none;color:#9FB2BB}
+  .lapseg button.on{background:#E3EBEF;color:#0B1114}
+  body[data-lw="tk"] .termwin,body[data-lw="term"] .tkwin{display:none!important}
+  .laptop .lid{padding:6px!important}.laptop .base{display:none}
+  .screen{display:flex!important;flex-direction:column}
+  .tkwin .tkb{max-height:none!important}
+  .termwin{display:flex;flex-direction:column}
+  .term{height:calc(100dvh - 330px)!important;min-height:190px;flex:none}
+  #cmd{font-size:16px!important}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding:6px 6px 2px;scrollbar-width:none;flex:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid #2E4A3C;background:#0C1A13;color:#BFF5D3;border-radius:999px;padding:8px 12px;font-family:var(--mono);font-size:13px;white-space:nowrap}
+  .chip.next{border-color:#3DD68C;background:#123322}.chip b{font-family:var(--sans,inherit);color:#7CF2AE}
+  .chip.kb{font-family:inherit;color:#9FB2BB;border-color:#3E4D55;background:#0B1114}
+  /* keyboard up: the terminal takes exactly the space above the keyboard */
+  body.typing .termwin{position:fixed!important;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100dvh);z-index:80;margin:0;border-radius:0;background:#05090B;border:0}
+  body.typing .termwin .wbar,body.typing .termwin .tfoot{display:none}
+  body.typing .term{flex:1 1 auto!important;height:auto!important;min-height:0}
+  body.typing .term{display:flex;flex-direction:column}
+  body.typing .term>:first-child{margin-top:auto}
+  body.typing .kbobj:not(:empty){display:block;flex:none;padding:7px 12px;font-size:13px;font-weight:600;color:#7CF2AE;background:#0C1A13;border-bottom:1px solid #2E4A3C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.typing #noob,body.typing .lookb,body.typing .toast{display:none!important}
+  /* coach: one slim line when minimized */
+  #noob.coach{max-height:46dvh!important;left:10px!important;right:10px!important;width:auto!important;bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
+  #noob.coach.min{display:flex;align-items:center;gap:8px;padding:7px 38px 7px 12px!important}
+  #noob.coach.min .cx-drag,#noob.coach.min .nb-k,#noob.coach.min #nbRestart{display:none}
+  #noob.coach.min .nb-t{flex:1;min-width:0;font-size:14.5px!important;margin:0;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #noob.coach.min .row{margin:0!important;flex:none}
+  #noob.coach.min .nb-min{top:50%;transform:translateY(-50%)}
+  #noob.coach.min:has(.nb-k:only-of-type) .nb-k{display:block;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wrap{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))!important}
+  /* walk-up: the server close-up gets the full width and can be panned sideways */
+  .rkwrap.zoom{grid-template-columns:minmax(0,1fr)!important}
+  #bench{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #bench .srvsvg{min-width:540px}
+  #bench .rearws{min-width:720px;touch-action:pan-x pan-y}
+  #bench .rearws .handle{touch-action:none}
+  /* look around only where it's useful */
+  .lookb{bottom:calc(118px + env(safe-area-inset-bottom,0px));padding:6px 11px;font-size:12.5px}
+  body:not([data-st="pager"]):not(.looking) .lookb{display:none}
+}
+body:has(#mg:not([hidden])) #noob{display:none!important}
 </style>
 
 <div class="hall" id="hall" aria-hidden="true"></div>
@@ -384,6 +431,7 @@ body.coachdim #noob.coach:not(:hover){opacity:.18}
       <div id="rkwrap" class="rkwrap"><div id="mini" class="mini"></div><div id="rack"></div><div id="bench" class="bench"></div></div>
     </section>
     <section class="card laptop" data-tab="term">
+      <div class="lapseg" role="group" aria-label="Laptop window"><button data-lw="tk">Ticket</button><button data-lw="term">Terminal</button></div>
       <div class="lid"><div class="screen">
         <div class="win tkwin"><div class="wbar"><i></i><i></i><i></i><span>Ticketing · DC Ops queue</span></div><div class="wbody">
           <div class="row" style="justify-content:space-between"><h3 id="tkTitle">Pick a ticket</h3><span class="pill" id="tkState"></span></div>
@@ -391,7 +439,9 @@ body.coachdim #noob.coach:not(:hover){opacity:.18}
           <div class="log" id="log"></div>
         </div></div>
         <div class="win termwin"><div class="wbar"><i></i><i></i><i></i><span>Terminal · ssh session</span></div>
+          <div class="kbobj" id="kbObj"></div>
           <div class="term" id="term" aria-live="polite"></div>
+          <div class="chips" id="chips" aria-label="Command suggestions"></div>
           <div class="row tfoot"><span class="muted" style="font-size:12px">Type <kbd>help</kbd>. <kbd>↑</kbd> recalls commands.</span><button class="btn go" id="closeBtn" disabled>Close ticket</button></div>
         </div>
       </div></div><div class="base" aria-hidden="true"></div>
@@ -874,10 +924,11 @@ const lines=[];let hist=[],hi=0;
 function out(t,c){lines.push({t,c})}
 function prompt(){return W.shell==="bastion"?"tech@bastion:~$":`tech@${W.shell}:~$`}
 function drawTerm(){
-  const el=$("#term");el.innerHTML=lines.map(l=>`<div class="${l.c||""}">${esc(l.t)}</div>`).join("")+`<div class="in"><span>${esc(prompt())}</span><input id="cmd" aria-label="Command" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`;
+  const el=$("#term");el.innerHTML=lines.map(l=>`<div class="${l.c||""}">${esc(l.t)}</div>`).join("")+`<div class="in"><span>${esc(prompt())}</span><input id="cmd" aria-label="Command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"></div>`;
   el.scrollTop=el.scrollHeight;if(window.__world)window.__world.term();const i=$("#cmd");
   i.onkeydown=e=>{if(e.key==="Enter"){const v=i.value;hist.push(v);hi=hist.length;out(prompt()+" "+v);run(v.trim());noobTick();whyCmd(v.trim());drawTerm();$("#cmd").focus();noobTick()}else if(e.key==="ArrowUp"){if(hist.length){hi=Math.max(0,hi-1);i.value=hist[hi]}e.preventDefault()}else if(e.key==="ArrowDown"){hi=Math.min(hist.length,hi+1);i.value=hist[hi]||"";e.preventDefault()}};
   el.onclick=()=>i.focus();
+  i.addEventListener("input",drawChips);drawChips();
 }
 function run(raw){
   if(!raw)return;
@@ -1049,7 +1100,7 @@ function noobTick(){
   else{const c=st[nb.i];const cmd=(c.show.match(/^Type:\s+(.+?)(\s{3}|$)/)||[])[1];const nw=newWords(c.t+" "+c.d+" "+c.show);
     html=`<div class="nb-k">Step ${nb.i+1} of ${st.length+1}${nb.flash?' <span class="nb-done">✓ done!</span>':""}</div><div class="nb-t">${esc(c.t)}</div>${c.d?`<p>${esc(c.d)}</p>`:""}${nb.show?`<div class="nb-show">${esc(c.show)}</div>${cmd?`<button class="btn small" id="nbFill" style="margin-top:6px">Put it in the terminal (you press Enter)</button>`:""}${cmd?explain(cmd,"This command, explained"):""}`:`<button class="btn small" id="nbShow">Show me how</button>`}${(()=>{const lc=lastCmd();return lc&&(!nb.show||!cmd||lc.replace(/^sudo /,"")!==cmd.replace(/\s{3,}.*$/,"").replace(/^sudo /,""))?`<details class="cx-d"${nb.lastOpen?" open":""}><summary>What your last command meant: <code>${esc(lc)}</code></summary>${explain(lc,"You just ran",outFor(lastEntry()))}</details>`:""})()}${nw.length?`<div class="nb-words">${nw.map(w=>`<div><b>${esc(w)}</b>: ${esc(WORDS[w])}</div>`).join("")}</div>`:""}`;
     nb.cmd=cmd}
-  nb.flash=false;
+  nb.flash=false;if(typeof drawChips==="function")setTimeout(drawChips,0);box.classList.toggle("min",!!nb.min);
   box.innerHTML=`<div class="cx-drag" title="Drag to move">⠿ Coach</div><button class="nb-min" id="nbMin" aria-label="${nb.min?"Expand":"Minimize"}">${nb.min?"▲":"▼"}</button>`+(nb.min?`<div class="nb-k">Objective ${Math.min(nb.i+1,st.length+1)} of ${st.length+1}${nb.flash?' <span class="nb-done">✓ done!</span>':""}</div><div class="nb-t" style="font-size:18px">${esc(nb.i<st.length?st[nb.i].t:"Close the ticket")}</div>`:html)+`<div class="row" style="margin-top:8px">${nb.min?`<button class="btn small" id="nbOpen">Show me how</button>`:""}<button class="btn small" id="nbRestart">Restart ticket</button></div>`;
   $("#nbMin").onclick=()=>{nb.min=!nb.min;noobTick()};
   if($("#nbOpen"))$("#nbOpen").onclick=()=>{nb.min=false;nb.show=true;noobTick();setTab(nb.tab)};
@@ -1074,7 +1125,7 @@ function noobTick(){
 /* ---------------- phone layout: one section at a time ---------------- */
 const MQ=matchMedia("(max-width:899px)");let tab="pager";
 const STATIONS=["pager","term","rack","cart"],SNAME={pager:"Pager",term:"Laptop",rack:"Rack",cart:"Spares cart"};
-function setTab(t){if(!t)return;tab=t;if(window.__world){window.__world.go(t);document.body.classList.remove("looking")}$$(".grid>section").forEach(x=>{x.classList.toggle("tabon",x.dataset.tab===t);if(x.dataset.tab===t)x.scrollTop=0});markTabs();scrollTo(0,0);
+function setTab(t){if(!t)return;tab=t;document.body.dataset.st=t;if(window.__world){window.__world.go(t);document.body.classList.remove("looking")}$$(".grid>section").forEach(x=>{x.classList.toggle("tabon",x.dataset.tab===t);if(x.dataset.tab===t)x.scrollTop=0});markTabs();scrollTo(0,0);
   const i=STATIONS.indexOf(t),L=STATIONS[i-1],R=STATIONS[i+1];const l=$("#turnL"),r=$("#turnR");
   l.hidden=!L;r.hidden=!R;if(L){l.textContent="◀ "+SNAME[L];l.onclick=()=>setTab(L)}if(R){r.textContent=SNAME[R]+" ▶";r.onclick=()=>setTab(R)}
   if(t==="term"){const c=$("#cmd");if(c&&!MQ.matches)setTimeout(()=>c.focus({preventScroll:true}),30)}}
@@ -1224,7 +1275,7 @@ function drawTicket(){
 function startTicket(t){
   if(typeof setTab==="function")setTab("term");
   zoom=false;lastWhy=null;lastWhyForce=false;whySeen=new Set();
-  T=t;newWorld(t);sel=t.h;view="front";part=null;held=null;heldData=null;undoStack.length=0;strap=false;score=100;hintsUsed=0;stepsDone=new Set();start=Date.now();lines.length=0;$("#log").innerHTML="";
+  setLW("tk");T=t;newWorld(t);sel=t.h;view="front";part=null;held=null;heldData=null;undoStack.length=0;strap=false;score=100;hintsUsed=0;stepsDone=new Set();start=Date.now();lines.length=0;$("#log").innerHTML="";
   out(`Ticket assigned: ${t.pri} ${t.t} on ${t.h}. Type 'ticket' to reread it.`,"dim");
   $("#tkState").textContent="Open";$("#tkState").className="pill warn";$("#closeBtn").disabled=false;
   noobReset();drawQueue();drawTop();drawTicket();refresh();drawTerm();
@@ -1748,6 +1799,28 @@ function outFor(e){if(!e||e.li==null)return"";const res=[];for(let i=e.li;i<line
   box.addEventListener("pointerup",()=>{if(!d)return;d=null;const r=box.getBoundingClientRect();store.set("coachPos",{x:r.left,y:r.top})});
   addEventListener("resize",()=>{if(!MQ.matches)apply(store.get("coachPos",null))})})();
 {let dimT=null;const ci=$("#cmd");if(ci)ci.addEventListener("input",()=>{document.body.classList.add("coachdim");clearTimeout(dimT);dimT=setTimeout(()=>document.body.classList.remove("coachdim"),1400)})}
+
+
+/* ---------------- phones: laptop windows, keyboard-aware terminal, command chips ---------------- */
+function setLW(w){document.body.dataset.lw=w;$$("[data-lw]").forEach(b=>b.classList.toggle("on",b.dataset.lw===w))}
+$$("[data-lw]").forEach(b=>b.onclick=()=>{setLW(b.dataset.lw);if(b.dataset.lw==="term"&&!MQ.matches)$("#cmd").focus()});
+setLW("tk");
+document.addEventListener("focusin",e=>{if(e.target.id==="cmd")setLW("term")});
+document.addEventListener("click",e=>{const b=e.target.closest("#nbOpen,#nbShow,#nbFill");if(b&&nb.tab==="term"){const t=$(".nb-hl");setLW(t&&t.closest(".tkwin")?"tk":"term")}},true);
+{const vv=window.visualViewport;const set=()=>{if(!vv)return;const r=document.documentElement.style;r.setProperty("--vvh",vv.height+"px");r.setProperty("--vvt",vv.offsetTop+"px");
+   if(document.body.classList.contains("typing")){const t=$("#term");if(t)t.scrollTop=t.scrollHeight}};
+ if(vv){vv.addEventListener("resize",set);vv.addEventListener("scroll",set)}set();
+ document.addEventListener("focusin",e=>{if(e.target.id==="cmd")setTimeout(set,60)})}
+const COMPLETE=h=>[`ssh ${h}`,"exit","ticket","help","uptime","ip link","ip -br link","ip a","ip -s link","ethtool eth0","ethtool eth1","ethtool -S eth0","ethtool -m eth1","lldpctl","ping -c 20 10.7.0.1",
+ "cat /proc/mdstat","lsblk -o NAME,SIZE,SERIAL","smartctl -H /dev/sda","smartctl -H /dev/sdb","sudo mdadm --detail /dev/md0","sudo mdadm --manage /dev/md0 --remove /dev/sdb","sudo mdadm --manage /dev/md0 --add /dev/sdb",
+ "sudo ledctl locate=/dev/sdb","sudo ledctl locate_off=/dev/sdb","sudo ipmitool sel list","sudo ipmitool sdr type 'Power Supply'","sudo ipmitool sensor","edac-util -v","free -h","dmesg | tail","sudo shutdown -h now"];
+function drawChips(){const box=$("#chips"),i=$("#cmd");if(!box||!i)return;const v=i.value.trim().toLowerCase();const out=[];const add=(c,k)=>{if(c&&!out.some(o=>o.c===c))out.push({c,k})};
+  if(!v){if(mode==="noob"&&T&&nb.cmd)add(nb.cmd.replace(/\s{3,}.*$/,""),"next");[...new Set(hist.slice().reverse())].filter(Boolean).slice(0,4).forEach(c=>add(c,"recent"))}
+  else if(v.length>=2){const all=COMPLETE(T?T.h:"r07-u18");all.filter(c=>c.toLowerCase().startsWith(v)||c.toLowerCase().replace(/^sudo /,"").startsWith(v)).slice(0,6).forEach(c=>add(c,"match"))}
+  box.innerHTML=out.map((o,n)=>`<button type="button" class="chip ${o.k}" data-chip="${n}">${o.k==="next"?"<b>Next:</b> ":o.k==="recent"?"↺ ":""}${esc(o.c)}</button>`).join("")+(MQ.matches?`<button type="button" class="chip kb" id="kbHide">Hide keyboard</button>`:"");
+  $$("[data-chip]",box).forEach(b=>{b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{i.value=out[+b.dataset.chip].c;i.focus();drawChips()}});
+  const kb=$("#kbHide");if(kb){kb.onpointerdown=e=>e.preventDefault();kb.onclick=()=>i.blur()}
+  const o=$("#kbObj");if(o)o.textContent=mode==="noob"&&T&&NOOB[T.id]&&nb.i<NOOB[T.id].length?`Step ${nb.i+1}: ${NOOB[T.id][nb.i].t}`:""}
 
 drawTop();drawQueue();drawRack();drawBench();
 out("Welcome to the night shift. Pick a ticket from the queue, read it, then ssh to the host.\nType 'help' for the commands you can use.","dim");drawTerm();
