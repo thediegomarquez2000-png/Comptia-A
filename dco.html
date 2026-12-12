@@ -333,6 +333,25 @@ body.allviews .noob{position:static!important;width:auto!important;max-height:no
 .mgc .btn:disabled{opacity:.55}
 .mgc .muted{color:#9FB2BB}
 @media (max-width:899px){.mg{padding:10px}.mgc{max-height:60dvh}body.has3d .grid>section.cartst.tabon{max-height:46dvh}}
+
+/* ---- floating coach ---- */
+#noob.coach{transition:opacity .25s}
+body.coachdim #noob.coach:not(:hover){opacity:.18}
+@media (min-width:900px){#noob.coach{width:min(350px,calc(100vw - 32px))!important}}
+#noob.coach{background:rgba(12,32,22,.9);backdrop-filter:blur(6px);border-width:1.5px;padding:10px 14px 12px;font-size:14px}
+#noob.coach .nb-t{font-size:19px}
+#noob.coach p{font-size:13.5px}
+.cx-drag{font-family:var(--mono);font-size:11px;color:#7CF2AE;opacity:.75;cursor:grab;user-select:none;margin:-2px 0 4px;letter-spacing:.06em}
+.cx{margin-top:10px;border-top:1px solid rgba(61,214,140,.35);padding-top:8px;font-size:13px;color:#D6F5E3}
+.cx-l{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7CF2AE;margin-bottom:4px}
+.cx-c{display:block;background:#05140C;border-radius:8px;padding:6px 9px;font-family:var(--mono);font-size:13px;color:#BFF5D3;word-break:break-all}
+.cx-p{display:flex;flex-direction:column;gap:3px;margin:8px 0}
+.cx-p>div{display:grid;grid-template-columns:minmax(64px,auto) 1fr;gap:8px;align-items:baseline}
+.cx-p code{font-family:var(--mono);font-size:12px;color:#F2C46B;white-space:nowrap}
+.cx-p span{color:#BFEAD2;font-size:12.5px}
+.cx p{margin:6px 0;color:#D6F5E3;font-size:13px}.cx b{color:#7CF2AE}
+.cx-d{margin-top:10px;font-size:13px}.cx-d summary{cursor:pointer;color:#7CF2AE}.cx-d summary code{font-family:var(--mono);color:#BFF5D3}
+@media (min-width:900px){#noob.coach{left:auto!important;right:16px!important;top:118px!important;bottom:auto!important;width:min(380px,calc(100vw - 32px))!important;max-height:calc(100dvh - 200px)!important}}
 </style>
 
 <div class="hall" id="hall" aria-hidden="true"></div>
@@ -854,7 +873,7 @@ function prompt(){return W.shell==="bastion"?"tech@bastion:~$":`tech@${W.shell}:
 function drawTerm(){
   const el=$("#term");el.innerHTML=lines.map(l=>`<div class="${l.c||""}">${esc(l.t)}</div>`).join("")+`<div class="in"><span>${esc(prompt())}</span><input id="cmd" aria-label="Command" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`;
   el.scrollTop=el.scrollHeight;if(window.__world)window.__world.term();const i=$("#cmd");
-  i.onkeydown=e=>{if(e.key==="Enter"){const v=i.value;hist.push(v);hi=hist.length;out(prompt()+" "+v);run(v.trim());whyCmd(v.trim());drawTerm();$("#cmd").focus();noobTick()}else if(e.key==="ArrowUp"){if(hist.length){hi=Math.max(0,hi-1);i.value=hist[hi]}e.preventDefault()}else if(e.key==="ArrowDown"){hi=Math.min(hist.length,hi+1);i.value=hist[hi]||"";e.preventDefault()}};
+  i.onkeydown=e=>{if(e.key==="Enter"){const v=i.value;hist.push(v);hi=hist.length;out(prompt()+" "+v);run(v.trim());noobTick();whyCmd(v.trim());drawTerm();$("#cmd").focus();noobTick()}else if(e.key==="ArrowUp"){if(hist.length){hi=Math.max(0,hi-1);i.value=hist[hi]}e.preventDefault()}else if(e.key==="ArrowDown"){hi=Math.min(hist.length,hi+1);i.value=hist[hi]||"";e.preventDefault()}};
   el.onclick=()=>i.focus();
 }
 function run(raw){
@@ -1011,7 +1030,10 @@ function noobReset(){nb={i:0,since:cmdLog.length,show:false,min:matchMedia("(max
 function noobTick(){
   const box=$("#noob");if(!box)return;
   $$(".nb-hl").forEach(e=>e.classList.remove("nb-hl"));
-  if(mode!=="noob"||!T){box.hidden=true;return}
+  if(!T||mode==="dco"){box.hidden=true;return}
+  if(mode==="medium"){const lc=lastCmd();if(!lc){box.hidden=true;return}box.hidden=false;
+    box.innerHTML=`<div class="cx-drag" title="Drag to move">⠿ Coach</div><button class="nb-min" id="nbMin" aria-label="${nb.min?"Expand":"Minimize"}">${nb.min?"▲":"▼"}</button>`+(nb.min?`<div class="nb-k">Last command: ${esc(lc)}</div>`:explain(lc,"You just ran"));
+    $("#nbMin").onclick=()=>{nb.min=!nb.min;noobTick()};return}
   const st=NOOB[T.id];const resolved=$("#tkState").textContent==="Resolved";
   while(nb.i<st.length&&st[nb.i].ok(nb.since)){nb.i++;nb.since=cmdLog.length;nb.show=false;nb.flash=true;if(matchMedia("(max-width:899px)").matches)nb.min=true}
   box.hidden=false;
@@ -1021,14 +1043,15 @@ function noobTick(){
   if(resolved)html=`<div class="nb-k">Ticket closed</div><div class="nb-t">Nice work!</div><p>Pick another ticket on the pager. When these feel easy, switch to Medium.</p>`;
   else if(nb.i>=st.length)html=`<div class="nb-k">Last step</div><div class="nb-t">Close the ticket</div><p>Click the green 'Close ticket' button and pick the root cause.</p>${nb.show?`<div class="nb-show">The answer is: <b>${esc(T.causes[T.cause])}</b></div>`:`<button class="btn small" id="nbShow">Show me</button>`}`;
   else{const c=st[nb.i];const cmd=(c.show.match(/^Type:\s+(.+?)(\s{3}|$)/)||[])[1];const nw=newWords(c.t+" "+c.d+" "+c.show);
-    html=`<div class="nb-k">Step ${nb.i+1} of ${st.length+1}${nb.flash?' <span class="nb-done">✓ done!</span>':""}</div><div class="nb-t">${esc(c.t)}</div>${c.d?`<p>${esc(c.d)}</p>`:""}${nb.show?`<div class="nb-show">${esc(c.show)}</div>${cmd?`<button class="btn small" id="nbFill" style="margin-top:6px">Put it in the terminal (you press Enter)</button>`:""}`:`<button class="btn small" id="nbShow">Show me how</button>`}${nw.length?`<div class="nb-words">${nw.map(w=>`<div><b>${esc(w)}</b>: ${esc(WORDS[w])}</div>`).join("")}</div>`:""}`;
+    html=`<div class="nb-k">Step ${nb.i+1} of ${st.length+1}${nb.flash?' <span class="nb-done">✓ done!</span>':""}</div><div class="nb-t">${esc(c.t)}</div>${c.d?`<p>${esc(c.d)}</p>`:""}${nb.show?`<div class="nb-show">${esc(c.show)}</div>${cmd?`<button class="btn small" id="nbFill" style="margin-top:6px">Put it in the terminal (you press Enter)</button>`:""}${cmd?explain(cmd,"This command, explained"):""}`:`<button class="btn small" id="nbShow">Show me how</button>`}${(()=>{const lc=lastCmd();return lc&&(!nb.show||!cmd||lc.replace(/^sudo /,"")!==cmd.replace(/\s{3,}.*$/,"").replace(/^sudo /,""))?`<details class="cx-d"${nb.lastOpen?" open":""}><summary>What your last command meant: <code>${esc(lc)}</code></summary>${explain(lc,"You just ran")}</details>`:""})()}${nw.length?`<div class="nb-words">${nw.map(w=>`<div><b>${esc(w)}</b>: ${esc(WORDS[w])}</div>`).join("")}</div>`:""}`;
     nb.cmd=cmd}
   nb.flash=false;
-  box.innerHTML=`<button class="nb-min" id="nbMin" aria-label="${nb.min?"Expand":"Minimize"}">${nb.min?"▲":"▼"}</button>`+(nb.min?`<div class="nb-k">Objective ${Math.min(nb.i+1,st.length+1)} of ${st.length+1}${nb.flash?' <span class="nb-done">✓ done!</span>':""}</div><div class="nb-t" style="font-size:18px">${esc(nb.i<st.length?st[nb.i].t:"Close the ticket")}</div>`:html)+`<div class="row" style="margin-top:8px">${nb.min?`<button class="btn small" id="nbOpen">Show me how</button>`:""}<button class="btn small" id="nbRestart">Restart ticket</button></div>`;
+  box.innerHTML=`<div class="cx-drag" title="Drag to move">⠿ Coach</div><button class="nb-min" id="nbMin" aria-label="${nb.min?"Expand":"Minimize"}">${nb.min?"▲":"▼"}</button>`+(nb.min?`<div class="nb-k">Objective ${Math.min(nb.i+1,st.length+1)} of ${st.length+1}${nb.flash?' <span class="nb-done">✓ done!</span>':""}</div><div class="nb-t" style="font-size:18px">${esc(nb.i<st.length?st[nb.i].t:"Close the ticket")}</div>`:html)+`<div class="row" style="margin-top:8px">${nb.min?`<button class="btn small" id="nbOpen">Show me how</button>`:""}<button class="btn small" id="nbRestart">Restart ticket</button></div>`;
   $("#nbMin").onclick=()=>{nb.min=!nb.min;noobTick()};
   if($("#nbOpen"))$("#nbOpen").onclick=()=>{nb.min=false;nb.show=true;noobTick();setTab(nb.tab)};
   $("#nbRestart").onclick=()=>startTicket(T);
   if($("#nbShow"))$("#nbShow").onclick=()=>{nb.show=true;noobTick()};
+  {const dd=box.querySelector(".cx-d");if(dd)dd.addEventListener("toggle",()=>{nb.lastOpen=dd.open})}
   if($("#nbFill"))$("#nbFill").onclick=()=>{const i=$("#cmd");i.value=nb.cmd;i.focus();i.scrollIntoView({block:"center"})};
   let sel_=nb.i<st.length?st[nb.i].hl:(resolved?null:"#closeBtn");
   if(sel_&&/cart/.test(sel_)&&invTab!=="spares"){invTab="spares";return drawBench()}
@@ -1457,6 +1480,154 @@ if(window.__world){const lb=$("#lookBtn"),lh=$("#lookHint");lb.hidden=false;
   $("#lookDone").onclick=()=>{document.body.classList.remove("looking");setTab(tab)};
   new MutationObserver(()=>{const on=document.body.classList.contains("looking");lh.hidden=!on;lb.textContent=on?"Back":"Look around"}).observe(document.body,{attributes:true,attributeFilter:["class"]});
   window.__world.go(tab);window.__world.sync();window.__world.term()}
+
+/* ---------------- floating coach: commands explained in context ---------------- */
+const TOK=[
+ [/^sudo$/,"run the rest as root (admin). Hardware tools need it"],
+ [/^ssh$/,"Secure Shell: open an encrypted login on another machine"],
+ [/^r07-u(\d+)$/,m=>`the server in rack R07, rack unit ${m[1]}`],
+ [/^exit$/,"leave this server and go back to the bastion (jump box)"],
+ [/^ip$/,"Linux's network tool (replaced the old ifconfig)"],
+ [/^-br$/,"brief: one line per interface"],
+ [/^-s$/,"statistics: add packet and error counters"],
+ [/^(link|l)$/,"show the interfaces themselves (layer 2: up/down, MAC)"],
+ [/^(a|addr|address)$/,"show the IP addresses on each interface"],
+ [/^show$/,"display (the default action)"],
+ [/^ethtool$/,"asks the NIC driver about the physical port"],
+ [/^-S$/,"statistics: the NIC's own error counters"],
+ [/^(-m|--module-info)$/,"module: read the plugged-in SFP optic's sensors"],
+ [/^eth0$/,"first network port: NIC1, the copper DAC to the top-of-rack switch"],
+ [/^eth1$/,"second network port: NIC2, the fiber storage link"],
+ [/^lldpctl$/,"shows LLDP neighbors: which switch and port the cable really lands on"],
+ [/^ping$/,"send ICMP echo packets and wait for replies"],
+ [/^-c$/,"count: stop after this many packets"],
+ [/^\d+$/,"the number for the option before it"],
+ [/^10\.7\.0\.1$/,"this rack's default gateway (the first router hop)"],
+ [/^cat$/,"print a file to the screen"],
+ [/^\/proc\/mdstat$/,"a live file the kernel writes with software-RAID status"],
+ [/^smartctl$/,"reads a drive's built-in S.M.A.R.T. health data"],
+ [/^-H$/,"health: just the overall PASSED / FAILED verdict"],
+ [/^\/dev\/sd([a-z])$/,m=>`a disk as Linux names it (sd${m[1]}); the name isn't printed on the sled, the serial is`],
+ [/^\/dev\/md0$/,"the software RAID array (mirror) built from the disks"],
+ [/^lsblk$/,"list block devices: disks and partitions"],
+ [/^-o$/,"output: choose which columns to show"],
+ [/^NAME,SERIAL.*$/,"columns: Linux name and the serial printed on the sled"],
+ [/^mdadm$/,"the tool that manages Linux software RAID"],
+ [/^--manage$/,"change the members of an existing array"],
+ [/^--remove$/,"take this disk out of the array"],
+ [/^--add$/,"put this disk into the array and start a rebuild"],
+ [/^--detail$/,"print everything about the array"],
+ [/^ledctl$/,"controls the LEDs on drive bays"],
+ [/^locate=/,"turn on the blue locate LED for that disk's bay"],
+ [/^locate_off=/,"turn the locate LED back off"],
+ [/^ipmitool$/,"talks to the BMC: the small management computer inside the server"],
+ [/^sel$/,"System Event Log: the BMC's timestamped hardware history"],
+ [/^(list|elist)$/,"print every entry"],
+ [/^sdr$/,"Sensor Data Repository: the BMC's list of sensors"],
+ [/^type$/,"only sensors of this type"],
+ [/^'?Power$/,"(part of 'Power Supply')"],[/^Supply'?$/,"(part of 'Power Supply'): only PSU sensors"],
+ [/^sensor$/,"every live sensor reading: temps, fan RPM, voltages"],
+ [/^edac-util$/,"reports memory errors the ECC hardware caught"],
+ [/^-v$/,"verbose: break it down per DIMM slot"],
+ [/^free$/,"show memory: total, used, free"],
+ [/^-h$/,"human-readable sizes (GB, not bytes)"],
+ [/^dmesg$/,"the kernel's message log: hardware events as they happen"],
+ [/^\|$/,"pipe: send the output into the next command"],
+ [/^tail$/,"show only the last lines"],
+ [/^shutdown$/,"stop the OS"],
+ [/^now$/,"immediately"],
+ [/^poweroff$/,"stop the OS and cut power"],
+ [/^uptime$/,"how long it's been running and how busy it is (load)"],
+ [/^ticket$/,"reprint your ticket"],[/^help$/,"list the commands this sim understands"]];
+const CMDX=[
+ {re:/^ssh /,does:"Logs you in to the server over the management network. Your prompt changes to tech@<server>, and every command now runs on that machine.",
+  look:"The prompt change. Type exit when you're done so you don't run the next ticket's commands on the wrong server.",
+  why:"Start remote. Most problems can be diagnosed from the OS in a minute, before you walk the floor or touch hardware.",
+  ctx:{link:"The ticket says it's unreachable on its data network, but the management network is separate, so you can still log in this way and ask the OS what it sees.",
+   orient:"This is how every ticket starts: bastion (jump box) first, then ssh to the exact server in the ticket. Double-check the name: the wrong server is the classic mistake."}},
+ {re:/^ip -s link/,does:"Lists each interface with RX/TX packet, error and drop counters.",look:"The errors column on eth0. Non-zero and growing means frames arrive damaged.",
+  why:"Errors at this level are physical-layer problems, not software.",ctx:{crc:"Confirms the customer's timeouts are caused by damaged packets on eth0."}},
+ {re:/^ip (-br )?(link|l|a|addr|address)/,does:"Lists every network interface and whether Linux sees it as UP or DOWN.",
+  look:"state UP/DOWN. NO-CARRIER means no electrical or light signal: unplugged, broken cable, or the far end is down.",
+  why:"It's the fastest way to split 'physical problem' from 'config problem' before you walk to the rack.",
+  ctx:{link:"If eth0 is DOWN / NO-CARRIER, the problem is physical: cable, switch port or NIC. That tells you to go to the back of the rack.",
+   port:"eth0 is UP here, so the cable is connected and lit. Up but can't reach the gateway points at the wrong switch port (wrong VLAN), not a dead cable.",
+   optic:"eth0 is fine but eth1 (the fiber link) is down. That narrows it to the storage path: optic, fiber, or the far end."}},
+ {re:/^ethtool -S/,does:"Prints the NIC's own hardware counters.",look:"rx_crc_errors. Run it twice: if the number climbs, frames are getting corrupted on the wire right now.",
+  why:"CRC errors mean bits changed in transit: almost always a bad cable, dirty or failing optic, or bad port.",
+  ctx:{crc:"This is your evidence. A climbing count after a reseat means the cable itself is damaged: replace it, test the old one, and run this again. The count should stop climbing."}},
+ {re:/^ethtool (-m|--module-info)/,does:"Reads the SFP optic's built-in sensors: laser output (TX) and received light (RX).",
+  look:"TX power near 0 mW means this optic's laser is dead. TX fine but RX low means the fiber or the far end is the problem.",
+  why:"It tells you which side to fix without guessing or swapping parts at random.",
+  ctx:{optic:"TX near zero on eth1: the optic in this server is dead. Pull the fiber first (cap it and never look into it), swap the SFP28, inspect and clean the LC end, plug back in, then run this again."}},
+ {re:/^ethtool eth/,does:"Asks the NIC driver about the physical link: speed, duplex, and whether a link is detected.",
+  look:"'Link detected: no' means no physical connection. 'Speed: 25000Mb/s, Duplex: Full' is healthy.",
+  why:"It confirms from the hardware side what ip link suggested.",
+  ctx:{link:"No link detected: go to the rear of the rack, find NIC1 by its label, and check the cable is fully latched (reseat it)."}},
+ {re:/^lldpctl/,does:"Shows what the switch on the other end of the cable advertises: its name and the exact port.",
+  look:"PortID / PortDescr. Compare it to the cable map in the ticket.",
+  why:"Labels and memory can be wrong. LLDP is the switch telling you where the cable really lands.",
+  ctx:{port:"It says Ethernet35 but the cable map says Ethernet34. The cable is one port off, on the wrong VLAN. Move the switch end to 34, then ping to prove it."}},
+ {re:/^ping /,does:"Sends ICMP echo requests and waits for replies.",look:"0% packet loss and steady time= values is healthy. Any loss means a problem on the path.",
+  why:"It's the proof step: you don't close a network ticket until the host reaches its gateway.",
+  ctx:{crc:"Some loss here confirms the customer's complaint before you change anything, and 0% loss later proves the fix.",link:"Run it after the reseat: replies mean the fix worked.",port:"Run it after moving the cable: replies mean you're on the right VLAN now."}},
+ {re:/^cat \/proc\/mdstat/,does:"Prints the kernel's live software-RAID status.",
+  look:"[UU] = both halves of the mirror healthy. [U_] = one missing. (F) next to a disk = failed. 'recovery = 37%' = rebuilding.",
+  why:"It shows which disk the array has already given up on.",
+  ctx:{disk:"sdb is marked (F). Your job: confirm with smartctl, remove it from the array, find the bay by serial and locate LED, hot-swap it, add the new disk, and watch this until it shows [UU]."}},
+ {re:/^smartctl/,does:"Asks the drive for its own health self-assessment.",look:"'PASSED' or 'FAILED'. Reallocated or pending sectors climbing are early warnings.",
+  why:"It proves the disk itself is bad (not a cable or controller) before you replace anything.",ctx:{disk:"FAILED on sdb confirms what mdstat said. Two sources agreeing is what you want before pulling a drive."}},
+ {re:/^lsblk/,does:"Lists disks and partitions. With -o NAME,SERIAL it maps Linux names to the serial printed on each sled.",
+  look:"The serial next to sdb. You'll match it against the label on the drive sled.",why:"Linux names like sdb aren't printed on the hardware. The serial is.",
+  ctx:{disk:"Write down sdb's serial. Pulling the wrong drive in a degraded mirror loses the only good copy: an outage."}},
+ {re:/^mdadm .*--remove/,does:"Tells the RAID array to forget this disk.",look:"'hot removed /dev/sdb'.",why:"The array stops using it, so pulling it can't confuse the array or the OS.",
+  ctx:{disk:"Do this before the physical pull. Then light the locate LED and match the serial."}},
+ {re:/^mdadm .*--add/,does:"Adds a new disk to the array and starts copying (rebuilding) the mirror onto it.",look:"'added /dev/sdb'. Then cat /proc/mdstat shows recovery progress.",
+  why:"A new drive does nothing until it's added. The server stays degraded until the rebuild finishes.",ctx:{disk:"Watch mdstat until it reads [UU] before you close the ticket."}},
+ {re:/^mdadm --detail/,does:"Prints everything about the array: members, state, rebuild progress.",look:"State: clean (good) vs degraded; each member's role.",why:"A fuller view than mdstat."},
+ {re:/^ledctl locate=/,does:"Turns on the blue locate LED on that disk's bay.",look:"Walk to the front of the server: one bay should glow blue.",
+  why:"It's your second check on top of matching the serial. Two independent checks before you pull anything.",ctx:{disk:"Pull only the bay that's blue AND whose serial matches."}},
+ {re:/^ledctl locate_off/,does:"Turns the locate LED off.",look:"The blue light goes out.",why:"Leaving it on misleads the next tech."},
+ {re:/^ipmitool (-I \w+ )?sel/,does:"Prints the BMC's System Event Log: hardware events with timestamps, recorded even when the OS is down.",
+  look:"The most recent entries: what failed and when.",why:"It's the server's own black box.",
+  ctx:{psu:"'Power Supply AC lost' on PS2 tells you which supply and when. AC lost usually means no input power (cord or PDU), not a dead supply.",
+   mem:"Correctable ECC entries name the DIMM slot. The DIMM is degrading: replace it before it becomes uncorrectable and crashes the server.",
+   fan:"A fan failure or 'lower critical' RPM entry tells you which fan module."}},
+ {re:/^ipmitool (-I \w+ )?(sdr|sensor)/,does:"Live readings from the BMC's sensors: temperatures, fan RPM, PSU status, voltages.",
+  look:"Anything not 'ok', or a value outside its thresholds.",why:"It shows which part is out of range right now.",
+  ctx:{psu:"PS2 reads 'AC lost': the supply is fine but has no power coming in. Check its cord and which PDU it's plugged into: each PSU must be on a different feed (A and B).",
+   fan:"One fan at 0 RPM while temps rise: that's the module to hot-swap. Then run this again to see RPM back and temps falling."}},
+ {re:/^edac-util/,does:"Reports memory errors caught by ECC, per DIMM slot.",look:"Which slot (like DIMM_B1) has a growing error count.",
+  why:"So you replace exactly that stick, not a random one.",ctx:{mem:"Note the slot. DIMMs aren't hot-swap: shut down cleanly, put on your wrist strap, then swap that slot with a matching RDIMM (not a desktop UDIMM)."}},
+ {re:/^free/,does:"Shows total, used and free memory.",look:"Total should match the full installed amount.",why:"It confirms the OS sees all the RAM after a swap.",
+  ctx:{mem:"After the new DIMM, the total should be back to full. If it's short, the stick isn't seated."}},
+ {re:/^dmesg/,does:"Prints the kernel's message log: hardware events in the order they happened.",look:"Repeated 'Link is Down' / 'Link is Up' means a flapping link. Disk or memory errors show up here too.",
+  why:"It shows the timeline.",ctx:{crc:"Flapping eth0 plus CRC errors: a physical problem on that cable."}},
+ {re:/^(shutdown|poweroff|systemctl poweroff)/,does:"Cleanly stops the OS: it flushes data to disk and stops services before power goes off.",
+  look:"The power LED goes off and the session disconnects.",why:"Pulling power on a running server risks data loss. Some parts (DIMMs, CPUs) are never hot-swap.",
+  ctx:{mem:"DIMMs aren't hot-swappable. Shut down cleanly, then open the lid with your wrist strap on."}},
+ {re:/^uptime/,does:"Shows how long the server has been running and its load average.",look:"A recent reboot nobody planned is a clue. Load far above the CPU count means it's overloaded.",why:"A ten-second sanity check."},
+ {re:/^exit/,does:"Ends your session on the server and returns you to the bastion.",look:"The prompt goes back to tech@bastion.",why:"So your next command doesn't run on the wrong server."},
+ {re:/^ticket/,does:"Reprints your ticket.",look:"Host, location and the symptom.",why:"Re-read the ticket before you touch anything: right server, right rack unit."},
+ {re:/^help/,does:"Lists the commands this sim understands.",look:"",why:"On a real system, try man <command> or <command> --help."}];
+function splitCmd(c){return (c.match(/'[^']*'|"[^"]*"|\S+/g)||[])}
+function explain(cmd,label){if(!cmd)return"";const c=cmd.replace(/\s{3,}.*$/,"").trim(),n=c.replace(/^sudo /,"");const e=CMDX.find(x=>x.re.test(n));if(!e)return"";
+  const parts=splitCmd(c).map(t=>{const k=TOK.find(([re])=>re.test(t));if(!k)return [t,""];const v=k[1];return [t,typeof v==="function"?v(t.match(k[0])):v]});
+  const why=T&&e.ctx&&e.ctx[T.id]||e.why;
+  return `<div class="cx"><div class="cx-l">${esc(label)}</div><code class="cx-c">${esc(c)}</code>
+   <div class="cx-p">${parts.map(([t,m])=>`<div><code>${esc(t)}</code><span>${esc(m||"")}</span></div>`).join("")}</div>
+   <p><b>What it does.</b> ${esc(e.does)}</p><p><b>Why here.</b> ${esc(why)}</p>${e.look?`<p><b>What to look for.</b> ${esc(e.look)}</p>`:""}</div>`}
+const lastCmd=()=>{for(let i=cmdLog.length-1;i>=0;i--){const c=cmdLog[i].c;if(CMDX.some(x=>x.re.test(c.replace(/^sudo /,""))))return c}return null};
+/* draggable, remembers where you put it */
+(function(){const box=$("#noob");if(!box)return;box.classList.add("coach");
+  const pos=store.get("coachPos",null);const apply=p=>{if(!p)return;const x=Math.min(Math.max(8,p.x),innerWidth-120),y=Math.min(Math.max(8,p.y),innerHeight-60);
+    box.style.setProperty("left",x+"px","important");box.style.setProperty("top",y+"px","important");box.style.setProperty("right","auto","important");box.style.setProperty("bottom","auto","important")};
+  if(!MQ.matches)apply(pos);
+  let d=null;box.addEventListener("pointerdown",e=>{if(!e.target.closest(".cx-drag")||MQ.matches)return;const r=box.getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top};box.setPointerCapture(e.pointerId);e.preventDefault()});
+  box.addEventListener("pointermove",e=>{if(!d)return;apply({x:e.clientX-d.dx,y:e.clientY-d.dy})});
+  box.addEventListener("pointerup",()=>{if(!d)return;d=null;const r=box.getBoundingClientRect();store.set("coachPos",{x:r.left,y:r.top})});
+  addEventListener("resize",()=>{if(!MQ.matches)apply(store.get("coachPos",null))})})();
+{let dimT=null;const ci=$("#cmd");if(ci)ci.addEventListener("input",()=>{document.body.classList.add("coachdim");clearTimeout(dimT);dimT=setTimeout(()=>document.body.classList.remove("coachdim"),1400)})}
 
 drawTop();drawQueue();drawRack();drawBench();
 out("Welcome to the night shift. Pick a ticket from the queue, read it, then ssh to the host.\nType 'help' for the commands you can use.","dim");drawTerm();
