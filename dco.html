@@ -335,6 +335,9 @@ body.allviews .noob{position:static!important;width:auto!important;max-height:no
 @media (max-width:899px){.mg{padding:10px}.mgc{max-height:60dvh}body.has3d .grid>section.cartst.tabon{max-height:46dvh}}
 
 /* ---- floating coach ---- */
+.cx-o{margin-top:10px;border-top:1px dashed rgba(61,214,140,.35);padding-top:8px;display:flex;flex-direction:column;gap:8px}
+.cx-r code{display:block;font-family:var(--mono);font-size:11.5px;color:#F2C46B;background:#05140C;border-radius:6px;padding:4px 7px;white-space:pre-wrap;word-break:break-all}
+.cx-r span{display:block;font-size:12.5px;color:#D6F5E3;margin-top:3px;line-height:1.45}
 #noob.coach{transition:opacity .25s}
 body.coachdim #noob.coach:not(:hover){opacity:.18}
 @media (min-width:900px){#noob.coach{width:min(350px,calc(100vw - 32px))!important}}
@@ -879,7 +882,7 @@ function drawTerm(){
 function run(raw){
   if(!raw)return;
   let c=raw.replace(/\s+/g," ").replace(/^sudo /,"");
-  cmdLog.push({c,shell:W.shell});
+  cmdLog.push({c,shell:W.shell,li:lines.length});
   const sv=W.shell!=="bastion"?host(W.shell):null;
   if(c==="help")return out("Bastion: ticket, ssh <host>, ping <ip>, clear\nOn a host: ip link | ip -br link | ip a | ip -s link, ethtool eth0|eth1, ethtool -S eth0, ethtool -m eth1, ping <ip>, lldpctl,\n  cat /proc/mdstat, lsblk -o NAME,SIZE,SERIAL, smartctl -H /dev/sdX, mdadm --detail /dev/md0,\n  mdadm --manage /dev/md0 --remove|--add /dev/sdX, ledctl locate=/dev/sdX | ledctl locate_off=/dev/sdX,\n  ipmitool sel list | ipmitool sdr type 'Power Supply' | ipmitool sensor, edac-util -v, free -h,\n  dmesg | tail, uptime, hostname, shutdown -h now, exit","dim");
   if(c==="clear"){lines.length=0;return}
@@ -1031,8 +1034,9 @@ function noobTick(){
   const box=$("#noob");if(!box)return;
   $$(".nb-hl").forEach(e=>e.classList.remove("nb-hl"));
   if(!T||mode==="dco"){box.hidden=true;return}
+  if(nb.seenCmds!==cmdLog.length){nb.seenCmds=cmdLog.length;nb.lastOpen=true}
   if(mode==="medium"){const lc=lastCmd();if(!lc){box.hidden=true;return}box.hidden=false;
-    box.innerHTML=`<div class="cx-drag" title="Drag to move">⠿ Coach</div><button class="nb-min" id="nbMin" aria-label="${nb.min?"Expand":"Minimize"}">${nb.min?"▲":"▼"}</button>`+(nb.min?`<div class="nb-k">Last command: ${esc(lc)}</div>`:explain(lc,"You just ran"));
+    box.innerHTML=`<div class="cx-drag" title="Drag to move">⠿ Coach</div><button class="nb-min" id="nbMin" aria-label="${nb.min?"Expand":"Minimize"}">${nb.min?"▲":"▼"}</button>`+(nb.min?`<div class="nb-k">Last command: ${esc(lc)}</div>`:explain(lc,"You just ran",outFor(lastEntry())));
     $("#nbMin").onclick=()=>{nb.min=!nb.min;noobTick()};return}
   const st=NOOB[T.id];const resolved=$("#tkState").textContent==="Resolved";
   while(nb.i<st.length&&st[nb.i].ok(nb.since)){nb.i++;nb.since=cmdLog.length;nb.show=false;nb.flash=true;if(matchMedia("(max-width:899px)").matches)nb.min=true}
@@ -1043,7 +1047,7 @@ function noobTick(){
   if(resolved)html=`<div class="nb-k">Ticket closed</div><div class="nb-t">Nice work!</div><p>Pick another ticket on the pager. When these feel easy, switch to Medium.</p>`;
   else if(nb.i>=st.length)html=`<div class="nb-k">Last step</div><div class="nb-t">Close the ticket</div><p>Click the green 'Close ticket' button and pick the root cause.</p>${nb.show?`<div class="nb-show">The answer is: <b>${esc(T.causes[T.cause])}</b></div>`:`<button class="btn small" id="nbShow">Show me</button>`}`;
   else{const c=st[nb.i];const cmd=(c.show.match(/^Type:\s+(.+?)(\s{3}|$)/)||[])[1];const nw=newWords(c.t+" "+c.d+" "+c.show);
-    html=`<div class="nb-k">Step ${nb.i+1} of ${st.length+1}${nb.flash?' <span class="nb-done">✓ done!</span>':""}</div><div class="nb-t">${esc(c.t)}</div>${c.d?`<p>${esc(c.d)}</p>`:""}${nb.show?`<div class="nb-show">${esc(c.show)}</div>${cmd?`<button class="btn small" id="nbFill" style="margin-top:6px">Put it in the terminal (you press Enter)</button>`:""}${cmd?explain(cmd,"This command, explained"):""}`:`<button class="btn small" id="nbShow">Show me how</button>`}${(()=>{const lc=lastCmd();return lc&&(!nb.show||!cmd||lc.replace(/^sudo /,"")!==cmd.replace(/\s{3,}.*$/,"").replace(/^sudo /,""))?`<details class="cx-d"${nb.lastOpen?" open":""}><summary>What your last command meant: <code>${esc(lc)}</code></summary>${explain(lc,"You just ran")}</details>`:""})()}${nw.length?`<div class="nb-words">${nw.map(w=>`<div><b>${esc(w)}</b>: ${esc(WORDS[w])}</div>`).join("")}</div>`:""}`;
+    html=`<div class="nb-k">Step ${nb.i+1} of ${st.length+1}${nb.flash?' <span class="nb-done">✓ done!</span>':""}</div><div class="nb-t">${esc(c.t)}</div>${c.d?`<p>${esc(c.d)}</p>`:""}${nb.show?`<div class="nb-show">${esc(c.show)}</div>${cmd?`<button class="btn small" id="nbFill" style="margin-top:6px">Put it in the terminal (you press Enter)</button>`:""}${cmd?explain(cmd,"This command, explained"):""}`:`<button class="btn small" id="nbShow">Show me how</button>`}${(()=>{const lc=lastCmd();return lc&&(!nb.show||!cmd||lc.replace(/^sudo /,"")!==cmd.replace(/\s{3,}.*$/,"").replace(/^sudo /,""))?`<details class="cx-d"${nb.lastOpen?" open":""}><summary>What your last command meant: <code>${esc(lc)}</code></summary>${explain(lc,"You just ran",outFor(lastEntry()))}</details>`:""})()}${nw.length?`<div class="nb-words">${nw.map(w=>`<div><b>${esc(w)}</b>: ${esc(WORDS[w])}</div>`).join("")}</div>`:""}`;
     nb.cmd=cmd}
   nb.flash=false;
   box.innerHTML=`<div class="cx-drag" title="Drag to move">⠿ Coach</div><button class="nb-min" id="nbMin" aria-label="${nb.min?"Expand":"Minimize"}">${nb.min?"▲":"▼"}</button>`+(nb.min?`<div class="nb-k">Objective ${Math.min(nb.i+1,st.length+1)} of ${st.length+1}${nb.flash?' <span class="nb-done">✓ done!</span>':""}</div><div class="nb-t" style="font-size:18px">${esc(nb.i<st.length?st[nb.i].t:"Close the ticket")}</div>`:html)+`<div class="row" style="margin-top:8px">${nb.min?`<button class="btn small" id="nbOpen">Show me how</button>`:""}<button class="btn small" id="nbRestart">Restart ticket</button></div>`;
@@ -1611,13 +1615,129 @@ const CMDX=[
  {re:/^ticket/,does:"Reprints your ticket.",look:"Host, location and the symptom.",why:"Re-read the ticket before you touch anything: right server, right rack unit."},
  {re:/^help/,does:"Lists the commands this sim understands.",look:"",why:"On a real system, try man <command> or <command> --help."}];
 function splitCmd(c){return (c.match(/'[^']*'|"[^"]*"|\S+/g)||[])}
-function explain(cmd,label){if(!cmd)return"";const c=cmd.replace(/\s{3,}.*$/,"").trim(),n=c.replace(/^sudo /,"");const e=CMDX.find(x=>x.re.test(n));if(!e)return"";
+function explain(cmd,label,ot){if(!cmd)return"";const c=cmd.replace(/\s{3,}.*$/,"").trim(),n=c.replace(/^sudo /,"");const e=CMDX.find(x=>x.re.test(n));if(!e)return"";
   const parts=splitCmd(c).map(t=>{const k=TOK.find(([re])=>re.test(t));if(!k)return [t,""];const v=k[1];return [t,typeof v==="function"?v(t.match(k[0])):v]});
   const why=T&&e.ctx&&e.ctx[T.id]||e.why;
   return `<div class="cx"><div class="cx-l">${esc(label)}</div><code class="cx-c">${esc(c)}</code>
    <div class="cx-p">${parts.map(([t,m])=>`<div><code>${esc(t)}</code><span>${esc(m||"")}</span></div>`).join("")}</div>
-   <p><b>What it does.</b> ${esc(e.does)}</p><p><b>Why here.</b> ${esc(why)}</p>${e.look?`<p><b>What to look for.</b> ${esc(e.look)}</p>`:""}</div>`}
-const lastCmd=()=>{for(let i=cmdLog.length-1;i>=0;i--){const c=cmdLog[i].c;if(CMDX.some(x=>x.re.test(c.replace(/^sudo /,""))))return c}return null};
+   <p><b>What it does.</b> ${esc(e.does)}</p><p><b>Why here.</b> ${esc(why)}</p>${e.look?`<p><b>What to look for.</b> ${esc(e.look)}</p>`:""}${ot?outBlock(ot):""}</div>`}
+function outBlock(ot){const rows=decodeOut(ot);if(!rows.length)return"";return `<div class="cx-o"><div class="cx-l">Reading the output, line by line</div>${rows.map(([l,x])=>`<div class="cx-r"><code>${esc(l)}</code><span>${esc(x)}</span></div>`).join("")}</div>`}
+const lastEntry=()=>{for(let i=cmdLog.length-1;i>=0;i--){const c=cmdLog[i].c;if(CMDX.some(x=>x.re.test(c.replace(/^sudo /,""))))return cmdLog[i]}return null};
+const lastCmd=()=>{const e=lastEntry();return e?e.c:null};
+/* ---------------- reading the output, line by line ---------------- */
+const EVT=[[/AC lost/i,"this power supply has no input power: its cord is unplugged or its PDU feed is off. The supply itself is usually fine."],
+ [/Correctable ECC/i,"the memory's error-correcting code caught a flipped bit and fixed it. Your data is safe for now, but repeats mean the DIMM is failing."],
+ [/Lower Critical going low/i,"the reading dropped below its critical minimum. For a fan that means it has stopped or is failing."],
+ [/Upper Critical going high/i,"the reading went above its critical maximum. For a CPU temperature that means cooling isn't keeping up."]];
+const sev=s=>({ok:"ok = normal",nc:"nc = non-critical: a warning",cr:"cr = CRITICAL",nr:"nr = non-recoverable",ns:"ns = no reading (part missing or sensor off)",na:"na = not applicable"})[s.trim()]||s.trim();
+const OUTX=[
+ // ipmitool sel list
+ [/^\s*\d+ \| [\d/]+ \| [\d:]+ \| (.+?) \| (.+?) \| (Asserted|Deasserted)(?: \| (.+))?$/,m=>{const e=EVT.find(([r])=>r.test(m[2]));
+   return {cols:"Columns: entry # | date | time | sensor (which part) | event (what happened) | Asserted = the problem started (a later 'Deasserted' means it cleared) | sometimes the exact slot.",say:`${m[1]}: "${m[2]}"${m[4]?` on ${m[4]}`:""}. ${e?e[1][0].toUpperCase()+e[1].slice(1):"A hardware event the BMC recorded."}`}}],
+ [/^SEL has no entries/,"The BMC hasn't logged any hardware events, so there's no recorded hardware fault."],
+ // ipmitool sdr type 'Power Supply'
+ [/^(PS\d) Status\s*\| (\w+) \| (\w+)\s*\| ([\d.]+) \| (.+)$/,m=>({cols:"Columns: sensor name | sensor ID (hex) | status (ok, cr = critical, ns = no reading) | entity (which physical part) | state.",say:`Status ${sev(m[3])}. "${m[5]}": ${/AC lost/.test(m[5])?`${m[1]} is installed but has no input power. Check its power cord and which PDU it's plugged into.`:/Not present/.test(m[5])?`${m[1]} isn't installed: the bay is empty.`:`${m[1]} is installed and getting power. Healthy.`}`})],
+ [/^PS Redundancy.*\| (.+)$/,m=>/Fully/.test(m[1])?"Fully Redundant: either PSU can fail (or lose its feed) and the server keeps running.":"Redundancy Lost: the server is running on ONE supply. If that one fails or its feed trips, the server goes down hard."],
+ // ipmitool sensor
+ [/^(CPU\d Temp)\s*\| ([\d.]+)\s*\| degrees C\s*\| (\w+)\s*\|.*\| ([\d.]+) \| ([\d.]+)$/,m=>({cols:`Columns: sensor | current reading | unit | status (ok, nc = warning, cr = critical) | then the alarm thresholds, lower limits first and upper limits last (here ${parseFloat(m[4])} °C = warning, ${parseFloat(m[5])} °C = critical).`,say:`${m[1]} is at ${parseFloat(m[2])} °C, status ${sev(m[3])}. ${m[3].trim()==="ok"?"Normal temperature.":m[3].trim()==="nc"?"Getting hot, close to the warning limit. Cooling is struggling.":"Over the limit: cooling isn't keeping up. Look for a dead fan."}`})],
+ [/^(FAN\d)\s*\| (\S+)\s*\| RPM\s*\| (\w+)\s*\| na \| ([\d.]+)/,m=>({cols:`Columns: fan | speed | RPM | status | lower critical limit (${parseFloat(m[4])} RPM: below that, the BMC calls the fan failed).`,say:`${m[2]} RPM, status ${sev(m[3])}. ${m[2]==="0"?`${m[1]} isn't spinning. This is the module to hot-swap.`:m[2]==="na"?`${m[1]} slot is empty.`:+m[2]>12000?`${m[1]} is spinning extra fast to make up for a dead fan.`:`${m[1]} is spinning normally.`}`})],
+ // ip link
+ [/^1: lo:/,"lo is the loopback interface: the server talking to itself. Ignore it when troubleshooting."],
+ [/^\d+: (eth\d): <([^>]*)> mtu (\d+) state (\w+)/,m=>{const f=m[2].split(",");const lu=f.includes("LOWER_UP");return `${m[1]}: inside < > are flags. UP = the OS has the port enabled. ${lu?"LOWER_UP = a physical signal is present (cable connected and lit).":"No LOWER_UP = enabled, but no physical signal: check the cable and the switch end."} mtu ${m[3]} = biggest packet allowed (9001 = jumbo frames). state ${m[4]}: ${m[4]==="UP"?"working link.":"no working link."}`}],
+ [/^\s*link\/ether (\S+)/,m=>`The port's MAC address (${m[1]}), its burned-in hardware address.`],
+ // ip -br
+ [/^lo\s+UNKNOWN/,"Loopback (the server talking to itself). Ignore it."],
+ [/^(eth\d)\s+(UP|DOWN)\s+(\S+)$/,m=>({cols:"Columns: interface | state | IP address/prefix (/24 = a 255.255.255.0 subnet, 256 addresses).",say:`${m[1]} is ${m[2]}${m[2]==="DOWN"?" (no working link)":""}, address ${m[3]}.`})],
+ // ip a
+ [/^\s*inet (\S+) (?:brd (\S+) )?scope (\w+) (\S+)/,m=>`IPv4 address ${m[1]} on ${m[4]}${m[2]?`, broadcast ${m[2]}`:""}. scope ${m[3]} = reachable from other machines.`],
+ // ethtool
+ [/^Settings for (eth\d)/,m=>`What the NIC driver reports for ${m[1]}.`],
+ [/^\s*Speed: (.+)/,m=>/Unknown/.test(m[1])?"Speed: Unknown! means no link, so nothing was negotiated.":`Negotiated speed ${m[1]} (25000Mb/s = 25 Gbps, what this NIC should run at).`],
+ [/^\s*Duplex: (.+)/,m=>/Full/.test(m[1])?"Full duplex: it sends and receives at the same time. Normal.":"Duplex unknown: there's no link."],
+ [/^\s*Port: (.+)/,m=>/Copper/i.test(m[1])?"Direct Attach Copper: a DAC cable (copper twinax with the plugs built on).":"FIBRE: this port uses an optic (SFP) and a fiber patch cable."],
+ [/^\s*Link detected: (\w+)/,m=>m[1]==="yes"?"Link detected: yes. There's a physical connection.":"Link detected: no. No physical connection: unplugged, loose, broken cable, dead optic, or the switch end."],
+ // ethtool -m
+ [/Identifier\s*: (.+)/,m=>`Module type: ${m[1]}. The plug-in transceiver is an SFP-family optic.`],
+ [/Connector\s*: (.+)/,"The fiber connector type on the optic: LC (the small square duplex connector)."],
+ [/Transceiver type\s*: (.+)/,"25GBASE-SR: 25 Gbps over multimode fiber, Short Reach (about 100 m on OM4, the aqua cable)."],
+ [/Vendor name/,"Who made the optic."],
+ [/Vendor SN\s*: (\S+)/,m=>`The optic's serial number (${m[1]}). Write it on the RMA tag when you return it.`],
+ [/Module temperature\s*: ([\d.]+)/,m=>`The optic's temperature, ${m[1]} °C. Roughly 20 to 70 °C is normal.`],
+ [/Laser output power\s*: (.+)/,m=>/^0\.0000|-inf/.test(m[1])?"TX: the light this optic is sending. 0 mW / -inf dBm means the laser is off: this optic is dead. Replace it.":`TX: the light this optic is sending (${m[1]}). Around -1 to -7 dBm is healthy for SR. dBm is a log scale: 0 dBm = 1 mW, -3 dBm is about half that.`],
+ [/Receiver signal.*: (.+)/,m=>`RX: the light arriving from the far end (${m[1]}). If TX is fine but RX is very low (below about -10 dBm), suspect the fiber, a dirty connector, or the far-end optic.`],
+ // ethtool -S
+ [/^NIC statistics/,"The NIC's hardware counters since boot."],
+ [/^\s*rx_packets: (\d+)/,"Total packets received since boot."],
+ [/^\s*tx_packets: (\d+)/,"Total packets sent since boot."],
+ [/^\s*rx_crc_errors: (\d+)/,m=>+m[1]?`${m[1]} frames arrived with a bad checksum: damaged in transit. Run it again: if it climbs, it's happening now (bad cable, dirty optic or bad port).`:"0 CRC errors: no damaged frames. The cable is good."],
+ [/^\s*rx_length_errors: (\d+)/,"Frames with the wrong size. 0 is normal."],
+ [/^\s*link_down_events: (\d+)/,m=>+m[1]?`The link dropped ${m[1]} times: it's flapping. That points at the physical layer.`:"The link hasn't dropped. Stable."],
+ // ip -s link
+ [/^\s*RX:\s+bytes/,"Header for received traffic: bytes, packets, errors, dropped, missed, multicast."],
+ [/^\s*TX:\s+bytes/,"Header for sent traffic: bytes, packets, errors, dropped, carrier (lost signal), collisions."],
+ [/^\s*(\d{6,})\s+(\d+)\s+(\d+)\s+(\d+)/,m=>+m[3]?`${m[3]} errors in this direction. Non-zero and growing means damaged frames.`:"No errors in this direction."],
+ // lldpctl
+ [/^-{10,}$/,null],[/^LLDP neighbors/,"LLDP: switches announce who they are on each port. This is what the switch told you."],
+ [/^\(none on eth0/,"Nothing heard: no link, so the switch can't announce itself. Fix the physical link first."],
+ [/^Interface:\s+(\S+), via: LLDP/,m=>`Heard on your port ${m[1].replace(",","")}.`],
+ [/^\s*Chassis:|^\s*Port:$/,null],
+ [/SysName:\s+(\S+)/,m=>`The switch's name: ${m[1]}, the top-of-rack switch for R07.`],
+ [/PortID:\s+ifname (\S+)/,m=>`The switch port your cable is actually plugged into: ${m[1]}. Compare it to the cable map.`],
+ [/PortDescr:\s+(.+)/,m=>/reserved/.test(m[1])?`The network team's description of that port says it belongs to ${m[1]}: a different server. You're in the wrong port.`:`The port's description matches this server (${m[1]}). Right port.`],
+ // mdstat
+ [/^Personalities : (.+)/,"The RAID types loaded in the kernel. raid1 = mirroring."],
+ [/^md0 : active raid1 (.+)/,m=>`Array md0 is a mirror (raid1) made of: ${m[1]}. The [0] and [1] are each disk's slot in the array.${/\(F\)/.test(m[1])?" (F) = that disk FAILED. The array stopped using it.":""}`],
+ [/blocks super [\d.]+ \[(\d)\/(\d)\] \[([U_]+)\]/,m=>`Size in 1K blocks, metadata version, then [${m[1]}/${m[2]}] = ${m[1]} disks expected, ${m[2]} working, and [${m[3]}]: one letter per disk, U = up, _ = missing. ${m[3]==="UU"?"Fully healthy.":"Degraded: running on one copy. If that disk dies too, the data is gone."}`],
+ [/recovery = ([\d.]+)%.*finish=(\S+)/,m=>`Rebuilding: copying the good disk onto the new one. ${m[1]}% done, about ${m[2]} left. Don't close the ticket until it shows [UU].`],
+ [/^unused devices/,"Disks not in any array. none is normal."],
+ // lsblk
+ [/^NAME\s+SIZE\s+SERIAL/,"Columns: Linux name | size | the serial number printed on the drive sled."],
+ [/^(sd\w)\s+(\S+)\s+(\S+)$/,m=>`${m[1]} is the ${m[2]} disk with serial ${m[3]}. That serial is what you match on the sled before you pull it.`],
+ [/^md0\s+/,"md0 is the RAID array itself (a virtual disk built from the two real ones)."],
+ // smartctl
+ [/START OF READ SMART/,null],
+ [/overall-health.*: (\w+)/,m=>m[1]==="PASSED"?"PASSED: the drive's own self-check says it's healthy.":"FAILED: the drive itself says it's dying. Replace it."],
+ [/Drive failure expected/,"The drive predicts it will fail very soon. Treat it as already failed."],
+ [/^\s*(\d+) (\w+)\s+0x\w+\s+(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+\S+\s+(\S+)\s+(\d+)/,m=>`Attribute ${m[1]} ${m[2]}: VALUE ${+m[3]}, WORST ${+m[4]}, THRESH ${+m[5]} (when VALUE drops below THRESH, the attribute fails). ${m[6]} means it predicts failure. RAW ${m[8]} = sectors that went bad and were remapped to spares. Thousands means the disk is wearing out.`],
+ [/Serial Number: (\S+)/,m=>`The drive's serial (${m[1]}). Match it to the label on the sled.`],
+ // mdadm
+ [/Raid Level : (\w+)/,"raid1 = a mirror: two disks with identical data."],
+ [/State : (.+)/,m=>/degraded/.test(m[1])?"clean, degraded: the data is consistent, but a member is missing or failed.":"clean: every member is present and in sync. Healthy."],
+ [/Number\s+Major\s+Minor\s+RaidDevice\s+State/,"Columns: slot # | device numbers the kernel uses | position in the array | state."],
+ [/active sync\s+(\S+)/,m=>`${m[1]} is a healthy member, in sync.`],[/faulty\s+(\S+)/,m=>`${m[1]} has failed.`],[/removed$/,"That slot is empty: the disk was removed from the array."],
+ [/hot removed (\S+)/,m=>`The array has let go of ${m[1]}. Now it's safe to pull it physically.`],[/mdadm: added (\S+)/,m=>`${m[1]} joined the array and the rebuild starts. Watch cat /proc/mdstat.`],
+ // edac
+ [/mc(\d): csrow(\d+): (DIMM_\w+): (\d+) Corrected Errors/,m=>`Memory controller ${m[1]}, chip-select row ${m[2]} (its internal number for the slot), slot ${m[3]} (the label printed on the motherboard): ${m[4]} errors the ECC caught and fixed. Replace ${m[3]}.`],
+ [/(\d+) Uncorrected Errors/,m=>+m[1]?"Uncorrected errors mean data was corrupted. That's an emergency.":"0 uncorrected: no data has been corrupted yet. Fix it before that changes."],
+ [/No errors to report/,"No memory errors. The DIMMs are healthy."],
+ // free
+ [/^\s+total\s+used\s+free/,"Columns: total | in use | free."],
+ [/^Mem:\s+(\S+)/,m=>`Total RAM the OS sees: ${m[1]} (Gi = gibibytes). After a DIMM swap it should be the full amount again.`],
+ [/^Swap:/,"Swap is disk used as overflow memory. 0B means none is set up, which is common on servers."],
+ // dmesg
+ [/^\[\s*([\d.]+)\] ice \S+ (eth\d): NIC Link is (Down|up.*)/,m=>`[${m[1]}] = seconds since boot. ice is the Intel NIC driver. ${m[2]} link went ${/Down/.test(m[3])?"DOWN":"back up"}. Down, up, down, up in a row = a flapping link.`],
+ [/failed command: READ FPDMA/,"The disk failed to complete a read."],[/I\/O error, dev (\w+), sector (\d+)/,m=>`${m[1]} couldn't read sector ${m[2]}: a bad spot on the disk.`],
+ [/md\/raid1:md0: Disk failure on (\w+)/,m=>`The RAID kicked ${m[1]} out of the mirror after those errors.`],
+ [/EDAC MC0: .*\((DIMM_\w+)\)/,m=>`A correctable memory error on ${m[1]}.`],[/temperature above threshold, cpu clock throttled/,"The CPU got too hot and slowed itself down to protect itself. Users feel this as slowness."],
+ [/Linux version/,"Boot message. No recent errors listed here is good news."],
+ // uptime
+ [/up ([\w ]+?),\s+[\d:]+,\s+(\d+) users?,\s+load average: ([\d.]+), ([\d.]+), ([\d.]+)/,m=>`Up ${m[1]} since the last boot. ${m[2]} user logged in. Load average over 1, 5 and 15 minutes: ${m[3]}, ${m[4]}, ${m[5]}. Compare with the CPU core count: far below it means the server is barely busy.`],
+ // ping
+ [/^PING (\S+) 56\(84\)/,m=>`Pinging ${m[1]}: 56 bytes of data per packet (84 with headers).`],
+ [/^64 bytes from \S+ icmp_seq=(\d+) ttl=(\d+) time=([\d.]+)/,m=>`A reply. icmp_seq=${m[1]} is the packet number (gaps in the numbers = lost packets). ttl=${m[2]} = hops left. time=${m[3]} ms round trip${+m[3]>5?": a big spike next to ~0.2 ms replies, another sign of trouble":""}.`],
+ [/Destination Host Unreachable/,"Your server couldn't even reach the gateway on its own network: no link, or the cable is on the wrong VLAN."],
+ [/ping statistics/,null],
+ [/(\d+) packets transmitted, (\d+) received.*?(\d+)% packet loss/,m=>`${m[1]} sent, ${m[2]} came back: ${m[3]}% lost. ${+m[3]===0?"Clean.":+m[3]===100?"Nothing gets through.":"Intermittent loss: matches a damaged cable or flapping link."}`],
+ // ssh / misc
+ [/^Linux (\S+) (\S+) (\S+)/,m=>`The login banner: host ${m[1]}, Linux kernel ${m[2]}, CPU architecture ${m[3]}. You're on the server now.`],
+ [/Connected over the management network/,"The management network is separate from the data network, which is why you can log in even when eth0 is down."],
+ [/No route to host/,"The server isn't answering at all: it's powered off or crashed."],
+ [/Broadcast message/,"A warning sent to everyone logged in."],[/closed by remote host/,"The server ended your session because it's going down."],
+ [/Locate LED on/,"Go to the front: the bay blinking blue is the one."]];
+function decodeOut(text){const rows=[],seen=new Set();for(const ln of String(text).split("\n")){if(!ln.trim())continue;const r=OUTX.find(([re])=>re.test(ln));if(!r||r[1]===null)continue;
+  const m=ln.match(r[0]);let x=typeof r[1]==="function"?r[1](m):r[1];if(x&&typeof x==="object"){x=seen.has(r)?x.say:x.cols+" "+x.say;seen.add(r)}rows.push([ln.trim(),x])}return rows.slice(0,14)}
+function outFor(e){if(!e||e.li==null)return"";const res=[];for(let i=e.li;i<lines.length;i++){const l=lines[i];if(l.c==="whyl")continue;if(/^tech@\S+:~\$/.test(l.t))break;res.push(l.t)}return res.join("\n")}
+
 /* draggable, remembers where you put it */
 (function(){const box=$("#noob");if(!box)return;box.classList.add("coach");
   const pos=store.get("coachPos",null);const apply=p=>{if(!p)return;const x=Math.min(Math.max(8,p.x),innerWidth-120),y=Math.min(Math.max(8,p.y),innerHeight-60);
