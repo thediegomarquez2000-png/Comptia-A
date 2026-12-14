@@ -2192,5 +2192,1169 @@ out("Welcome to the night shift. Pick a ticket from the queue, read it, then ssh
 if(!store.get("seenIntro",0))setTimeout(intro,300);
 })();
 </script>
+<script id="hl-js">(function(){"use strict";
+/* ===== Home lab tier: styles ===== */
+const HLCSS=`
+.career-wrap{width:100%;order:-1}
+.career{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:12.5px;margin:0 0 6px}
+.career button{font:inherit;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);cursor:pointer}
+.career button.on{background:var(--amber);color:#1a1205;border-color:var(--amber);font-weight:700}
+.career button.lock{opacity:.6}
+.career .arr{color:var(--muted)}
+body.hl-on{overflow:hidden}
+.hl{position:fixed;inset:0;z-index:500;background:var(--bg);color:var(--ink);overflow:auto;font-family:var(--body)}
+.hl[hidden]{display:none}
+.hl-wrap{max-width:1500px;margin:0 auto;padding:10px 16px 70px}
+.hl-head{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px}
+.hl-tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.hl-tr h2{margin:0;font-family:var(--display);font-size:22px}
+.hl-hr{margin-left:auto;display:flex;gap:8px;align-items:center}
+.hl .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.hl .seg button{font:inherit;font-size:13px;padding:5px 10px;background:var(--sunk);color:var(--ink);border:0;cursor:pointer}
+.hl .seg button.on{background:var(--green);color:#06140b;font-weight:700}
+.hl-grid{display:grid;grid-template-columns:250px minmax(0,1fr) 330px;gap:12px;align-items:start}
+.hl-path,.hl-coach{position:sticky;top:8px;max-height:calc(100vh - 30px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+.hl-stage{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.hl-prog{font-size:13px;margin-bottom:8px}
+.hl-bar{height:6px;background:var(--sunk);border-radius:4px;margin-top:5px;overflow:hidden}.hl-bar i{display:block;height:100%;background:var(--green)}
+.hl-lv{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;font:inherit;background:none;border:1px solid transparent;border-radius:8px;padding:6px;color:var(--ink);cursor:pointer;position:relative}
+.hl-lv:hover{background:var(--sunk)}.hl-lv.on{border-color:var(--amber);background:var(--sunk)}
+.hl-lv .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--sunk);display:grid;place-items:center;font-size:12px;font-weight:700;border:1px solid var(--line)}
+.hl-lv b{display:block;font-size:13px}.hl-lv small{color:var(--muted);font-size:11.5px}
+.hl-lv em{position:absolute;right:6px;top:6px;font-style:normal;font-size:10.5px;background:var(--green);color:#06140b;border-radius:6px;padding:1px 5px}
+.hl-goal h3{margin:2px 0 4px;font-family:var(--display)}.hl-goal p{margin:0 0 8px;color:var(--muted)}
+.hl-lvl,.hl-k{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.hl-stabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.hl-stabs button{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);cursor:pointer;position:relative}
+.hl-stabs button.on{border-color:var(--cyan);box-shadow:inset 0 -2px 0 var(--cyan)}
+.hl-stabs button.next i{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--green);animation:hlblink 1s infinite}
+@keyframes hlblink{50%{opacity:.2}}
+.hl-plat{font-size:12.5px;color:var(--cyan);background:var(--sunk);border-radius:6px;padding:5px 8px;margin-bottom:8px}
+.hl .ok{color:var(--green)}.hl .bad{color:var(--red)}.hl .muted{color:var(--muted)}
+/* picker */
+.hl-pick{display:grid;gap:10px}
+.hl-cat{border:1px solid var(--line);border-radius:10px;padding:8px;margin:0}.hl-cat legend{font-weight:700;padding:0 4px}
+.hl-opt{display:block;width:100%;text-align:left;font:inherit;font-size:13px;background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin:4px 0;cursor:pointer}
+.hl-opt.on{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+.hl-pickbar{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:8px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hl-chk{display:grid;gap:4px;margin-top:8px}
+.hl-r{font-size:13px;padding:6px 8px;border-radius:6px;background:var(--sunk);border-left:3px solid var(--line)}
+.hl-r.bad{border-color:var(--red)}.hl-r.warn{border-color:var(--amber)}.hl-r.ok{border-color:var(--green)}
+/* bench */
+.hl-bench{display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px}
+.hl-trayl{display:flex;flex-direction:column;gap:5px}
+.hl-tray{font:inherit;font-size:12.5px;text-align:left;padding:7px 8px;border-radius:8px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);cursor:pointer}
+.hl-tray.held{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}
+.hl-tray:disabled{opacity:.4;text-decoration:line-through;cursor:default}
+.hl-held{font-size:13px;margin:6px 0;padding:6px 8px;background:var(--sunk);border-radius:6px}
+.hl-board{overflow:auto}
+.hl-svg{width:100%;max-width:760px;height:auto;display:block}
+.hl-case{fill:#2a2d33;stroke:#555}.hl-pcb{fill:#1f3a2b;stroke:#3d6b50}.hl-deco{fill:#3a3f46}.hl-tri{fill:#F2C46B}
+.hl-z{cursor:pointer}.hl-z rect{fill:rgba(255,255,255,.06);stroke:#8a9099;stroke-dasharray:4 3}
+.hl-z:hover rect,.hl-z:focus rect{stroke:var(--amber);fill:rgba(242,196,107,.12)}
+.hl-z.filled rect{fill:#5b6573;stroke:#9aa6b4;stroke-dasharray:none}
+.hl-z text,.hl-svg .cap{fill:#e8ecf1;font-size:11px;font-family:var(--mono)}.hl-svg .sm{font-size:9px;fill:#c3cad3}
+.hl-orient{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+/* POST + monitor */
+.hl-post{display:grid;gap:10px}
+.hl-pcard{background:var(--sunk);border-radius:10px;padding:10px}
+.hl-led{display:inline-block;padding:3px 8px;margin:2px;border-radius:5px;background:#333;color:#999;font-family:var(--mono);font-size:12px}
+.hl-led.lit{background:#ff5a3c;color:#fff;box-shadow:0 0 10px #ff5a3c}
+.hl-mon{background:#000;color:#cfd;font-family:var(--mono);font-size:13px;border:8px solid #222;border-radius:8px;min-height:120px;padding:10px;white-space:pre-wrap}
+.hl-mon.off{color:#555}
+/* BIOS */
+.hl-bios{background:#0b1a3a;color:#d8e2ff;font-family:var(--mono);font-size:13px;border-radius:8px;padding:10px}
+.hl-btabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid #3a5aa0;padding-bottom:6px}
+.hl-btabs button{font:inherit;background:none;color:#9fb3e8;border:0;padding:4px 8px;cursor:pointer}.hl-btabs button.on{background:#d8e2ff;color:#0b1a3a}
+.hl-bbody{padding:8px 0;min-height:160px}
+.hl-brow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:5px 0;border-bottom:1px dotted #2c4680}
+.hl-bios select,.hl-bios button{font:inherit;background:#13295a;color:#fff;border:1px solid #3a5aa0;padding:3px 6px;border-radius:4px;cursor:pointer}
+.hl-border{margin:6px 0;padding-left:22px}.hl-border li{margin:4px 0}
+.hl-bfoot{border-top:1px solid #3a5aa0;padding-top:6px;display:flex;flex-wrap:wrap;gap:6px;color:#9fb3e8}
+/* installer */
+.hl-inst{background:#300a24;color:#eee;font-family:var(--mono);font-size:13px;border-radius:8px;padding:12px;min-height:300px}
+.hl-ititle{background:#e95420;color:#fff;padding:4px 8px;margin:-12px -12px 10px;border-radius:8px 8px 0 0;font-weight:700}
+.hl-ibody{display:grid;gap:6px}
+.hl-iopt{padding:5px 8px;border:1px solid transparent;cursor:pointer;border-radius:3px}.hl-iopt.on{border-color:#e95420;background:#4a1438}
+.hl-ipre{white-space:pre-wrap;margin:0;font:inherit}
+.hl-ilv input,.hl-ifl input{font:inherit;background:#1b0614;color:#fff;border:1px solid #888;padding:3px 6px;max-width:100%}
+.hl-ifl{display:grid;gap:2px;margin:4px 0}
+.hl-ibtns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.hl-ib{font:inherit;background:#5a2148;color:#fff;border:1px solid #aaa;padding:4px 10px;cursor:pointer}.hl-ib.go{background:#e95420;border-color:#e95420}
+.hl-iconfirm{border:2px solid #e95420;padding:10px;background:#1b0614}
+/* desk */
+.hl-desk{display:grid;gap:10px}
+.hl-ports{display:flex;flex-wrap:wrap;gap:6px}
+.hl-port{font:inherit;font-family:var(--mono);font-size:12px;padding:10px 10px 6px;border:2px solid #556;border-radius:4px;background:#1b1e23;color:#ddd;cursor:pointer;min-width:58px;position:relative}
+.hl-port.wan{border-color:#2a7fd4}.hl-port.in{box-shadow:inset 0 0 0 3px var(--cyan)}.hl-port.held{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}
+.hl-port i{position:absolute;top:2px;width:6px;height:6px;border-radius:50%;background:#333}.hl-port i.grn{background:#3dff6a;animation:hlblink .6s infinite}.hl-port i.amb{background:#ffb02e}
+/* router */
+.hl-browser{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;color:#222}
+.hl-url{background:#eceef1;padding:6px 10px;font-size:12.5px;color:#555;font-family:var(--mono);border-bottom:1px solid #ccc}
+.hl-rbody{padding:12px;display:grid;gap:8px}
+.hl-rnav{display:flex;flex-wrap:wrap;gap:4px}.hl-rnav button{font:inherit;font-size:13px;border:1px solid #bbb;background:#f6f6f6;color:#222;padding:4px 10px;border-radius:5px;cursor:pointer}.hl-rnav button.on{background:#2a7fd4;color:#fff;border-color:#2a7fd4}
+.hl-browser input{font:inherit;border:1px solid #aaa;border-radius:4px;padding:4px 6px;background:#fff;color:#222;max-width:100%}
+.hl-browser button{cursor:pointer}
+.hl-tbl{border-collapse:collapse;width:100%;font-size:12.5px}.hl-tbl th,.hl-tbl td{border-bottom:1px solid #ddd;padding:5px;text-align:left}
+.hl-tbl code{font-family:var(--mono)}
+.hl-rform{display:grid;gap:6px;max-width:420px}
+.hl-sticker{background:#f4f1e6;color:#222;border:1px dashed #999;border-radius:6px;padding:8px;font-family:var(--mono);font-size:12.5px;max-width:280px}
+.hl-browser .ok{color:#18803c}.hl-browser .bad{color:#c62828}.hl-browser .muted{color:#666}
+/* phone */
+.hl-phone{width:300px;max-width:100%;margin:0 auto;border:10px solid #111;border-radius:28px;background:#fafafa;color:#222;overflow:hidden;min-height:460px;display:flex;flex-direction:column}
+.hl-sbar{display:flex;justify-content:space-between;width:100%;font:inherit;font-size:12px;padding:6px 12px;background:#eee;border:0;color:#222;cursor:pointer}
+.hl-pscr{flex:1;padding:10px;display:grid;align-content:start;gap:8px}
+.hl-prow{display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid #ddd;font-size:14px}
+.hl-purl{display:flex;gap:4px}.hl-purl input{flex:1;min-width:0;font:inherit;font-size:14px;border:1px solid #bbb;border-radius:16px;padding:5px 10px;background:#fff;color:#222}
+.hl-ppage{font-size:13px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px}
+.hl-phone .muted{color:#666}
+/* terminal */
+.hl-usb{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:13px}
+.hl-term{background:#0c0f12;border:1px solid #2b3138;border-radius:10px;padding:8px;font-family:var(--mono);font-size:13px;color:#d7e0e8}
+.hl-tout{height:min(52vh,440px);overflow:auto;white-space:pre}
+.hl-tout .echo{color:#fff;font-weight:600}.hl-tout .err{color:#ff7b72}.hl-tout .ok{color:#7ee787}.hl-tout .dim{color:#8b949e}.hl-tout .hint{color:#F2C46B}
+.hl-tin{display:flex;gap:4px;align-items:center;border-top:1px solid #2b3138;padding-top:6px;margin-top:4px}
+.hl-tin span{color:#7ee787;white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+.hl-tin input{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:inherit;font-size:16px;outline:none}
+.hl-chips{display:flex;gap:6px;overflow-x:auto;padding-top:6px}
+.hl-chip{flex:none;font:inherit;font-size:12px;border:1px solid #2b3138;background:#161b22;color:#d7e0e8;border-radius:999px;padding:4px 9px;cursor:pointer}.hl-chip.next{border-color:var(--green)}
+/* coach */
+.hl-ch{display:flex;gap:6px;align-items:center;font-weight:700;margin-bottom:8px}.hl-sc{margin-left:auto;font-size:12.5px;color:var(--muted)}
+.hl-step{background:var(--sunk);border-left:4px solid var(--green);border-radius:8px;padding:10px}
+.hl-step .hl-t{font-size:17px;font-weight:700;margin:2px 0 4px}.hl-step p{margin:0 0 8px;font-size:13.5px}
+.hl-step .lnk{font:inherit;background:none;border:0;color:var(--cyan);text-decoration:underline;cursor:pointer;padding:0}
+.hl-show{background:var(--panel);border:1px dashed var(--green);border-radius:6px;padding:7px;font-family:var(--mono);font-size:12.5px;margin:6px 0;white-space:pre-wrap}
+.hl-list{padding-left:20px;font-size:13px}.hl-list li.d{color:var(--muted);text-decoration:line-through}.hl-list li.c{font-weight:700;color:var(--green)}
+.hl-feed{margin-top:8px;font-size:12.5px;display:grid;gap:4px}.hl-feed div{padding:5px 7px;border-radius:6px;background:var(--sunk)}.hl-feed .bad{border-left:3px solid var(--red);color:var(--ink)}
+.hl-x{margin-top:10px}.hl-x summary{cursor:pointer;font-weight:700;font-size:13px}
+.hl-cx{font-size:13px;margin-top:8px}.hl-cx p{margin:5px 0}
+.hl-cc{display:block;background:#0c0f12;color:#7ee787;padding:5px 7px;border-radius:6px;font-family:var(--mono);margin:4px 0;word-break:break-all}
+.hl-try{font-size:11.5px;color:var(--cyan);margin:3px 0}
+.hl-parts div,.hl-rows div{display:grid;grid-template-columns:minmax(70px,auto) 1fr;gap:6px;padding:2px 0;border-bottom:1px dotted var(--line)}
+.hl-parts code,.hl-rows code{font-family:var(--mono);font-size:11.5px;color:var(--amber);word-break:break-all}
+.hl-rows span,.hl-parts span{font-size:12.5px}
+/* toast, modal, guide */
+.hl-toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);max-width:min(560px,92vw);background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--cyan);border-radius:8px;padding:8px 12px;font-size:13.5px;z-index:530;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.hl-toast.bad{border-left-color:var(--red);color:var(--ink)}.hl-toast[hidden]{display:none}
+.hl-modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:520;padding:16px}
+.hl-mcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;max-width:560px;width:100%;max-height:88vh;overflow:auto}
+.hl-mcard h3{margin:4px 0;font-family:var(--display)}.hl-mcard h4{margin:12px 0 4px}.hl-mcard ul{margin:0;padding-left:20px;font-size:13.5px}
+.hl-mbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
+.hl-gcard{max-width:760px}.hl-gh{display:flex;justify-content:space-between;align-items:center}
+.hl-gt{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.hl-gt button{font:inherit;font-size:13px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);cursor:pointer}.hl-gt button.on{border-color:var(--cyan);color:var(--cyan)}
+.hl-gq{width:100%;font:inherit;font-size:16px;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);margin-bottom:8px;box-sizing:border-box}
+.hl-g{border-bottom:1px solid var(--line);padding:6px 0}.hl-g summary{cursor:pointer;font-weight:600;font-size:13.5px}.hl-g p{margin:6px 0 2px;font-size:13.5px}
+.hl-bp{padding-left:18px}.hl-bp pre{white-space:pre-wrap;font-family:var(--body);margin:0 0 8px;font-size:13.5px}
+.hl-gcard .hl-tbl{color:var(--ink)}.hl-gcard .hl-tbl th,.hl-gcard .hl-tbl td{border-color:var(--line)}
+.hl-foot{font-size:12px;margin-top:12px}
+.hl-mtabs{display:none}
+@media (max-width:1150px){.hl-grid{grid-template-columns:220px minmax(0,1fr)}.hl-coach{grid-column:1/-1;position:static;max-height:none}}
+@media (max-width:899px){
+ .hl-wrap{padding:8px 12px 74px}
+ .hl-tr span.muted{display:none}
+ .hl-grid{display:block}
+ .hl-grid>*{display:none;position:static;max-height:none}
+ .hl-grid[data-pane=path] .hl-path,.hl-grid[data-pane=work] .hl-stage,.hl-grid[data-pane=coach] .hl-coach{display:block}
+ .hl-mtabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:510;background:var(--panel);border-top:1px solid var(--line)}
+ .hl-mtabs button{flex:1;font:inherit;padding:12px 4px;background:none;border:0;color:var(--muted);cursor:pointer}.hl-mtabs button.on{color:var(--ink);font-weight:700;box-shadow:inset 0 3px 0 var(--amber)}
+ .hl-bench{grid-template-columns:1fr}.hl-trayl{flex-direction:row;flex-wrap:wrap}
+ .hl-board{overflow-x:auto}.hl-svg{min-width:520px}
+ body.hl-typing .hl-mtabs,body.hl-typing .hl-head,body.hl-typing .hl-goal,body.hl-typing .hl-stabs,body.hl-typing .hl-foot,body.hl-typing .hl-toast{display:none}
+ body.hl-typing .hl-wrap{padding-bottom:6px}
+ body.hl-typing .hl-tout{height:calc(var(--hlvh,60vh) - 170px)}
+ .hl-tout{font-size:12px}
+}`;
 
-<script>if("serviceWorker" in navigator&&location.protocol==="https:"&&location.hostname!=="localhost"){navigator.serviceWorker.register("sw.js").catch(function(){})}</script></body></html>
+/* ===== Home lab tier: data ===== */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const st={get(k,d){try{const v=localStorage.getItem("hl:"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("hl:"+k,JSON.stringify(v))}catch(e){}}};
+const MQ=matchMedia("(max-width: 899px)");
+
+/* Fixed facts of the home network (all private addresses) */
+const NET={gw:"192.168.1.1",pool:[100,199],laptop:"192.168.1.104",phone:"192.168.1.112",tv:"192.168.1.118",
+  dhcpSrv:"192.168.1.137",newDhcp:"192.168.1.142",fixed:"192.168.1.50",
+  mac:"3c:7c:3f:5a:21:9e",ll:"fe80::3e7c:3fff:fe5a:219e/64",lapMac:"a4:c3:f0:6e:12:7b",phoneMac:"d2:41:9a:03:5c:e1",tvMac:"70:2c:1f:88:40:0a",
+  sticker:"K7m-2Qx9",iso:"ubuntu-24.04.1-live-server-amd64.iso"};
+const usr=()=>st.get("user","lab"),hst=()=>st.get("host","homelab");
+
+/* Where you are typing: shown on every station so platforms never mix */
+const PLAT={
+ picker:"🛒 Shopping. No operating system yet.",
+ bench:"🔧 Hardware. No operating system yet.",
+ post:"🔧 Hardware. No operating system yet.",
+ laptop:"🐧 Linux · bash shell · your laptop (Ubuntu 24.04 desktop)",
+ bios:"⚙️ UEFI firmware (the BIOS). It runs before any operating system.",
+ installer:"🐧 Ubuntu Server installer, on the server's monitor",
+ desk:"🔧 Hardware: cables, buttons and lights",
+ console:"🐧 Linux · bash shell · the server's own monitor and keyboard (Ubuntu 24.04 Server)",
+ router:"🌐 Your router's settings page, in your laptop's web browser",
+ phone:"📱 Android phone · web browser"};
+const SLABEL={picker:"Parts",bench:"Workbench",post:"Workbench",laptop:"Laptop terminal",bios:"BIOS",installer:"Installer",desk:"Desk",console:"Server console",router:"Router page",phone:"Phone"};
+
+/* ---------- parts for level 1 ---------- */
+const PARTS={
+ cpu:{label:"CPU",req:true,o:[
+  {id:"c1",n:"6-core, socket AM4, 65 W, integrated graphics, stock cooler included",sock:"AM4",w:65,igpu:true,cooler:true,p:130},
+  {id:"c2",n:"6-core, socket AM4, 65 W, NO integrated graphics, stock cooler included",sock:"AM4",w:65,igpu:false,cooler:true,p:100},
+  {id:"c3",n:"6-core, socket LGA1700, 65 W, integrated graphics, stock cooler included",sock:"LGA1700",w:65,igpu:true,cooler:true,p:140},
+  {id:"c4",n:"16-core, socket AM5, 170 W, integrated graphics, no cooler included",sock:"AM5",w:170,igpu:true,cooler:false,p:520}]},
+ board:{label:"Motherboard",req:true,o:[
+  {id:"b1",n:"Micro-ATX, socket AM4, DDR4, 4× SATA, 1× M.2 NVMe, HDMI out",sock:"AM4",mem:"DDR4",ff:"mATX",p:85},
+  {id:"b2",n:"Micro-ATX, socket LGA1700, DDR4, 4× SATA, 2× M.2 NVMe, HDMI out",sock:"LGA1700",mem:"DDR4",ff:"mATX",p:110},
+  {id:"b3",n:"ATX, socket AM5, DDR5, 4× SATA, 3× M.2 NVMe, HDMI out",sock:"AM5",mem:"DDR5",ff:"ATX",p:180},
+  {id:"b4",n:"Mini-ITX, socket AM4, DDR4, 2× SATA, 1× M.2 NVMe, HDMI out",sock:"AM4",mem:"DDR4",ff:"ITX",p:140}]},
+ ram:{label:"RAM",req:true,o:[
+  {id:"r1",n:"32 GB kit (2 × 16 GB) DDR4-3200",mem:"DDR4",sticks:2,p:60},
+  {id:"r2",n:"32 GB kit (2 × 16 GB) DDR5-5600",mem:"DDR5",sticks:2,p:90},
+  {id:"r3",n:"8 GB (1 × 8 GB) DDR4-3200",mem:"DDR4",sticks:1,p:20}]},
+ boot:{label:"OS drive",req:true,o:[
+  {id:"s1",n:"500 GB NVMe M.2 SSD",bay:null,p:40},
+  {id:"s2",n:"500 GB 2.5-inch SATA SSD",bay:"2.5",p:40},
+  {id:"s3",n:"2 TB 3.5-inch SATA hard drive (spinning)",bay:"3.5",slow:true,p:55}]},
+ data:{label:"Storage drive",req:true,o:[
+  {id:"d1",n:"4 TB 3.5-inch SATA hard drive, NAS-rated (CMR)",bay:"3.5",p:85},
+  {id:"d0",n:"None",none:true,p:0}]},
+ psu:{label:"Power supply",req:true,o:[
+  {id:"p1",n:"450 W, 80 Plus Bronze, ATX size",w:450,ff:"ATX",p:50},
+  {id:"p2",n:"550 W, 80 Plus Gold, ATX size",w:550,ff:"ATX",p:75},
+  {id:"p3",n:"1000 W, 80 Plus Gold, ATX size",w:1000,ff:"ATX",p:170}]},
+ kase:{label:"Case",req:true,o:[
+  {id:"k1",n:"Micro-ATX tower, 2 × 3.5-inch bays, takes an ATX power supply",fits:["mATX","ITX"],bays35:2,psu:"ATX",p:55},
+  {id:"k2",n:"Mini-ITX small case, no 3.5-inch bays, SFX power supply only",fits:["ITX"],bays35:0,psu:"SFX",p:80},
+  {id:"k3",n:"ATX mid tower, 2 × 3.5-inch bays, takes an ATX power supply",fits:["ATX","mATX","ITX"],bays35:2,psu:"ATX",p:85}]},
+ gpu:{label:"Graphics card (optional)",req:false,o:[
+  {id:"g0",n:"None",none:true,p:0},
+  {id:"g1",n:"Basic graphics card, 75 W, HDMI out",w:75,p:70}]}};
+const BUDGET=550;
+const pk=(W,c)=>{const id=W.pick[c];return id?PARTS[c].o.find(o=>o.id===id):null};
+function checkBuild(W){
+ const R=[],cpu=pk(W,"cpu"),b=pk(W,"board"),r=pk(W,"ram"),s=pk(W,"boot"),d=pk(W,"data"),p=pk(W,"psu"),k=pk(W,"kase"),g=pk(W,"gpu");
+ const bad=(id,m)=>R.push({k:"bad",id,m}),warn=(id,m)=>R.push({k:"warn",id,m}),ok=m=>R.push({k:"ok",m});
+ for(const c of Object.keys(PARTS))if(PARTS[c].req&&!W.pick[c])bad("miss_"+c,`No ${PARTS[c].label.toLowerCase()} picked yet.`);
+ if(cpu&&b){if(cpu.sock!==b.sock)bad("sock",`The CPU is socket ${cpu.sock} but the board is socket ${b.sock}. It physically won't fit.`);else ok(`CPU and board are both socket ${b.sock}.`)}
+ if(r&&b){if(r.mem!==b.mem)bad("mem",`${r.mem} RAM won't go in a ${b.mem} board: the notch is in a different place.`);else ok(`RAM and board are both ${b.mem}.`)}
+ if(r&&r.sticks===1)warn("one","One 8 GB stick runs in single-channel mode (slower) and is tight for a home lab running containers or virtual machines.");
+ if(b&&k){if(!k.fits.includes(b.ff))bad("ff",`A ${b.ff==="ATX"?"full ATX":b.ff} board doesn't fit this case.`);else ok(`The ${b.ff} board fits the case.`)}
+ if(p&&k&&k.psu!==p.ff)bad("psuff",`This case only takes a small SFX power supply; the one you picked is ATX size.`);
+ const n35=(s&&s.bay==="3.5"?1:0)+(d&&d.bay==="3.5"?1:0);
+ if(k&&n35>k.bays35)bad("bay",`You have ${n35} 3.5-inch drive${n35>1?"s":""} but the case has ${k.bays35} bays for them.`);
+ if(d&&d.none)bad("nodata","The goal needs a big drive for files. Pick the 4 TB hard drive.");
+ if(s&&s.slow)warn("slowboot","A spinning hard drive works as the OS drive but boots and updates much slower than an SSD.");
+ if(cpu&&!cpu.igpu&&!(g&&!g.none))bad("video","No picture: this CPU has no integrated graphics and there's no graphics card, so the board's HDMI port shows nothing. You couldn't see the installer.");
+ else if(cpu)ok(cpu.igpu?"Integrated graphics: you can plug a monitor into the board's HDMI port.":"The graphics card gives you a picture.");
+ if(cpu&&!cpu.cooler)bad("cooler","This CPU comes without a cooler, and none is in the build. It would overheat in seconds.");
+ if(cpu&&p){const need=cpu.w+60+(g&&!g.none?g.w:0);if(p.w<need*1.3)bad("watts",`Not enough power: the build needs about ${need} W at full load.`);
+  else if(p.w>=1000)warn("big","1000 W is far more than this build needs (about "+need+" W). It costs more and runs less efficiently at low load.");else ok(`${p.w} W covers about ${need} W of load with room to spare.`)}
+ const tot=Object.keys(PARTS).reduce((a,c)=>a+((pk(W,c)||{}).p||0),0);
+ if(tot>BUDGET)bad("budget",`Total $${tot} is over the $${BUDGET} budget.`);else ok(`Total $${tot}, inside the $${BUDGET} budget.`);
+ return {R,tot,pass:!R.some(x=>x.k==="bad")}}
+
+/* ---------- workbench (level 2) ---------- */
+const TRAY=[
+ {id:"strap",n:"ESD wrist strap",to:["case"]},
+ {id:"cpu",n:"CPU (AM4, pins on the bottom)",to:["socket"]},
+ {id:"ram",n:"RAM stick (×2)",to:["A1","A2","B1","B2"]},
+ {id:"nvme",n:"NVMe SSD",to:["m2"]},
+ {id:"paste",n:"Tube of thermal paste",to:["socket"]},
+ {id:"cooler",n:"Stock CPU cooler",to:["socket"]},
+ {id:"fan",n:"Cooler's fan cable",to:["cpufan"]},
+ {id:"shield",n:"I/O shield",to:["io"]},
+ {id:"board",n:"Motherboard (move it into the case)",to:["tray"]},
+ {id:"psu",n:"Power supply",to:["psubay"]},
+ {id:"c24",n:"24-pin ATX power cable",to:["atx24"]},
+ {id:"eps",n:"8-pin CPU (EPS) power cable",to:["eps8"]},
+ {id:"fp",n:"Front-panel cable (power button, LEDs)",to:["fpanel"]},
+ {id:"hdd",n:"4 TB hard drive",to:["bay"]},
+ {id:"satad",n:"SATA data cable",to:["sata"]},
+ {id:"satap",n:"SATA power cable (from the PSU)",to:["bay"]}];
+
+/* ===== Home lab tier: the 13 levels ===== */
+const F=k=>W=>W.f.has(k);
+const LEVELS=[
+{id:"H1",t:"Pick the parts",skill:"Hardware compatibility",at:["picker"],
+ goal:`Choose parts for a quiet, low-power home server. Budget: $${BUDGET}. You need a picture on a monitor to install Ubuntu, an SSD for the operating system, and a big hard drive for files.`,
+ init:W=>{W.pick={}},
+ steps:[
+  {t:"Pick a CPU",at:"picker",d:"For a home server, a 6-core 65 W chip is plenty and stays cool and quiet. This build has no graphics card, so the CPU needs integrated graphics or you'll get no picture for the install.",show:"Pick: 6-core, socket AM4, 65 W, integrated graphics",ok:W=>!!W.pick.cpu},
+  {t:"Pick a motherboard with the same socket",at:"picker",d:"The socket is the CPU's connector shape. AM4 CPUs only fit AM4 boards; Intel LGA1700 only fits LGA1700. Micro-ATX is a good size for a small tower.",show:"Pick: Micro-ATX, socket AM4, DDR4",ok:W=>!!W.pick.board},
+  {t:"Pick RAM the board takes",at:"picker",d:"DDR4 and DDR5 have the notch in different places, so they only fit their own boards. Two sticks run in dual-channel mode, which is faster than one.",show:"Pick: 32 GB kit (2 × 16 GB) DDR4-3200",ok:W=>!!W.pick.ram},
+  {t:"Pick the OS drive",at:"picker",d:"An NVMe SSD plugs straight into the board's M.2 slot. It's fast and needs no cables.",show:"Pick: 500 GB NVMe M.2 SSD",ok:W=>!!W.pick.boot},
+  {t:"Pick the storage drive",at:"picker",d:"Big spinning hard drives are cheapest per terabyte. NAS-rated (CMR) drives are built to run 24/7.",show:"Pick: 4 TB 3.5-inch SATA hard drive",ok:W=>!!W.pick.data},
+  {t:"Pick a power supply",at:"picker",d:"This build uses about 125 W at full load. A 450-550 W unit is plenty. 80 Plus Gold wastes less power as heat than Bronze, which matters for something that runs all day.",show:"Pick: 450 W Bronze or 550 W Gold",ok:W=>!!W.pick.psu},
+  {t:"Pick a case that fits everything",at:"picker",d:"The case has to fit the board size, the power supply size, and have a 3.5-inch bay for the hard drive.",show:"Pick: Micro-ATX tower, 2 × 3.5-inch bays",ok:W=>!!W.pick.kase},
+  {t:"Check the build",at:"picker",d:"Press Check build. Fix anything red, then check again.",show:"Press: Check build",ok:F("checked_ok")}],
+ learn:["The CPU socket must match the board's socket (AM4 to AM4, LGA1700 to LGA1700).","RAM type must match the board: DDR4 and DDR5 don't fit each other's slots.","No integrated graphics and no graphics card means no picture, even though the board has an HDMI port.","Check board size against the case, and count 3.5-inch drive bays.","Best practice: write your parts list down with sockets, memory type and sizes before you buy anything."]},
+
+{id:"H2",t:"Build it",skill:"Assembly order",at:["bench"],
+ goal:"Assemble the server. Tap a part on the tray, then tap where it goes. Build the CPU, RAM and SSD onto the board while it sits on its box, then move it into the case.",
+ init:W=>{W.b={ram:[]}},
+ steps:[
+  {t:"Put on your ESD wrist strap",at:"bench",d:"Static from your body can kill a chip without you feeling it. Clip the strap to bare metal on the case.",show:"Tap: ESD wrist strap, then tap the case",ok:F("strap")},
+  {t:"Install the CPU",at:"bench",d:"Lift the socket lever, line up the gold triangle on the CPU with the triangle on the socket, and let it drop in. Never press: AM4 CPUs have pins underneath that bend easily. Then close the lever.",show:"Tap: CPU, then the CPU socket",ok:F("cpu")},
+  {t:"Install both RAM sticks in A2 and B2",at:"bench",d:"With two sticks, the board manual says to use A2 and B2 (the 2nd and 4th slots from the CPU) for dual-channel. Open the latches, line up the notch, press until both ends click.",show:"Tap: RAM stick, then slot A2. Again for slot B2",ok:W=>W.b.ram.includes("A2")&&W.b.ram.includes("B2")},
+  {t:"Install the NVMe SSD",at:"bench",d:"Slide it into the M.2 slot at an angle, press it flat, and fix it with the small screw or latch.",show:"Tap: NVMe SSD, then the M.2 slot",ok:F("nvme")},
+  {t:"Mount the stock cooler",at:"bench",d:"The stock cooler comes with thermal paste already on it. Don't add more.",show:"Tap: Stock CPU cooler, then the CPU socket",ok:F("cooler")},
+  {t:"Plug the cooler fan into CPU_FAN",at:"bench",d:"The board watches the CPU_FAN header. Plug the fan anywhere else and many boards refuse to boot with a 'CPU fan error'.",show:"Tap: Cooler's fan cable, then CPU_FAN",ok:F("fan")},
+  {t:"Snap the I/O shield into the case",at:"bench",d:"The metal plate for the rear ports goes in from inside the case BEFORE the board. Forget it and you take the whole board back out.",show:"Tap: I/O shield, then the I/O opening on the case",ok:F("shield")},
+  {t:"Put the board in the case",at:"bench",d:"Line the board's holes up with the standoffs (the raised screw posts) and screw it down. Standoffs keep the board's back from touching the case and shorting.",show:"Tap: Motherboard, then the case's motherboard tray",ok:F("board")},
+  {t:"Install the power supply",at:"bench",d:"It goes in its bay with the fan facing a vent.",show:"Tap: Power supply, then the PSU bay",ok:F("psu")},
+  {t:"Connect the 24-pin ATX power",at:"bench",d:"The big connector on the board's edge powers the whole board. Push until the clip clicks.",show:"Tap: 24-pin ATX power cable, then the 24-pin connector",ok:F("c24")},
+  {t:"Connect the 8-pin CPU power",at:"bench",d:"The 8-pin EPS connector at the top-left corner powers the CPU. Forgetting it is the most common reason a new build won't start.",show:"Tap: 8-pin CPU (EPS) power cable, then CPU_PWR",ok:F("eps")},
+  {t:"Connect the front panel",at:"bench",d:"These little wires connect the case's power button and lights to the board. Without them the power button does nothing.",show:"Tap: Front-panel cable, then F_PANEL",ok:F("fp")},
+  {t:"Install and connect the hard drive",at:"bench",d:"Slide it into a 3.5-inch bay, then two cables: SATA data to the board, and SATA power from the power supply.",show:"Tap: 4 TB hard drive → drive bay, SATA data → SATA ports, SATA power → drive bay",ok:W=>W.f.has("hdd")&&W.f.has("satad")&&W.f.has("satap")}],
+ learn:["Strap on first. Build CPU, RAM and SSD on the board while it's on its box: it's easier and safer.","Two RAM sticks go in A2 and B2 for dual-channel (always check the board manual).","I/O shield before the board; standoffs under the board.","Both power cables: 24-pin for the board AND 8-pin for the CPU.","Stock coolers come with paste already applied."]},
+
+{id:"H3",t:"It won't turn on",skill:"No-power and no-POST troubleshooting",at:["post"],
+ goal:"A friend finished a build and it won't start. Work out why, one fault at a time. Always turn it off before you touch anything inside.",
+ init:W=>{W.p={sw:false,on:false,eps:false,ram:false}},
+ steps:[
+  {t:"Press the power button and watch",at:"post",d:"Watch the fans, the lights, and the monitor.",show:"Tap: Press power button",ok:F("press1")},
+  {t:"Nothing at all? Check the power supply's switch",at:"post",d:"No fans and no lights means no power is reaching the board. Start with the simplest thing: the rocker switch on the back of the power supply (O = off, I = on).",show:"Tap: PSU switch (set it to I)",ok:W=>W.p.sw},
+  {t:"Press power again and read the debug lights",at:"post",d:"Most boards have four small debug LEDs: CPU, DRAM, VGA, BOOT. They light in order while the board checks itself (POST). The one that stays lit is where it got stuck.",show:"Tap: Press power button, then look at the debug LEDs",ok:F("ledcpu")},
+  {t:"CPU light stuck: turn it off, connect the 8-pin CPU power",at:"post",d:"A CPU light usually means the CPU has no power or isn't seated. Check the 8-pin EPS cable first. Turn it off before you touch anything.",show:"Tap: Hold power 4 seconds (off), then Plug in 8-pin CPU power",ok:W=>W.p.eps},
+  {t:"Power on again: which light now?",at:"post",d:"",show:"Tap: Press power button",ok:F("leddram")},
+  {t:"DRAM light: turn it off and reseat the RAM",at:"post",d:"Usually a stick that isn't fully clicked in. Turn it off, then press each stick down until both latches snap shut.",show:"Tap: Hold power 4 seconds (off), then Reseat RAM",ok:W=>W.p.ram},
+  {t:"Power on: it should POST",at:"post",d:"POST (power-on self-test) passed when the lights go out and the monitor shows the board's logo.",show:"Tap: Press power button",ok:F("post")}],
+ learn:["No fans, no lights: power isn't reaching the board. Check the wall socket, the cord and the PSU switch first.","Debug LEDs (CPU, DRAM, VGA, BOOT) show where POST stopped. Names and colors vary by board maker, so read the manual.","CPU light: check the 8-pin CPU power. DRAM light: reseat the RAM. VGA light: no graphics. BOOT light: no bootable drive.","Best practice: turn it off and switch off the PSU before touching anything inside."]},
+
+{id:"H4",t:"Make the USB installer",skill:"Linux terminal on your laptop: verify, find the disk, write the image",at:["laptop"],
+ goal:"Your laptop runs Ubuntu. You've already downloaded the Ubuntu Server ISO and its checksum file into Downloads. Check the download isn't corrupted, then write it to a USB stick.",
+ init:W=>{W.l={cwd:"~",usb:false,mounted:true,written:false,verified:false,sudo:false}},
+ steps:[
+  {t:"Go to your Downloads folder",at:"laptop",d:"cd means 'change directory'. ~ is your home folder.",show:"Type:  cd ~/Downloads",ok:W=>W.l.cwd==="~/Downloads"},
+  {t:"List the files",at:"laptop",d:"You should see the .iso image and SHA256SUMS, the list of correct checksums.",show:"Type:  ls",ok:F("ls")},
+  {t:"Verify the download",at:"laptop",d:"A checksum is a fingerprint of the file. If one byte got corrupted, the fingerprint won't match. -c checks the file against the list; --ignore-missing skips the other images in the list you didn't download.",show:"Type:  sha256sum -c SHA256SUMS --ignore-missing",ok:W=>W.l.verified},
+  {t:"Plug in the USB stick",at:"laptop",d:"Use one with nothing you need on it. Writing the installer erases everything on it.",show:"Tap: Plug in USB stick (next to the terminal)",ok:W=>W.l.usb},
+  {t:"Find the USB stick's device name",at:"laptop",d:"lsblk lists every disk. Find the stick by its size (about 14.6G) and RM = 1 (removable). Your laptop's own disk is nvme0n1: never write to that.",show:"Type:  lsblk",ok:F("lsblk_usb")},
+  {t:"Unmount it",at:"laptop",d:"Ubuntu opened the stick automatically. Unmount it so nothing else writes to it while you overwrite it.",show:"Type:  sudo umount /dev/sda1",ok:W=>!W.l.mounted},
+  {t:"Write the installer to the whole stick",at:"laptop",d:"dd copies the image byte for byte. of= must be the whole disk (/dev/sda), not a partition (/dev/sda1). dd never asks 'are you sure?', so read the line twice before you press Enter.",show:"Type:  sudo dd if=ubuntu-24.04.1-live-server-amd64.iso of=/dev/sda bs=4M status=progress oflag=sync",ok:W=>W.l.written},
+  {t:"Flush everything to the stick",at:"laptop",d:"sync makes sure every byte is really written before you pull the stick out.",show:"Type:  sync",ok:F("sync")}],
+ learn:["Always verify a download: sha256sum -c SHA256SUMS --ignore-missing should say OK.","lsblk shows disks. A USB stick has RM = 1 and a small size. Ignore the loop devices (those are snap packages).","dd if=<image> of=<whole disk>. A wrong of= erases that disk with no warning.","On Windows or macOS you'd use a graphical tool such as balenaEtcher or Rufus instead. Same idea, different platform."]},
+
+{id:"H5",t:"Set up the BIOS",skill:"UEFI firmware settings",at:["bios"],
+ goal:"The USB stick is plugged into the server. Press Del at startup to open the BIOS, set it up for a home server, and boot from the USB.",
+ init:W=>{W.bi={tab:"main",xmp:false,svm:false,ac:"Power Off",sb:true,order:["NVMe: 500 GB SSD","UEFI: USB stick 14.6G","Network boot"],saved:false}},
+ steps:[
+  {t:"Turn on the memory profile",at:"bios",d:"Main shows your RAM running at 2133 MHz, the safe default. Its rated speed is 3200 MHz. The memory profile (called XMP, DOCP or EXPO depending on the maker) sets the speed on the label.",show:"Tab: Advanced → Memory profile → Profile 1 (DDR4-3200)",ok:W=>W.bi.xmp},
+  {t:"Turn on CPU virtualization",at:"bios",d:"Lets you run virtual machines later. AMD calls it SVM Mode, Intel calls it VT-x. It's often off by default.",show:"Tab: Advanced → SVM Mode → Enabled",ok:W=>W.bi.svm},
+  {t:"Make it power back on after a power cut",at:"bios",d:"A server should come back on by itself when the power returns. Names vary: Restore on AC Power Loss, AC Back, After Power Failure.",show:"Tab: Advanced → Restore on AC Power Loss → Power On",ok:W=>W.bi.ac==="Power On"},
+  {t:"Put the USB stick first in the boot order",at:"bios",d:"So the server boots the installer instead of the empty SSD. (Most boards also have a one-time boot menu on F8, F11 or F12.) Leave Secure Boot on: Ubuntu supports it.",show:"Tab: Boot → move 'UEFI: USB stick' to #1",ok:W=>W.bi.order[0].startsWith("UEFI: USB")},
+  {t:"Save and exit",at:"bios",d:"Nothing changes until you save.",show:"Press: F10 Save & Exit",ok:W=>W.bi.saved}],
+ learn:["The BIOS (properly called UEFI firmware) runs before any operating system.","Turn on the memory profile (XMP/DOCP/EXPO) or RAM runs below its rated speed.","Enable SVM/VT-x for virtual machines; set Restore on AC Power Loss to Power On for a server.","Ubuntu works with Secure Boot on. Leave it on.","Setting names differ between board makers. Read the manual."]},
+
+{id:"H6",t:"Install Ubuntu Server",skill:"The Ubuntu Server installer",at:["installer"],
+ goal:"The server booted from the USB stick. Go through the installer. Watch out for two traps: which disk gets erased, and whether you'll be able to log in remotely later.",
+ init:W=>{W.in={scr:0,disk:null,lvmax:false,ssh:false,f:{name:"",host:"",user:"",pw:"",pw2:""},usbOut:false}},
+ steps:[
+  {t:"Pick your language",at:"installer",d:"Use the arrow keys or tap. English is fine.",show:"Select: English → Done",ok:F("lang")},
+  {t:"Keyboard: keep the default",at:"installer",d:"",show:"Select: Done",ok:F("kb")},
+  {t:"Install type: Ubuntu Server",at:"installer",d:"'Minimized' strips out tools you'll want while learning, like a text editor.",show:"Select: Ubuntu Server → Done",ok:F("type")},
+  {t:"Network: note your address",at:"installer",d:"The router's DHCP server gave the server an address automatically. Write it down: you'll need it.",show:"Read: enp3s0 · DHCPv4 · 192.168.1.137/24 → Done",ok:F("net")},
+  {t:"Proxy and mirror: keep the defaults",at:"installer",d:"Home networks don't need a proxy. The mirror is where updates download from.",show:"Select: Done, then Done",ok:F("mirror")},
+  {t:"Storage: erase the SSD, not the hard drive",at:"installer",d:"Two disks show up. Install on the 500 GB NVMe SSD. The 4 TB hard drive is for files later. Keep 'Set up this disk as an LVM group' ticked.",show:"Select: Use an entire disk → nvme0n1 (465.761G) → Done",ok:F("disk")},
+  {t:"Make the system use the whole disk",at:"installer",d:"Known trap: the installer gives the main volume (ubuntu-lv) only 100 GB and leaves the rest unused. Edit it to the maximum.",show:"Select: ubuntu-lv → Edit → Size: max → Save",ok:W=>W.in.lvmax},
+  {t:"Confirm the wipe",at:"installer",d:"This is the point of no return for the SSD.",show:"Select: Done → Continue",ok:F("confirm")},
+  {t:"Profile: names and password",at:"installer",d:"The server's name and your username must be lowercase letters, numbers or hyphens. Use a password you'll remember.",show:"Fill in: your name, server name (homelab), username (lab), password twice → Done",ok:F("profile")},
+  {t:"Skip Ubuntu Pro for now",at:"installer",d:"",show:"Select: Skip for now → Continue",ok:F("pro")},
+  {t:"Install the OpenSSH server",at:"installer",d:"Tick this box. Without it you can only use the server from its own keyboard and monitor.",show:"Tick: Install OpenSSH server → Done",ok:F("ssh")},
+  {t:"Featured server snaps: skip",at:"installer",d:"You'll install what you need later.",show:"Select: Done",ok:F("snaps")},
+  {t:"Reboot and remove the USB stick",at:"installer",d:"If you leave it in, the server boots the installer again.",show:"Select: Reboot Now → Remove USB stick → Enter",ok:F("done")}],
+ learn:["Read the disk list twice: the installer erases whatever you pick.","Ubuntu's guided LVM leaves most of a big disk unused (ubuntu-lv is 100 GB). Set it to max, or grow it later with lvextend.","Tick 'Install OpenSSH server' or you can't log in remotely.","Usernames and hostnames: lowercase letters, numbers and hyphens.","Remove the install media before the first boot."]},
+
+{id:"H7",t:"First login and network check",skill:"Linux network checks, inside to outside",at:["desk","console"],
+ goal:"Connect the server to your router, log in at its own keyboard, and prove the network works step by step: address, gateway, internet, then names (DNS).",
+ init:W=>{W.d={cable:null,on:true};W.c={stage:"login",ip:null}},
+ steps:[
+  {t:"Plug the server into a LAN port on the router",at:"desk",d:"The router's LAN ports (usually 1-4) are your home network. The WAN or 'Internet' port goes to your internet modem. A server plugged into WAN gets no address.",show:"Tap: Network cable, then LAN 1 on the router",ok:W=>W.d.cable&&W.d.cable.startsWith("lan")},
+  {t:"Log in at the console",at:"console",d:"Type your username, press Enter, then your password. The password doesn't show while you type. That's normal on Linux.",show:"Type your username, then your password",ok:F("login")},
+  {t:"Check your IP address",at:"console",d:"-br means brief: one line per network port. Look for an IPv4 address like 192.168.1.x/24 on enp3s0.",show:"Type:  ip -br a",ok:F("ipa_ok")},
+  {t:"Find your gateway",at:"console",d:"The gateway is the router: where traffic for anywhere outside your home goes.",show:"Type:  ip route",ok:F("route")},
+  {t:"Ping the router",at:"console",d:"Can you reach your own network? -c 4 sends 4 pings and stops. Without -c, Linux ping runs forever (Ctrl+C stops it).",show:"Type:  ping -c 4 192.168.1.1",ok:F("pgw")},
+  {t:"Ping the internet by number",at:"console",d:"1.1.1.1 is a public DNS server. This proves you can get out to the internet.",show:"Type:  ping -c 4 1.1.1.1",ok:F("pnet")},
+  {t:"Ping by name to test DNS",at:"console",d:"This needs DNS to turn the name into a number first. If pinging 1.1.1.1 works but a name doesn't, DNS is the problem.",show:"Type:  ping -c 4 one.one.one.one",ok:F("pdns")}],
+ learn:["Plug servers into LAN ports, never the WAN/Internet port.","Test from the inside out: address (ip -br a), gateway (ip route), router (ping 192.168.1.1), internet (ping 1.1.1.1), DNS (ping a name).","Linux ping runs forever unless you give -c.","Ubuntu names ports by where they sit, like enp3s0. Many data-center fleets rename them eth0."]},
+
+{id:"H8",t:"Give the server a fixed address",skill:"DHCP reservations on the router",at:["router","console"],
+ goal:"Right now the router could give the server a different address after a restart, and you'd lose track of it. Reserve 192.168.1.50 for it on the router.",
+ init:W=>{W.r={logged:false,page:"login",pwChanged:false,res:[]};W.c={stage:"shell",ip:NET.dhcpSrv}},
+ steps:[
+  {t:"Log in to the router",at:"router",d:"Open http://192.168.1.1. The admin password is printed on the label under the router.",show:"Username: admin · Password: the one on the label",ok:W=>W.r.logged},
+  {t:"Change the router's default password",at:"router",d:"Anyone who reads that label could change your network. A home lab starts with a secure router.",show:"Go to System → set a new admin password → Save",ok:W=>W.r.pwChanged},
+  {t:"Read the server's MAC address",at:"console",d:"A reservation is tied to the network card's MAC address (its hardware ID). Read it from the link/ether line.",show:"Type:  ip link",ok:F("mac")},
+  {t:"Reserve 192.168.1.50 for that MAC",at:"router",d:"Find 'homelab' in Clients, check the MAC matches, and reserve 192.168.1.50. Picking an address outside the DHCP pool (100-199) makes it easy to tell fixed devices from the rest.",show:"Clients → homelab → Reserve → 192.168.1.50 → Save",ok:W=>W.r.res.some(x=>x.mac===NET.mac&&x.ip===NET.fixed)},
+  {t:"Reboot the server so it gets the new address",at:"console",d:"It keeps the old address until it asks the router again. A reboot is the simplest way.",show:"Type:  sudo reboot",ok:F("reboot")},
+  {t:"Log in and confirm the new address",at:"console",d:"",show:"Log in, then type:  ip -br a",ok:F("ip50")}],
+ learn:["A DHCP reservation tells the router: always give this MAC address this IP.","The MAC address is on the link/ether line of ip link.","Alternative: set a static IP on the server itself with netplan. Then pick an address OUTSIDE the router's DHCP pool so they never collide.","Change your router's default admin password."]},
+
+{id:"H9",t:"Log in from your laptop with SSH",skill:"SSH and SSH keys",at:["laptop"],
+ goal:"Stop walking to the server. Log in from your laptop with SSH, then set up a key so you don't type a password every time.",
+ init:W=>{W.l={cwd:"~",remote:false,known:false,key:false,copied:false,sudo:false}},
+ steps:[
+  {t:"Ping the server from your laptop",at:"laptop",d:"",show:"Type:  ping -c 4 192.168.1.50",ok:F("ping50")},
+  {t:"SSH in with your username",at:"laptop",d:"Format: ssh user@address. The first time, SSH shows the server's fingerprint and asks if you trust it. On your own network, type yes.",show:()=>`Type:  ssh ${usr()}@192.168.1.50`,ok:F("sshpw")},
+  {t:"Log out",at:"laptop",d:"exit closes the SSH session. Your prompt goes back to you@laptop.",show:"Type:  exit",ok:F("exit1")},
+  {t:"Make a key pair",at:"laptop",d:"Creates a private key (stays on your laptop, never share it) and a public key (goes on servers). Press Enter at each question to accept the defaults.",show:"Type:  ssh-keygen -t ed25519   (then press Enter 3 times)",ok:W=>W.l.key},
+  {t:"Copy your public key to the server",at:"laptop",d:"It asks for your password one last time.",show:()=>`Type:  ssh-copy-id ${usr()}@192.168.1.50`,ok:W=>W.l.copied},
+  {t:"SSH in again: no password",at:"laptop",d:"",show:()=>`Type:  ssh ${usr()}@192.168.1.50`,ok:F("sshkey")}],
+ learn:["ssh user@address logs you in to another Linux machine's shell.","The first connection asks you to trust the server's fingerprint. If it ever changes unexpectedly, stop and find out why.","ssh-keygen -t ed25519 makes a key pair; ssh-copy-id puts the public key on the server.","Your prompt always tells you which machine you're typing on: you@laptop or lab@homelab."]},
+
+{id:"H10",t:"Updates and a firewall",skill:"apt and ufw",at:["laptop"],
+ goal:"Install the latest security updates, then turn on the firewall without locking yourself out.",
+ init:W=>{W.l={cwd:"~",remote:false,known:true,key:true,copied:true,sudo:false};W.s={ufw:false,rules:[],updated:false,upgraded:false}},
+ steps:[
+  {t:"SSH in",at:"laptop",d:"",show:()=>`Type:  ssh ${usr()}@192.168.1.50`,ok:F("sshkey")},
+  {t:"Refresh the package list",at:"laptop",d:"apt update downloads the list of what's available. It doesn't install anything yet. Commands that change the system need sudo.",show:"Type:  sudo apt update",ok:W=>W.s.updated},
+  {t:"Install the updates",at:"laptop",d:"apt upgrade installs them. Answer Y.",show:"Type:  sudo apt upgrade",ok:W=>W.s.upgraded},
+  {t:"Check the firewall",at:"laptop",d:"ufw (Uncomplicated Firewall) is Ubuntu's simple firewall. It's installed but off.",show:"Type:  sudo ufw status",ok:F("ufwst1")},
+  {t:"Allow SSH FIRST",at:"laptop",d:"Turning the firewall on blocks everything coming in that isn't allowed. Allow SSH before you enable it, or your next login is blocked.",show:"Type:  sudo ufw allow OpenSSH",ok:W=>W.s.rules.includes("OpenSSH")},
+  {t:"Turn the firewall on",at:"laptop",d:"It warns that it may disrupt SSH. You allowed SSH, so answer y.",show:"Type:  sudo ufw enable",ok:W=>W.s.ufw},
+  {t:"Check the rules",at:"laptop",d:"",show:"Type:  sudo ufw status",ok:F("ufwst2")}],
+ learn:["sudo apt update refreshes the list; sudo apt upgrade installs updates.","Allow SSH before sudo ufw enable, or you lock yourself out of new logins.","An open SSH session survives ufw enable; the NEXT login is what gets blocked.","Never forward port 22 on your router to the internet. For remote access use a VPN such as WireGuard or Tailscale."]},
+
+{id:"H11",t:"Host a web page and open it on your phone",skill:"Services, ports and the firewall",at:["laptop","phone"],
+ goal:"Install the nginx web server, check it's running, and open its page on your phone over your home Wi-Fi.",
+ init:W=>{W.l={cwd:"~",remote:false,known:true,key:true,copied:true,sudo:false};W.s={ufw:true,rules:["OpenSSH"],nginx:false,running:false,enabled:false};W.ph={wifi:true,url:"",page:null}},
+ steps:[
+  {t:"SSH in",at:"laptop",d:"",show:()=>`Type:  ssh ${usr()}@192.168.1.50`,ok:F("sshkey")},
+  {t:"Install nginx",at:"laptop",d:"nginx is a popular web server. apt install downloads and sets it up. Answer Y.",show:"Type:  sudo apt install nginx",ok:W=>W.s.nginx},
+  {t:"Check that it's running",at:"laptop",d:"systemctl controls services (programs that run in the background). Look for 'active (running)' in green.",show:"Type:  systemctl status nginx",ok:F("sysst")},
+  {t:"Test it on the server itself",at:"laptop",d:"curl fetches a web page from the command line. -I shows only the headers. 200 OK means the page works.",show:"Type:  curl -I http://localhost",ok:F("curl200")},
+  {t:"Open it on your phone",at:"phone",d:"Type the server's address in the phone's browser.",show:"Phone browser: http://192.168.1.50",ok:F("ph_timeout")},
+  {t:"It timed out: allow web traffic",at:"laptop",d:"It works on the server but not from the phone, so something in between blocks it. Your firewall only allows SSH. Web pages use TCP port 80.",show:"Type:  sudo ufw allow 80/tcp",ok:W=>W.s.rules.includes("80/tcp")||W.s.rules.includes("Nginx HTTP")},
+  {t:"Reload the page on the phone",at:"phone",d:"",show:"Phone browser: http://192.168.1.50",ok:F("ph_ok")}],
+ learn:["systemctl status <service> shows whether a service is running.","curl -I http://localhost tests a web server from the server itself.","Works on the server but not from another device? Suspect the firewall. Timed out usually means blocked; refused means nothing is listening.","Web pages use TCP port 80 (http) and 443 (https)."]},
+
+{id:"H12",t:"Capstone: the server vanished after a power cut",skill:"Put it all together",at:["laptop","desk","router","bios"],
+ goal:"There was a power cut last night. Now you can't reach the server at its old address, 192.168.1.137. (This server was never given a reservation.) Get it back, and make sure this never happens again.",
+ init:W=>{W.l={cwd:"~",remote:false,known:true,key:true,copied:true,sudo:false};W.d={cable:"lan1",on:false};W.r={logged:true,page:"clients",pwChanged:true,res:[]};W.bi={tab:"advanced",xmp:true,svm:true,ac:"Power Off",sb:true,order:["NVMe: 500 GB SSD","UEFI: USB stick 14.6G","Network boot"],saved:false};W.cap={ip:null}},
+ steps:[
+  {t:"Try to reach it",at:"laptop",d:"",show:()=>`Type:  ssh ${usr()}@192.168.1.137`,ok:F("fail137")},
+  {t:"Go and look at the server",at:"desk",d:"'No route to host' on your own network usually means nothing answers at that address. Is it even on?",show:"Open the Desk tab and look at the power light",ok:F("lookdesk")},
+  {t:"Turn it on",at:"desk",d:"",show:"Tap: Press power button",ok:W=>W.d.on},
+  {t:"Try the old address again",at:"laptop",d:"",show:()=>`Type:  ssh ${usr()}@192.168.1.137`,ok:F("fail137b")},
+  {t:"Find its new address on the router",at:"router",d:"The router restarted in the power cut and handed out addresses again.",show:"Router page → Clients → find homelab",ok:F("found142")},
+  {t:"Reserve 192.168.1.50 for it",at:"router",d:"",show:"Clients → homelab → Reserve → 192.168.1.50 → Save",ok:W=>W.r.res.some(x=>x.mac===NET.mac&&x.ip===NET.fixed)},
+  {t:"Restart it into the BIOS",at:"desk",d:"Why didn't it come back on by itself? Check the BIOS.",show:"Desk: Restart and press Del",ok:F("inbios")},
+  {t:"Set it to power on after a power cut, then save",at:"bios",d:"",show:"Advanced → Restore on AC Power Loss → Power On, then F10",ok:W=>W.bi.ac==="Power On"&&W.bi.saved},
+  {t:"SSH to the reserved address",at:"laptop",d:"",show:()=>`Type:  ssh ${usr()}@192.168.1.50`,ok:F("ssh50")}],
+ learn:["Two faults: the server stayed off after the power cut, and its address changed.","Fixes: BIOS Restore on AC Power Loss = Power On, and a DHCP reservation.","Check the obvious first: is it powered on? Are the lights on?","Best practice: write down what you changed and why. Future you will forget."]},
+
+{id:"H13",t:"Capstone: the site won't load on a phone",skill:"Put it all together",at:["phone","laptop"],
+ goal:"Your partner says your web page at http://192.168.1.50 won't load on their phone. Find every reason why and fix it.",
+ init:W=>{W.l={cwd:"~",remote:false,known:true,key:true,copied:true,sudo:false};W.s={ufw:true,rules:["OpenSSH","80/tcp"],nginx:true,running:false,enabled:false};W.ph={wifi:false,url:"",page:null,looked:false}},
+ steps:[
+  {t:"See it fail for yourself",at:"phone",d:"",show:"Phone browser: http://192.168.1.50",ok:F("ph_timeout")},
+  {t:"Wi-Fi or mobile data?",at:"phone",d:"192.168.x.x addresses are private: they only exist inside your home network. A phone on mobile data can't reach them.",show:"Look at the phone's status bar, then open Settings",ok:W=>W.ph.looked},
+  {t:"Join the home Wi-Fi",at:"phone",d:"",show:"Phone Settings → Wi-Fi → On",ok:W=>W.ph.wifi},
+  {t:"Try again",at:"phone",d:"",show:"Phone browser: http://192.168.1.50",ok:F("ph_refused")},
+  {t:"It was refused: check the service",at:"laptop",d:"'Refused' means the server answered but nothing is listening on port 80. Is nginx running?",show:()=>`ssh ${usr()}@192.168.1.50, then: systemctl status nginx`,ok:F("sysst_dead")},
+  {t:"Start it, and make it start on every boot",at:"laptop",d:"start runs it now; enable makes it start at boot. --now does both at once.",show:"Type:  sudo systemctl enable --now nginx",ok:W=>W.s.running&&W.s.enabled},
+  {t:"Reload on the phone",at:"phone",d:"",show:"Phone browser: http://192.168.1.50",ok:F("ph_ok")}],
+ learn:["Private addresses (192.168.x.x, 10.x.x.x) only work inside your network.","Timed out: something drops the traffic (firewall, wrong network). Refused: the host answered but nothing listens on that port.","systemctl enable --now <service> starts it and keeps it on after reboots.","Fix one thing at a time and test after each fix."]}];
+
+/* ===== Home lab tier: stations ===== */
+const STN={};
+
+/* ---------- parts picker ---------- */
+STN.picker={render(W){
+ const cats=Object.keys(PARTS).map(c=>`<fieldset class="hl-cat"><legend>${PARTS[c].label}</legend>${PARTS[c].o.map(o=>`<button type="button" class="hl-opt ${W.pick[c]===o.id?"on":""}" data-pick="${c}:${o.id}"><span>${esc(o.n)}</span><b>${o.p?"$"+o.p:""}</b></button>`).join("")}</fieldset>`).join("");
+ const tot=Object.keys(PARTS).reduce((a,c)=>a+((pk(W,c)||{}).p||0),0);
+ const res=W.chk?`<div class="hl-chk">${W.chk.R.map(r=>`<div class="hl-r ${r.k}">${r.k==="bad"?"✗":r.k==="warn"?"⚠":"✓"} ${esc(r.m)}</div>`).join("")}</div>`:"";
+ return `<div class="hl-pick">${cats}</div><div class="hl-pickbar"><span>Total: <b class="${tot>BUDGET?"bad":""}">$${tot}</b> of $${BUDGET}</span><button class="btn go" id="hlCheck">Check build</button></div>${res}`},
+ bind(W,root){
+  $$("[data-pick]",root).forEach(b=>b.onclick=()=>{const [c,id]=b.dataset.pick.split(":");W.pick[c]=id;W.chk=null;tick();redrawStation()});
+  $("#hlCheck",root).onclick=()=>{const r=checkBuild(W);W.chk=r;r.R.filter(x=>x.k==="bad"&&!x.id.startsWith("miss_")).forEach(x=>mistake("pick_"+x.id,x.m,true));
+   if(r.pass){hit("checked_ok");note("The build checks out.","ok")}else note("Fix the red items, then check again.","bad");redrawStation()}}};
+
+/* ---------- workbench ---------- */
+function boardSVG(bx,by,W){
+ const b=W.b,on=k=>W.f.has(k),z=(id,x,y,w,h,label,cls="")=>`<g class="hl-z ${cls}" data-z="${id}" tabindex="0" role="button" aria-label="${esc(label)}"><rect x="${bx+x}" y="${by+y}" width="${w}" height="${h}" rx="3"/><text x="${bx+x+w/2}" y="${by+y+h/2+4}" text-anchor="middle">${esc(label)}</text></g>`;
+ const ramZ=["A1","A2","B1","B2"].map((s,i)=>`<g class="hl-z ${b.ram.includes(s)?"filled":""}" data-z="${s}" tabindex="0" role="button" aria-label="RAM slot ${s}"><rect x="${bx+178+i*15}" y="${by+30}" width="10" height="150" rx="2"/><text x="${bx+183+i*15}" y="${by+194}" text-anchor="middle" class="sm">${s}</text></g>`).join("");
+ return `<rect x="${bx}" y="${by}" width="300" height="300" rx="6" class="hl-pcb"/>
+ <rect x="${bx+4}" y="${by+12}" width="20" height="140" class="hl-deco"/><text x="${bx+14}" y="${by+165}" text-anchor="middle" class="sm">rear I/O</text>
+ ${z("eps8",30,8,48,16,on("eps")?"CPU_PWR ✓":"CPU_PWR 8-pin",on("eps")?"filled":"")}
+ ${z("cpufan",118,8,52,14,on("fan")?"CPU_FAN ✓":"CPU_FAN",on("fan")?"filled":"")}
+ ${z("socket",58,38,84,84,on("cooler")?"Cooler ✓":on("cpu")?"CPU ✓":"CPU socket AM4",on("cpu")?"filled":"")}
+ <path d="M${bx+62} ${by+118} l10 0 l-10 -10z" class="hl-tri"/>
+ ${ramZ}
+ ${z("atx24",262,50,26,100,on("c24")?"24 ✓":"ATX 24",on("c24")?"filled vert":"vert")}
+ ${z("m2",58,140,112,18,on("nvme")?"M.2 SSD ✓":"M.2 slot",on("nvme")?"filled":"")}
+ <rect x="${bx+30}" y="${by+200}" width="200" height="12" class="hl-deco"/><text x="${bx+130}" y="${by+226}" text-anchor="middle" class="sm">PCIe x16 (empty)</text>
+ ${z("sata",250,196,40,44,on("satad")?"SATA ✓":"SATA 1-4",on("satad")?"filled":"")}
+ ${z("fpanel",226,270,62,18,on("fp")?"F_PANEL ✓":"F_PANEL",on("fp")?"filled":"")}`}
+STN.bench={render(W){
+ const b=W.b,inCase=W.f.has("board"),used=id=>id==="ram"?b.ram.length>=2:W.f.has(id);
+ const tray=TRAY.map(t=>`<button type="button" class="hl-tray ${b.held===t.id?"held":""}" data-tray="${t.id}" ${used(t.id)?"disabled":""}>${esc(t.n)}${t.id==="ram"?` <span class="muted">(${2-b.ram.length} left)</span>`:""}${used(t.id)?" ✓":""}</button>`).join("");
+ const cz=(id,x,y,w,h,label,f)=>`<g class="hl-z ${f?"filled":""}" data-z="${id}" tabindex="0" role="button" aria-label="${esc(label)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/><text x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle">${esc(label)}</text></g>`;
+ const svg=`<svg viewBox="0 0 800 430" class="hl-svg" role="img" aria-label="Case and motherboard">
+  <rect x="2" y="2" width="456" height="424" rx="8" class="hl-case"/><text x="230" y="20" text-anchor="middle" class="cap">CASE (side panel off)</text>
+  ${cz("io",8,34,26,170,W.f.has("shield")?"I/O ✓":"I/O",W.f.has("shield"))}
+  ${cz("case",380,388,72,30,W.f.has("strap")?"⏚ strap ✓":"⏚ bare metal",W.f.has("strap"))}
+  ${cz("bay",362,40,88,120,W.f.has("hdd")?(W.f.has("satap")?"HDD ✓ powered":"HDD ✓"):"3.5-inch bay",W.f.has("hdd"))}
+  ${cz("psubay",40,350,200,66,W.f.has("psu")?"PSU ✓":"PSU bay",W.f.has("psu"))}
+  ${inCase?boardSVG(42,34,W):cz("tray",42,34,300,300,"Motherboard tray (standoffs)",false)}
+  ${inCase?"":`<text x="630" y="20" text-anchor="middle" class="cap">MOTHERBOARD (on its box)</text>${boardSVG(480,34,W)}`}
+ </svg>`;
+ const orient=b.orient?`<div class="hl-orient"><p><b>Which way does the CPU go in?</b> The socket's triangle is at the bottom-left.</p>${["top-left","top-right","bottom-right","bottom-left"].map(c=>`<button class="btn small" data-or="${c}">Gold triangle ${c}</button>`).join("")}</div>`:"";
+ return `<div class="hl-bench"><div class="hl-trayl"><div class="hl-held">${b.held?`Holding: <b>${esc(TRAY.find(t=>t.id===b.held).n)}</b>. Tap where it goes.`:"Tap a part, then tap where it goes."}</div>${tray}</div><div class="hl-board">${orient}${svg}</div></div>`},
+ bind(W,root){
+  $$("[data-tray]",root).forEach(x=>x.onclick=()=>{W.b.held=W.b.held===x.dataset.tray?null:x.dataset.tray;redrawStation()});
+  $$("[data-z]",root).forEach(g=>{const f=()=>place(W,g.dataset.z);g.onclick=f;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
+  $$("[data-or]",root).forEach(x=>x.onclick=()=>{if(x.dataset.or==="bottom-left"){W.b.orient=false;W.b.held=null;hit("cpu");note("The CPU drops in with no force. Lever down.","ok")}else{mistake("orient","Wrong way round. It won't drop in, and pushing it bends the pins. Never force a CPU: match the triangles.");}redrawStation()})}};
+function place(W,zone){
+ const b=W.b,h=b.held;if(!h){note("Pick a part from the tray first.");return}
+ const t=TRAY.find(x=>x.id===h),f=k=>W.f.has(k),done=(k,m)=>{hit(k);b.held=null;if(m)note(m,"ok");redrawStation()};
+ if(h!=="strap"&&!f("strap")){mistake("nostrap","Put your ESD wrist strap on before you touch any parts.");return}
+ if(!t.to.includes(zone)){note("That doesn't go there.");return}
+ if(h==="strap")return done("strap","Strap clipped to bare metal.");
+ if(h==="cpu"){b.orient=true;redrawStation();return}
+ if(h==="paste"){b.held=null;W.f.add("paste");note(f("cooler")?"The cooler is already on.":"Not needed: the stock cooler already has thermal paste on it. Too much paste is messy and helps nothing.");redrawStation();return}
+ if(h==="cooler"){if(!f("cpu")){note("Install the CPU first.");return}return done("cooler","Cooler on. Tighten the screws a little at a time, in a cross pattern.")}
+ if(h==="fan"){if(!f("cooler")){note("Mount the cooler first.");return}return done("fan")}
+ if(h==="ram"){if(b.ram.includes(zone)){note("That slot already has a stick.");return}
+  if(zone==="A1"||zone==="B1"){mistake("ramslot","With two sticks, this board's manual says A2 and B2 (2nd and 4th from the CPU). Other slots can run them single-channel, or not boot at all.");return}
+  b.ram.push(zone);if(b.ram.length>=2)b.held=null;tick();note("Click: both latches closed.","ok");redrawStation();return}
+ if(h==="nvme")return done("nvme","SSD seated and screwed down.");
+ if(h==="shield")return done("shield");
+ if(h==="board"){if(!f("shield")){mistake("noshield","The I/O shield has to go in before the board. You'd have to take the board out again.");return}return done("board","Board screwed onto the standoffs.")}
+ if(h==="psu")return done("psu");
+ if(h==="hdd")return done("hdd");
+ if(["c24","eps","fp","satad"].includes(h)&&!f("board")){note("Put the board in the case first, then connect cables.");return}
+ if(["c24","eps","satap"].includes(h)&&!f("psu")){note("Install the power supply first: these cables come from it.");return}
+ if(["satad","satap"].includes(h)&&!f("hdd")){note("Install the hard drive in its bay first.");return}
+ return done(h)}
+
+/* ---------- POST troubleshooting ---------- */
+STN.post={render(W){
+ const p=W.p,leds=["CPU","DRAM","VGA","BOOT"].map(l=>`<span class="hl-led ${p.on&&p.led===l?"lit":""}">${l}</span>`).join("");
+ const mon=!p.on?`<div class="hl-mon off">(monitor off: no signal)</div>`:p.post?`<div class="hl-mon on"><b>MOTHERBOARD LOGO</b><br>Press DEL to enter Setup · F8 for Boot Menu</div>`:`<div class="hl-mon">No signal</div>`;
+ return `<div class="hl-post">
+  <div class="hl-pcard"><h4>Front of case</h4><button class="btn" data-pa="press">Press power button</button> <button class="btn" data-pa="hold">Hold power 4 seconds</button><p>Power light: <b class="${p.on?"ok":"muted"}">${p.on?"on":"off"}</b> · Fans: <b>${p.on?"spinning":"still"}</b></p></div>
+  <div class="hl-pcard"><h4>Back of case</h4><button class="btn" data-pa="sw">PSU switch: <b>${p.sw?"I (on)":"O (off)"}</b></button><p class="muted">The cord is plugged into the wall.</p></div>
+  <div class="hl-pcard"><h4>Inside (side panel off)</h4><p>Debug LEDs: ${leds}</p>
+   <p>8-pin CPU power: <b class="${p.eps?"ok":"bad"}">${p.eps?"connected":"not plugged in"}</b> <button class="btn small" data-pa="eps" ${p.eps?"disabled":""}>Plug in 8-pin CPU power</button></p>
+   <p>RAM: ${p.ram?"<b class=ok>both sticks clicked in</b>":"2 sticks in A2 and B2"} <button class="btn small" data-pa="ram" ${p.ram?"disabled":""}>Reseat RAM</button></p></div>
+  <div class="hl-pcard"><h4>Monitor (plugged into the board's HDMI)</h4>${mon}</div></div>`},
+ bind(W,root){$$("[data-pa]",root).forEach(b=>b.onclick=()=>{const p=W.p,a=b.dataset.pa;
+  if(a==="press"){if(p.on){note("It's already on.");return}hit("press1");if(!p.sw){note("Nothing. No fans, no lights.","bad");redrawStation();return}
+   p.on=true;if(!p.eps){p.led="CPU";hit("ledcpu");note("Fans spin, but the CPU debug LED stays lit and the monitor says No signal.","bad")}
+   else if(!p.ram){p.led="DRAM";hit("leddram");note("Further this time: the DRAM LED stays lit.","bad")}
+   else{p.led=null;p.post=true;hit("post");note("The LEDs go out one by one, and the logo appears. It passed POST.","ok")}}
+  if(a==="hold"){if(!p.on){note("It's already off.");return}p.on=false;p.led=null;note("Off.")}
+  if(a==="sw"){p.sw=!p.sw;if(!p.sw){p.on=false;p.led=null}}
+  if(a==="eps"||a==="ram"){if(p.on){mistake("hot","Turn it off first. Never plug or unplug things inside while it's powered.");return}if(a==="eps")p.eps=true;else{p.ram=true;note("Both latches snap shut. One stick wasn't fully down.","ok")}}
+  tick();redrawStation()})}};
+
+/* ---------- BIOS (UEFI firmware) ---------- */
+STN.bios={render(W){
+ const b=W.bi,tabs=["main","advanced","boot","security","exit"],sel=(k,v,opts)=>`<select data-bk="${k}">${opts.map(o=>`<option ${o===v?"selected":""}>${o}</option>`).join("")}</select>`;
+ const row=(l,v,h)=>`<div class="hl-brow"><span>${l}</span><span>${v}</span>${h?`<small>${h}</small>`:""}</div>`;
+ let body="";
+ if(b.tab==="main")body=row("BIOS version","2.40 (generic board)")+row("CPU","6-core AM4 processor")+row("Total memory","32768 MB")+row("Memory speed",b.xmp?"3200 MHz":"2133 MHz","Rated speed of this kit: 3200 MHz")+row("System date","Mon 12/14/2026");
+ if(b.tab==="advanced")body=row("Memory profile (XMP/DOCP/EXPO)",sel("xmp",b.xmp?"Profile 1 (DDR4-3200)":"Disabled",["Disabled","Profile 1 (DDR4-3200)"]))+row("SVM Mode (CPU virtualization)",sel("svm",b.svm?"Enabled":"Disabled",["Disabled","Enabled"]))+row("Restore on AC Power Loss",sel("ac",b.ac,["Power Off","Power On","Last State"]))+row("SATA Mode","AHCI","Leave on AHCI so Linux sees the drives");
+ if(b.tab==="security")body=row("Secure Boot",sel("sb",b.sb?"Enabled":"Disabled",["Enabled","Disabled"]),"Ubuntu supports Secure Boot");
+ if(b.tab==="boot")body=row("Boot mode","UEFI (CSM disabled)")+`<ol class="hl-border">${b.order.map((o,i)=>`<li><span>#${i+1} ${esc(o)}</span><button class="btn small" data-up="${i}" ${i?"":"disabled"} aria-label="Move up">▲</button><button class="btn small" data-dn="${i}" ${i<b.order.length-1?"":"disabled"} aria-label="Move down">▼</button></li>`).join("")}</ol>`;
+ if(b.tab==="exit")body=`<button class="btn go" data-f10>Save Changes and Reset (F10)</button> <button class="btn" data-discard>Discard Changes and Exit</button>`;
+ return `<div class="hl-bios"><div class="hl-btabs">${tabs.map(t=>`<button class="${b.tab===t?"on":""}" data-bt="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div><div class="hl-bbody">${body}</div>
+  <div class="hl-bfoot"><button class="btn small go" data-f10>F10: Save &amp; Exit</button><span>${b.saved?"<b>Saved. Restarting…</b>":"Setting names vary by board maker."}</span></div></div>`},
+ bind(W,root){const b=W.bi;
+  $$("[data-bt]",root).forEach(x=>x.onclick=()=>{b.tab=x.dataset.bt;redrawStation()});
+  $$("[data-bk]",root).forEach(s=>s.onchange=()=>{const k=s.dataset.bk,v=s.value;b.saved=false;
+   if(k==="xmp")b.xmp=v!=="Disabled";if(k==="svm")b.svm=v==="Enabled";if(k==="ac"){b.ac=v;if(v==="Last State")note("Last State also works: it powers back on if it was running. Power On is the simplest for a server.")}
+   if(k==="sb"){b.sb=v==="Enabled";if(!b.sb)note("No need to turn Secure Boot off: Ubuntu's signed boot loader works with it on.")}tick();redrawStation()});
+  $$("[data-up],[data-dn]",root).forEach(x=>x.onclick=()=>{const i=+(x.dataset.up??x.dataset.dn),j=x.dataset.up!=null?i-1:i+1;[b.order[i],b.order[j]]=[b.order[j],b.order[i]];b.saved=false;tick();redrawStation()});
+  $$("[data-f10]",root).forEach(x=>x.onclick=()=>{b.saved=true;if(W.lv==="H12"){W.d.on=true;W.cap.ip=W.r.res.some(r=>r.mac===NET.mac&&r.ip===NET.fixed)?NET.fixed:NET.newDhcp}note("Settings saved. The server restarts.","ok");tick();redrawStation()});
+  $$("[data-discard]",root).forEach(x=>x.onclick=()=>note("Nothing was saved."))}};
+
+/* ---------- Ubuntu Server installer ---------- */
+const DISKS=[{id:"nvme0n1",n:"nvme0n1  local disk  465.761G  (500 GB NVMe SSD)"},{id:"sda",n:"sda  local disk  3.638T  (4 TB hard drive)"}];
+STN.installer={render(W){
+ const s=W.in,box=(title,inner,btns)=>`<div class="hl-inst"><div class="hl-ititle">${title}</div><div class="hl-ibody">${inner}</div><div class="hl-ibtns">${btns}</div></div>`;
+ const B=(a,l,cls="")=>`<button class="hl-ib ${cls}" data-ia="${a}">[ ${l} ]</button>`;
+ switch(s.scr){
+ case 0:return box("Willkommen! Bienvenue! Welcome! Добро пожаловать! Welkom!",`<p>Please choose your preferred language.</p>${["English","Español","Français","Deutsch"].map(l=>`<div class="hl-iopt ${s.lang===l?"on":""}" data-il="${l}">${l}</div>`).join("")}`,B("lang","Done"));
+ case 1:return box("Keyboard configuration",`<p>Layout: [ English (US) ▾ ]</p><p>Variant: [ English (US) ▾ ]</p>`,B("kb","Done")+B("back","Back"));
+ case 2:return box("Choose the type of installation",`<div class="hl-iopt ${s.type!=="min"?"on":""}" data-it="srv">(${s.type!=="min"?"X":" "}) Ubuntu Server<br><small>The default install contains a curated selection of packages for operating a server.</small></div><div class="hl-iopt ${s.type==="min"?"on":""}" data-it="min">(${s.type==="min"?"X":" "}) Ubuntu Server (minimized)<br><small>Minimal packages, for environments where people won't log in.</small></div><p>[ ] Search for third-party drivers</p>`,B("type","Done")+B("back","Back"));
+ case 3:return box("Network configuration",`<p>Configure at least one interface this server can use to talk to other machines.</p><pre class="hl-ipre">NAME     TYPE  NOTES
+[ enp3s0  eth   -  ▸ ]
+  DHCPv4  192.168.1.137/24
+  ${NET.mac}</pre>`,B("net","Done")+B("back","Back"));
+ case 4:return box("Proxy configuration",`<p>If this system requires a proxy to connect to the internet, enter its details here.</p><p>Proxy address: [                    ]</p>`,B("proxy","Done")+B("back","Back"));
+ case 5:return box("Ubuntu archive mirror configuration",`<p>Mirror address: [ http://archive.ubuntu.com/ubuntu/ ]</p><p class="ok">This mirror location passed tests.</p>`,B("mirror","Done")+B("back","Back"));
+ case 6:return box("Guided storage configuration",`<p>Configure a guided storage layout, or create a custom one:</p><p>(X) Use an entire disk</p>${DISKS.map(d=>`<div class="hl-iopt ${(s.disk||"sda")===d.id?"on":""}" data-id="${d.id}">${(s.disk||"sda")===d.id?"◉":"○"} ${esc(d.n)}</div>`).join("")}<p>[X] Set up this disk as an LVM group</p><p>[ ] Encrypt the LVM group with LUKS</p><p>( ) Custom storage layout</p>`,B("disk","Done")+B("back","Back"));
+ case 7:{const lv=s.lvmax?"462.709G":"100.000G";return box("Storage configuration",`<pre class="hl-ipre">FILE SYSTEM SUMMARY
+  MOUNT POINT   SIZE      TYPE       DEVICE TYPE
+  /             ${lv}  new ext4   new LVM logical volume
+  /boot           2.000G  new ext4   new partition of local disk
+  /boot/efi       1.049G  new fat32  new partition of local disk
+
+AVAILABLE DEVICES
+  ubuntu-vg (new)   LVM volume group   462.709G
+    free space                         ${s.lvmax?"0.000G  ":"362.709G"}
+
+USED DEVICES
+  ubuntu-vg (new)   LVM volume group   462.709G</pre><div class="hl-iopt" data-ilv>  ubuntu-lv   new, to be formatted as ext4, mounted at /   ${lv}  ▸ Edit</div>${s.lvEdit?`<div class="hl-ilv"><p>Edit logical volume ubuntu-lv</p><p>Size (max 462.709G): [ <input id="hlLv" value="${s.lvmax?"462.709G":"100G"}" size="10"> ] <button class="hl-ib" data-ia="lvmaxbtn">[ max ]</button></p>${B("lvsave","Save")}</div>`:""}${s.confirm?`<div class="hl-iconfirm"><b>Confirm destructive action</b><p>Selecting Continue below will begin the installation process and result in the loss of data on the disks selected to be formatted.</p><p>You will not be able to return to this or a previous screen once the installation has started.</p>${B("nogo","No")}${B("go","Continue")}</div>`:""}`,B("sum","Done")+B("back","Back"))}
+ case 8:{const f=s.f,e=s.err||{};const inp=(k,l,t="text")=>`<label class="hl-ifl">${l}<input data-pf="${k}" type="${t}" value="${esc(f[k])}" autocomplete="off" autocapitalize="off" spellcheck="false">${e[k]?`<small class="bad">${esc(e[k])}</small>`:""}</label>`;
+  return box("Profile configuration",`<p>Enter the username and password you will use to log in to the system.</p>${inp("name","Your name:")}${inp("host","Your server's name:")}${inp("user","Pick a username:")}${inp("pw","Choose a password:","password")}${inp("pw2","Confirm your password:","password")}`,B("profile","Done"))}
+ case 9:return box("Upgrade to Ubuntu Pro",`<p>( ) Enable Ubuntu Pro</p><p>(X) Skip for now</p><p><small>You can always enable Ubuntu Pro later.</small></p>`,B("pro","Continue")+B("back","Back"));
+ case 10:return box("SSH configuration",`<p>You can choose to install the OpenSSH server package to enable secure remote access to your server.</p><div class="hl-iopt ${s.ssh?"on":""}" data-issh>[${s.ssh?"X":" "}] Install OpenSSH server</div>${s.ssh?`<p>[X] Allow password authentication over SSH</p>`:""}<p>Import SSH key: [ No ▾ ]</p>`,B("ssh","Done")+B("back","Back"));
+ case 11:return box("Featured server snaps",`<p>These are popular snaps in server environments. Select or deselect with SPACE, press ENTER to see more details of the package.</p><pre class="hl-ipre">[ ] microk8s     Kubernetes for workstations and appliances
+[ ] nextcloud    Nextcloud Server - A safe home for all your data
+[ ] docker       Docker container runtime
+[ ] wekan        Open-source kanban</pre>`,B("snaps","Done")+B("back","Back"));
+ case 12:return box(s.installed?"Install complete!":"Installing system",`<pre class="hl-ipre">${s.installed?"  configuring apt\n  installing system\n  final system configuration\n  downloading and installing security updates\n  copying logs to installed system\n  Install complete!":"  configuring apt\n  installing system ..."}</pre>`,s.installed?B("viewlog","View full log")+B("reboot","Reboot Now"):"");
+ case 13:return box("",`<pre class="hl-ipre">${s.loginShown?`Ubuntu 24.04.1 LTS ${esc(hst())} tty1\n\n${esc(hst())} login: _`:"[  OK  ] Unmounted /cdrom.\n         Stopping systemd-journald.service...\n\nPlease remove the installation medium, then press ENTER:"}</pre>${s.loginShown?"":`<button class="btn" data-ia="usbout" ${s.usbOut?"disabled":""}>${s.usbOut?"USB stick removed ✓":"Remove USB stick"}</button> <button class="btn" data-ia="enter">Press Enter</button>`}`,"")}
+ return ""},
+ bind(W,root){const s=W.in,next=()=>{s.scr++;s.err=null;redrawStation()};
+  $$("[data-il]",root).forEach(x=>x.onclick=()=>{s.lang=x.dataset.il;redrawStation()});
+  $$("[data-it]",root).forEach(x=>x.onclick=()=>{s.type=x.dataset.it;redrawStation()});
+  $$("[data-id]",root).forEach(x=>x.onclick=()=>{s.disk=x.dataset.id;redrawStation()});
+  $$("[data-ilv]",root).forEach(x=>x.onclick=()=>{s.lvEdit=true;redrawStation()});
+  $$("[data-issh]",root).forEach(x=>x.onclick=()=>{s.ssh=!s.ssh;redrawStation()});
+  $$("[data-pf]",root).forEach(i=>i.oninput=()=>{s.f[i.dataset.pf]=i.value});
+  $$("[data-ia]",root).forEach(x=>x.onclick=()=>{const a=x.dataset.ia;
+   if(a==="back"){if(s.scr>0)s.scr--;redrawStation();return}
+   if(a==="lang"){if(!s.lang)s.lang="English";if(s.lang!=="English")note("(Sim) The installer would switch language. This sim carries on in English.");hit("lang");return next()}
+   if(a==="kb"){hit("kb");return next()}
+   if(a==="type"){if(s.type==="min"){mistake("min","Minimized leaves out tools you'll want while learning, like a text editor and man pages. Pick Ubuntu Server.");return}hit("type");return next()}
+   if(a==="net"){hit("net");return next()}
+   if(a==="proxy")return next();
+   if(a==="mirror"){hit("mirror");return next()}
+   if(a==="disk"){if((s.disk||"sda")==="sda"){mistake("wrongdisk","That's the 4 TB hard drive: it would be erased, and the OS would run from the slow disk. The installer may pre-select the biggest disk. Pick nvme0n1.");return}hit("disk");return next()}
+   if(a==="lvmaxbtn"){const i=$("#hlLv",root);if(i)i.value="462.709G";return}
+   if(a==="lvsave"){const v=($("#hlLv",root)||{}).value||"";s.lvEdit=false;if(/^462\.709G?$|^max$/i.test(v.trim())){s.lvmax=true;st.set("lvmax",true);note("ubuntu-lv now uses the whole volume group.","ok");tick()}else note("Still not the maximum. Use the [ max ] button.");redrawStation();return}
+   if(a==="sum"){if(!s.lvmax&&!W.f.has("lvskip")){mistake("lvskip","ubuntu-lv is only 100G, so 362G of the SSD sits unused. You can fix it now with Edit, or later with: sudo lvextend -l +100%FREE /dev/ubuntu-vg/ubuntu-lv and then sudo resize2fs /dev/mapper/ubuntu--vg-ubuntu--lv",true);W.f.add("lvskip");tick()}s.confirm=true;redrawStation();return}
+   if(a==="nogo"){s.confirm=false;redrawStation();return}
+   if(a==="go"){s.confirm=false;hit("confirm");return next()}
+   if(a==="profile"){const f=s.f,e={};if(!f.name.trim())e.name="Name must not be empty";
+    if(!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(f.host))e.host="The hostname must be lowercase letters, numbers and hyphens, and can't start or end with a hyphen";
+    if(!/^[a-z_][a-z0-9_-]{0,31}$/.test(f.user))e.user="The username must start with a lowercase letter, and use only lowercase letters, numbers, - and _";
+    else if(["root","admin","daemon","bin","sys","nobody"].includes(f.user))e.user=`The username "${f.user}" is reserved for use by the system.`;
+    if(!f.pw)e.pw="Password must be set";else if(f.pw!==f.pw2)e.pw2="Passwords do not match";
+    s.err=e;if(Object.keys(e).length){redrawStation();return}st.set("user",f.user);st.set("host",f.host);hit("profile");return next()}
+   if(a==="pro"){hit("pro");return next()}
+   if(a==="ssh"){if(!s.ssh){mistake("nossh","Without the OpenSSH server you can only log in at the server's own keyboard. Tick it.");return}hit("ssh");return next()}
+   if(a==="snaps"){hit("snaps");next();setTimeout(()=>{s.installed=true;if(curStn==="installer")redrawStation()},1400);return}
+   if(a==="viewlog"){note("(Sim) The full log lists every step. It's useful if an install fails.");return}
+   if(a==="reboot")return next();
+   if(a==="usbout"){s.usbOut=true;redrawStation();return}
+   if(a==="enter"){if(!s.usbOut){mistake("usbin","The stick was still in and first in the boot order, so it booted the installer again. Remove the stick, then press Enter.");return}s.loginShown=true;hit("done");redrawStation()}})}};
+
+/* ---------- desk: server, router, cable ---------- */
+STN.desk={render(W){
+ const d=W.d,port=p=>`<button class="hl-port ${d.cable===p?"in":""} ${p==="wan"?"wan":""}" data-port="${p}">${p==="wan"?"WAN / Internet":"LAN "+p.slice(3)}<i class="${d.cable===p&&d.on?(p==="wan"?"amb":"grn"):""}"></i></button>`;
+ return `<div class="hl-desk">
+  <div class="hl-pcard"><h4>Home server (front)</h4><p>Power light: <b class="${d.on?"ok":"muted"}">${d.on?"on (blue)":"off"}</b></p><button class="btn" data-da="power">Press power button</button>${W.lv==="H12"?` <button class="btn" data-da="bios" ${d.on?"":"disabled"}>Restart and press Del</button>`:""}</div>
+  <div class="hl-pcard"><h4>Home server (back)</h4><button class="hl-port ${d.held?"held":""}" data-da="cable">${d.cable?"Network cable: plugged into "+(d.cable==="wan"?"WAN":"LAN "+d.cable.slice(3))+" (tap to unplug)":d.held?"Holding the cable: tap a router port":"Network cable (from the server's port)"}</button></div>
+  <div class="hl-pcard"><h4>Home router</h4><div class="hl-ports">${port("wan")}${["lan1","lan2","lan3","lan4"].map(port).join("")}</div><p class="muted">WAN goes to your internet modem. LAN ports are your home network.</p></div></div>`},
+ bind(W,root){const d=W.d;
+  $$("[data-da]",root).forEach(b=>b.onclick=()=>{const a=b.dataset.da;
+   if(a==="cable"){if(d.cable){d.cable=null;note("Unplugged.")}else d.held=!d.held}
+   if(a==="power"){if(d.on){note("It's already on. Holding the button would force it off: only do that if it's frozen.");return}d.on=true;if(W.lv==="H12"){W.cap.ip=W.r.res.some(r=>r.mac===NET.mac&&r.ip===NET.fixed)?NET.fixed:NET.newDhcp;note("It boots. Give it a minute.","ok")}}
+   if(a==="bios"){hit("inbios");W.bi.saved=false;W.bi.tab="advanced";go("bios");return}
+   tick();redrawStation()});
+  $$("[data-port]",root).forEach(b=>b.onclick=()=>{if(!d.held){note("Tap the server's network cable first.");return}d.cable=b.dataset.port;d.held=false;if(d.cable==="wan")note("Plugged into WAN. Link light is amber.");else note("Plugged in. Link light is green.","ok");tick();redrawStation()})}};
+
+/* ---------- router web page ---------- */
+function clients(W){const L=[{h:"laptop",ip:NET.laptop,mac:NET.lapMac,t:"Wi-Fi"},{h:"android-phone",ip:NET.phone,mac:NET.phoneMac,t:"Wi-Fi"},{h:"living-room-tv",ip:NET.tv,mac:NET.tvMac,t:"Wi-Fi"}];
+ const ip=srvIP(W);if(ip)L.push({h:hst(),ip,mac:NET.mac,t:"Wired"});return L}
+STN.router={render(W){
+ const r=W.r,url="http://192.168.1.1/"+(r.logged?r.page:"login");
+ let body="";
+ if(!r.logged)body=`<h4>Router login</h4><label class="hl-ifl">Username<input id="hlRu" value="admin" autocomplete="off"></label><label class="hl-ifl">Password<input id="hlRp" type="password" autocomplete="off"></label><button class="btn go" data-ra="login">Log in</button>${r.err?`<p class="bad">${esc(r.err)}</p>`:""}`;
+ else{const nav=["status","clients","dhcp","system"].map(p=>`<button class="${r.page===p?"on":""}" data-rp="${p}">${p==="dhcp"?"DHCP":p[0].toUpperCase()+p.slice(1)}</button>`).join("")+`<button data-ra="logout">Log out</button>`;
+  let pg="";
+  if(r.page==="status")pg=`<p>Internet (WAN): connected · LAN: 192.168.1.1/24 · Wi-Fi: HomeNet</p>`;
+  if(r.page==="clients")pg=`<table class="hl-tbl"><thead><tr><th>Device name</th><th>IP address</th><th>MAC address</th><th>Type</th><th></th></tr></thead><tbody>${clients(W).map(c=>`<tr><td>${esc(c.h)}</td><td>${c.ip}</td><td><code>${c.mac}</code></td><td>${c.t}</td><td><button class="btn small" data-res="${c.mac}">Reserve</button></td></tr>`).join("")}</tbody></table>${r.form?`<div class="hl-rform"><p>Reserve an address for <code>${r.form}</code></p><label class="hl-ifl">IP address<input id="hlRip" value="192.168.1." autocomplete="off" inputmode="decimal"></label><button class="btn go" data-ra="saveres">Save</button> <button class="btn" data-ra="cancel">Cancel</button>${r.ferr?`<p class="bad">${esc(r.ferr)}</p>`:""}</div>`:""}`;
+  if(r.page==="dhcp")pg=`<p>DHCP server: <b>On</b> · Address pool: <b>192.168.1.100 – 192.168.1.199</b> · Lease time: 24 hours</p><h4>Reservations</h4>${r.res.length?`<table class="hl-tbl"><tbody>${r.res.map((x,i)=>`<tr><td><code>${x.mac}</code></td><td>${x.ip}</td><td><button class="btn small" data-del="${i}">Delete</button></td></tr>`).join("")}</tbody></table>`:"<p class=muted>None yet. Reserve from the Clients page.</p>"}`;
+  if(r.page==="system")pg=`<h4>Change admin password</h4><label class="hl-ifl">Current password<input id="hlS0" type="password"></label><label class="hl-ifl">New password<input id="hlS1" type="password"></label><label class="hl-ifl">Confirm new password<input id="hlS2" type="password"></label><button class="btn go" data-ra="pw">Save</button>${r.perr?`<p class="${r.perr.startsWith("Saved")?"ok":"bad"}">${esc(r.perr)}</p>`:""}`;
+  body=`<div class="hl-rnav">${nav}</div>${pg}`}
+ return `<div class="hl-browser"><div class="hl-url">ⓘ Not secure · ${url}</div><div class="hl-rbody">${body}</div></div><div class="hl-sticker"><b>Label under the router</b><br>Wi-Fi: HomeNet<br>Admin page: http://192.168.1.1<br>Username: admin<br>Password: <code>${NET.sticker}</code></div>`},
+ bind(W,root){const r=W.r;
+  $$("[data-rp]",root).forEach(b=>b.onclick=()=>{r.page=b.dataset.rp;r.form=null;if(r.page==="clients"&&W.lv==="H12"&&srvIP(W)===NET.newDhcp)hit("found142");redrawStation()});
+  $$("[data-res]",root).forEach(b=>b.onclick=()=>{r.form=b.dataset.res;r.ferr=null;redrawStation()});
+  $$("[data-del]",root).forEach(b=>b.onclick=()=>{r.res.splice(+b.dataset.del,1);redrawStation()});
+  $$("[data-ra]",root).forEach(b=>b.onclick=()=>{const a=b.dataset.ra;
+   if(a==="login"){const u=$("#hlRu",root).value.trim(),p=$("#hlRp",root).value;if(u==="admin"&&(p===NET.sticker||(r.pwChanged&&p===r.newpw))){r.logged=true;r.err=null;r.page="status"}else r.err="Incorrect username or password."}
+   if(a==="logout"){r.logged=false}
+   if(a==="cancel"){r.form=null}
+   if(a==="saveres"){const ip=$("#hlRip",root).value.trim(),m=ip.match(/^192\.168\.1\.(\d{1,3})$/),busy=clients(W).find(c=>c.ip===ip&&c.mac!==r.form);
+    if(!m||+m[1]<2||+m[1]>254)r.ferr="Use an address from 192.168.1.2 to 192.168.1.254.";
+    else if(busy)r.ferr=`${ip} is already used by ${busy.h}.`;
+    else if(r.form!==NET.mac){mistake("wrongmac","That's not the server's MAC address. Match the MAC from ip link (it ends 21:9e).");r.form=null}
+    else{r.res=r.res.filter(x=>x.mac!==r.form);r.res.push({mac:r.form,ip});r.form=null;
+     if(ip!==NET.fixed)note(`Reserved ${ip}. The level asks for 192.168.1.50: delete it on the DHCP page and try again.`);
+     else note(+m[1]>=NET.pool[0]&&+m[1]<=NET.pool[1]?"Reserved.":"Reserved 192.168.1.50, outside the 100-199 pool.","ok")}}
+   if(a==="pw"){const c=$("#hlS0",root).value,n=$("#hlS1",root).value,n2=$("#hlS2",root).value;
+    if(c!==NET.sticker&&c!==r.newpw)r.perr="Current password is wrong.";else if(n.length<8)r.perr="Use at least 8 characters.";else if(n===NET.sticker)r.perr="That's the same as the old one.";else if(n!==n2)r.perr="The new passwords don't match.";else{r.newpw=n;r.pwChanged=true;r.perr="Saved. Use the new password next time."}}
+   tick();redrawStation()})}};
+
+/* ---------- phone ---------- */
+const NGINX_PAGE=`<h1>Welcome to nginx!</h1><p>If you see this page, the nginx web server is successfully installed and working. Further configuration is required.</p><p>For online documentation and support please refer to <u>nginx.org</u>.<br>Commercial support is available at <u>nginx.com</u>.</p><p><em>Thank you for using nginx.</em></p>`;
+STN.phone={render(W){
+ const p=W.ph,bar=`<button class="hl-sbar" data-ph="settings">9:41 <span>${p.wifi?"📶 Wi-Fi: HomeNet":"5G ▮▮▮▯ (mobile data)"}</span> 🔋</button>`;
+ if(p.settings)return `<div class="hl-phone">${bar}<div class="hl-pscr"><h4>Settings</h4><div class="hl-prow"><span>Wi-Fi</span><button class="btn small ${p.wifi?"go":""}" data-ph="wifi">${p.wifi?"On · HomeNet":"Off"}</button></div><div class="hl-prow"><span>Mobile data</span><span>On</span></div><button class="btn small" data-ph="back">← Back to browser</button></div></div>`;
+ const page=p.loading?`<p class="muted">Loading ${esc(p.url)} …</p>`:p.page||`<p class="muted">Type an address and tap Go.</p>`;
+ return `<div class="hl-phone">${bar}<div class="hl-pscr"><form class="hl-purl" id="hlPurl"><input id="hlPu" value="${esc(p.url||"")}" placeholder="Search or type web address" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"><button class="btn small">Go</button></form><div class="hl-ppage">${page}</div></div></div>`},
+ bind(W,root){const p=W.ph;
+  $$("[data-ph]",root).forEach(b=>b.onclick=()=>{const a=b.dataset.ph;if(a==="settings"){p.settings=true;p.looked=true}if(a==="back")p.settings=false;if(a==="wifi"){p.wifi=!p.wifi;if(p.wifi)note("Connected to HomeNet.","ok")}tick();redrawStation()});
+  const f=$("#hlPurl",root);if(f)f.onsubmit=e=>{e.preventDefault();phoneGo(W,$("#hlPu",root).value)}}};
+function phoneGo(W,raw){const p=W.ph;let u=raw.trim().toLowerCase();if(!u)return;p.url=raw.trim();
+ const host=u.replace(/^https?:\/\//,"").replace(/\/.*$/,""),https=u.startsWith("https://");
+ const fail=(code,msg,k)=>`<h4>This site can't be reached</h4><p>${esc(msg)}</p><p><code>${code}</code></p>${k?`<p class="muted">(Sim) A real phone waits about 30 seconds before showing this.</p>`:""}`;
+ let res,flag=null;
+ if(host==="192.168.1.50"){
+  const reach=p.wifi;
+  if(!reach){res=fail("ERR_CONNECTION_TIMED_OUT","192.168.1.50 took too long to respond.",1);flag="ph_timeout"}
+  else if(https&&!(W.s.rules||[]).includes("443/tcp")){res=fail("ERR_CONNECTION_TIMED_OUT","192.168.1.50 took too long to respond. (You typed https://. This server only serves plain http on port 80.)",1)}
+  else if(W.s.ufw&&!(W.s.rules.includes("80/tcp")||W.s.rules.includes("Nginx HTTP"))){res=fail("ERR_CONNECTION_TIMED_OUT","192.168.1.50 took too long to respond.",1);flag="ph_timeout"}
+  else if(!W.s.nginx||!W.s.running){res=fail("ERR_CONNECTION_REFUSED","192.168.1.50 refused to connect.");flag="ph_refused"}
+  else{res=NGINX_PAGE;flag="ph_ok"}}
+ else if(host==="192.168.1.1")res=p.wifi?"<h4>Router login</h4><p class=muted>(Sim) Use the Router page tab for this.</p>":fail("ERR_CONNECTION_TIMED_OUT","192.168.1.1 took too long to respond.",1);
+ else res=`<p class="muted">(Sim) Only your home server's address is set up in this level. Try http://192.168.1.50</p>`;
+ p.loading=true;p.page=null;redrawStation();
+ setTimeout(()=>{p.loading=false;p.page=res;if(flag)hit(flag);if(curStn==="phone")redrawStation()},flag==="ph_ok"||flag==="ph_refused"?400:1100)}
+
+/* where the server answers on the network right now */
+function srvIP(W){
+ if(W.lv==="H7")return W.d&&W.d.cable&&W.d.cable.startsWith("lan")?NET.dhcpSrv:null;
+ if(W.lv==="H8")return W.c.ip;
+ if(W.lv==="H12")return W.d.on?W.cap.ip:null;
+ if(["H9","H10","H11","H13"].includes(W.lv))return NET.fixed;
+ return null}
+
+/* ===== Home lab tier: terminals (laptop and server) ===== */
+const term=n=>W.term[n]||(W.term[n]={lines:[],hist:[],hi:-1,ask:null});
+function tout(n,text,cls){const T=term(n);String(text).split("\n").forEach(l=>T.lines.push({t:l,c:cls||""}));if(T.lines.length>600)T.lines.splice(0,T.lines.length-600);
+ if(curStn===n){const box=$("#hlTout");if(box){String(text).split("\n").forEach(l=>{const d=document.createElement("div");d.className=cls||"";d.textContent=l;box.appendChild(d)});box.scrollTop=box.scrollHeight}}}
+function ask(n,label,secret,cb){term(n).ask={label,secret,cb};updPrompt()}
+function promptFor(n){const T=term(n);if(T.ask)return T.ask.label;
+ if(n==="console")return `${usr()}@${hst()}:~$ `;
+ return W.l&&W.l.remote?`${usr()}@${hst()}:~$ `:`you@laptop:${W.l?W.l.cwd:"~"}$ `}
+function updPrompt(){const p=$("#hlPrompt"),i=$("#hlCmd");if(!p||!i)return;const T=term(curStn);p.textContent=promptFor(curStn);i.type=T.ask&&T.ask.secret?"password":"text";
+ const pl=$("#hlPlat");if(pl&&curStn==="laptop")pl.textContent=W.l&&W.l.remote?`🐧 Linux · bash shell · logged in to the SERVER (${hst()}) over SSH from your laptop`:PLAT.laptop}
+function termHTML(n,extra){const T=term(n);
+ return `<div class="hl-term"><div class="hl-tout" id="hlTout" aria-live="polite">${T.lines.map(l=>`<div class="${l.c}">${esc(l.t)}</div>`).join("")}</div>
+ <form class="hl-tin" id="hlTin"><span id="hlPrompt">${esc(promptFor(n))}</span><input id="hlCmd" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Command"></form><div class="hl-chips" id="hlChips"></div></div>${extra||""}`}
+function termBind(n){const f=$("#hlTin"),i=$("#hlCmd"),box=$("#hlTout");if(box)box.scrollTop=box.scrollHeight;updPrompt();drawChips();
+ f.onsubmit=e=>{e.preventDefault();const v=i.value;i.value="";submit(n,v);drawChips()};
+ i.onkeydown=e=>{const T=term(n);if(T.ask)return;if(e.key==="ArrowUp"&&T.hist.length){e.preventDefault();T.hi=T.hi<0?T.hist.length-1:Math.max(0,T.hi-1);i.value=T.hist[T.hi]}
+  if(e.key==="ArrowDown"&&T.hi>=0){e.preventDefault();T.hi++;if(T.hi>=T.hist.length){T.hi=-1;i.value=""}else i.value=T.hist[T.hi]}
+  if(e.key==="c"&&e.ctrlKey){e.preventDefault();tout(n,promptFor(n)+i.value+"^C");i.value=""}};
+ i.oninput=drawChips;
+ $(".hl-term").onclick=e=>{if(!e.target.closest("button"))i.focus({preventScroll:true})}}
+function submit(n,v){const T=term(n);
+ if(T.ask){const a=T.ask;T.ask=null;tout(n,a.label+(a.secret?"":v),"echo");a.cb(v);updPrompt();tick();return}
+ tout(n,promptFor(n)+v,"echo");const c=v.replace(/\s+/g," ").trim();if(!c){updPrompt();return}
+ T.hist.push(c);T.hi=-1;W.last={c,n,from:T.lines.length};
+ if(n==="console")srvExec(n,c);else if(W.l.remote)srvExec(n,c);else lapExec(c);
+ updPrompt();tick();coachExplain()}
+
+/* sudo asks once per session, like the real 15-minute cache */
+function sudo(n,user,holder,cb,tries=0){if(holder.sudo)return cb();
+ ask(n,`[sudo] password for ${user}: `,true,v=>{if(!v){if(tries>=2){tout(n,"sudo: 3 incorrect password attempts","err");return}tout(n,"Sorry, try again.","err");return sudo(n,user,holder,cb,tries+1)}holder.sudo=true;cb()})}
+
+/* Windows habits and platform mix-ups */
+const WINX=[[/^ipconfig\b/i,"ipconfig is Windows. Linux: ip a  (or ip -br a)"],[/^cls$/i,"cls is Windows. Linux: clear"],[/^tracert\b/i,"tracert is Windows. Linux: traceroute"],
+ [/^(tasklist|taskkill|systeminfo|chkdsk|sfc|diskpart|netsh|gpupdate|wmic|robocopy|xcopy|del|copy|move|ren)\b/i,"That's a Windows command. This terminal is Linux"],[/^[A-Z][a-z]+-[A-Z][A-Za-z]+/,"That's a PowerShell cmdlet (Windows). Bash has no cmdlets"],
+ [/^shutdown \/[a-z]/i,"shutdown /s is Windows. Linux: sudo shutdown -h now, or sudo reboot"],[/^ifconfig\b/,"ifconfig is the OLD Linux tool and isn't installed on modern Ubuntu. Use: ip a"],[/^netstat\b/,"netstat is on Windows and old Linux. Modern Linux uses: ss -tln"]];
+function winCheck(n,c,pre){const m=WINX.find(([re])=>re.test(c));if(m){tout(n,`${pre}${c.split(" ")[0]}: command not found`,"err");if(mode!=="solo")tout(n,`↳ ${/old Linux|OLD Linux/.test(m[1])?"🐧":"🪟"} ${m[1]}.`,"hint");W.last=null;return true}
+ if(/^ping .*(^| )-[nt]( |$)/.test(c)){tout(n,"ping: -n on Linux means 'don't look up names', not a count.","err");if(mode!=="solo")tout(n,"↳ 🪟 Windows habit: Windows uses ping -n 4. Linux uses ping -c 4.","hint");W.last=null;return true}return false}
+
+/* ---------- ping ---------- */
+function pingText(t,ip,n,kind,o={}){const N=n||4,L=[`PING ${t} (${ip}) 56(84) bytes of data.`],who=o.rname?`${o.rname} (${ip})`:ip;let rt=[];
+ if(kind==="ok"){for(let i=1;i<=N;i++){const v=+(o.base*(0.85+((i*37)%30)/100)).toFixed(o.base<1?3:o.base<10?2:1);rt.push(v);L.push(`64 bytes from ${who}: icmp_seq=${i} ttl=${o.ttl} time=${v} ms`)}}
+ else for(let i=1;i<=N;i++)L.push(`From ${o.src} icmp_seq=${i} Destination Host Unreachable`);
+ if(!n)L.push("^C");L.push("",`--- ${t} ping statistics ---`);
+ const tm=(N-1)*1000+((N*7)%60);
+ if(kind==="ok"){const mn=Math.min(...rt),mx=Math.max(...rt),av=rt.reduce((a,b)=>a+b,0)/N,md=Math.sqrt(rt.reduce((a,b)=>a+(b-av)**2,0)/N);
+  L.push(`${N} packets transmitted, ${N} received, 0% packet loss, time ${tm}ms`,`rtt min/avg/max/mdev = ${mn.toFixed(3)}/${av.toFixed(3)}/${mx.toFixed(3)}/${md.toFixed(3)} ms`)}
+ else L.push(`${N} packets transmitted, 0 received, +${N} errors, 100% packet loss, time ${tm}ms`,`pipe ${Math.min(N,4)}`);
+ return L.join("\n")}
+function pingParse(c){const m=c.match(/^ping(?: -c ?(\d+))? (\S+)(?: -c ?(\d+))?$/);if(!m)return null;return {n:Math.min(+(m[1]||m[3]||0),20),t:m[2]}}
+
+/* ---------- laptop (Ubuntu desktop) ---------- */
+const LSB_LAP=W=>`NAME        MAJ:MIN RM   SIZE RO TYPE MOUNTPOINTS
+loop0         7:0    0     4K  1 loop /snap/bare/5
+loop1         7:1    0  74.3M  1 loop /snap/core22/1564
+loop2         7:2    0 269.8M  1 loop /snap/firefox/4793
+loop3         7:3    0  38.8M  1 loop /snap/snapd/21759
+${W.l.usb?`sda           8:0    1  14.6G  0 disk
+└─sda1        8:1    1  14.6G  0 part ${W.l.mounted?"/media/you/USB":""}
+`:""}nvme0n1     259:0    0 476.9G  0 disk
+├─nvme0n1p1 259:1    0     1G  0 part /boot/efi
+└─nvme0n1p2 259:2    0 475.9G  0 part /`;
+function lapExec(c){const n="laptop",L=W.l;
+ if(winCheck(n,c,"bash: "))return;
+ const sd=/^sudo /.test(c),x=sd?c.slice(5):c;
+ if(x==="clear"){term(n).lines=[];redrawStation();return}
+ if(x==="help"){tout(n,"(Sim) 'help' here lists what this level uses. On a real system, try man <command>.\ncd, ls, pwd, sha256sum, lsblk, umount, dd, sync, ping, ip, ssh, ssh-keygen, ssh-copy-id, clear","dim");return}
+ if(x==="whoami")return tout(n,"you");if(x==="hostname")return tout(n,"laptop");
+ if(x==="pwd")return tout(n,L.cwd==="~"?"/home/you":"/home/you/"+L.cwd.slice(2));
+ let m=x.match(/^cd(?: (.+))?$/);
+ if(m){const d=(m[1]||"~").replace(/\/$/,"");const to=d==="~"||d==="/home/you"?"~":(d==="~/Downloads"||d==="/home/you/Downloads"||(d==="Downloads"&&L.cwd==="~"))?"~/Downloads":d===".."&&L.cwd!=="~"?"~":d==="."?L.cwd:null;
+  if(to==null){if(d==="downloads")return tout(n,`bash: cd: ${d}: No such file or directory\n↳ Linux is case-sensitive: Downloads, not downloads.`,"err");return tout(n,`bash: cd: ${d}: No such file or directory`,"err")}L.cwd=to;return}
+ if(/^ls( -[a-zA-Z]+)?( \S+)?$/.test(x)){const arg=(x.match(/ ([^-]\S*)$/)||[])[1];const dir=arg?(arg.replace(/\/$/,"").endsWith("Downloads")?"~/Downloads":arg==="~"?"~":null):L.cwd;
+  if(dir===null)return tout(n,`ls: cannot access '${arg}': No such file or directory`,"err");
+  if(dir==="~/Downloads"){W.f.add("ls");return tout(n,/-l/.test(x)?`total 2708872\n-rw-rw-r-- 1 you you      1260 Dec 14 19:58 SHA256SUMS\n-rw-rw-r-- 1 you you 2773874688 Dec 14 19:57 ${NET.iso}`:`SHA256SUMS  ${NET.iso}`)}
+  return tout(n,"Desktop  Documents  Downloads  Music  Pictures  Public  snap  Templates  Videos")}
+ if(/^sha256sum /.test(x)){if(L.cwd!=="~/Downloads"&&!/Downloads\//.test(x))return tout(n,`sha256sum: ${x.split(" ").pop()}: No such file or directory`,"err");
+  if(/-c SHA256SUMS/.test(x)){if(/--ignore-missing/.test(x)){L.verified=true;return tout(n,`${NET.iso}: OK`,"ok")}
+   L.verified=true;tout(n,`sha256sum: ubuntu-24.04.1-desktop-amd64.iso: No such file or directory\nubuntu-24.04.1-desktop-amd64.iso: FAILED open or read\n${NET.iso}: OK\nsha256sum: WARNING: 1 listed file could not be read`);if(mode!=="solo")tout(n,"↳ Your file is OK. The 'FAILED open or read' line is the desktop image you didn't download. --ignore-missing hides that.","hint");return}
+  if(x.includes(NET.iso))return tout(n,"(Sim) This prints the file's 64-character SHA-256 fingerprint and the file name. You'd compare it by eye to the matching line in SHA256SUMS. sha256sum -c SHA256SUMS --ignore-missing does the comparison for you.","dim");}
+ if(x==="lsblk"||/^lsblk /.test(x)){if(L.usb)W.f.add("lsblk_usb");return tout(n,LSB_LAP(W))}
+ m=x.match(/^umount (\S+)$/);
+ if(m){if(!L.usb||!["/dev/sda1","/media/you/USB"].includes(m[1]))return tout(n,`umount: ${m[1]}: no mount point specified.`,"err");
+  if(!L.mounted)return tout(n,`umount: ${m[1]}: not mounted.`,"err");
+  if(!sd)return tout(n,"umount: /media/you/USB: must be superuser to unmount.","err");
+  return sudo(n,"you",L,()=>{L.mounted=false})}
+ if(/^umount\b/.test(x))return tout(n,"umount: bad usage\nTry 'umount --help' for more information.","err");
+ if(/^dd\b/.test(x)){const i=(x.match(/\bif=(\S+)/)||[])[1],o=(x.match(/\bof=(\S+)/)||[])[1];
+  if(!i||!o)return tout(n,"(Sim) dd needs if= (the input file) and of= (the output device).","dim");
+  const inOk=(i===NET.iso&&L.cwd==="~/Downloads")||i==="~/Downloads/"+NET.iso||i==="/home/you/Downloads/"+NET.iso;
+  if(!inOk)return tout(n,`dd: failed to open '${i}': No such file or directory`,"err");
+  if(/^\/dev\/nvme0n1/.test(o)){mistake("ddnvme","STOPPED by the sim: /dev/nvme0n1 is your laptop's own disk. Real dd would have overwritten it without asking, and your laptop would no longer boot.");tout(n,"(Sim) Not run: that's your laptop's own disk.","err");return}
+  if(!sd)return tout(n,`dd: failed to open '${o}': Permission denied`,"err");
+  if(!L.usb||o!=="/dev/sda"&&o!=="/dev/sda1"){tout(n,`(Sim) There's no ${o} right now. Check lsblk for the stick's name.`,"err");return}
+  if(o==="/dev/sda1"){mistake("ddpart","/dev/sda1 is a partition on the stick. The installer image must go on the whole device, /dev/sda, or it won't boot.");tout(n,"(Sim) Not run: write to /dev/sda, the whole stick.","err");return}
+  return sudo(n,"you",L,()=>{if(L.mounted)mistake("ddmounted","The stick was still mounted. dd still writes, but Ubuntu may write to it at the same time and corrupt it. Unmount first next time.",true);
+   tout(n,`2768240640 bytes (2.8 GB, 2.6 GiB) copied, 181 s, 15.3 MB/s\n661+1 records in\n661+1 records out\n2773874688 bytes (2.8 GB, 2.6 GiB) copied, 183.07 s, 15.2 MB/s`);if(mode!=="solo")tout(n,"↳ (Sim) A real write takes about 3 minutes. status=progress updates that first line while it runs.","hint");L.written=true;L.mounted=false})}
+ if(x==="sync"){if(L.written)W.f.add("sync");return}
+ const pg=pingParse(x);
+ if(pg){const t=pg.t,ip=srvIP(W);
+  if(t===NET.gw)return tout(n,pingText(t,t,pg.n,"ok",{ttl:64,base:2.4}));
+  if(t==="1.1.1.1")return tout(n,pingText(t,t,pg.n,"ok",{ttl:57,base:14}));
+  if(/^192\.168\.1\.\d+$/.test(t)){if(t===ip){if(t===NET.fixed)W.f.add("ping50");return tout(n,pingText(t,t,pg.n,"ok",{ttl:64,base:3.1}))}
+   return tout(n,pingText(t,t,pg.n,"un",{src:NET.laptop}))}
+  return tout(n,`ping: ${t}: Name or service not known`,"err")}
+ if(/^ip -br (a|addr|address)$/.test(x))return tout(n,`lo               UNKNOWN        127.0.0.1/8 ::1/128 \nwlp2s0           UP             ${NET.laptop}/24 fe80::8d2f:41c7:9b3e:52a1/64 `);
+ if(/^ip (a|addr|address)$/.test(x))return tout(n,`1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    inet 127.0.0.1/8 scope host lo\n       valid_lft forever preferred_lft forever\n2: wlp2s0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000\n    link/ether ${NET.lapMac} brd ff:ff:ff:ff:ff:ff\n    inet ${NET.laptop}/24 brd 192.168.1.255 scope global dynamic noprefixroute wlp2s0\n       valid_lft 85320sec preferred_lft 85320sec`);
+ m=x.match(/^ssh (?:(\S+)@)?(\S+)$/);if(m)return sshTo(m[1]||"you",m[2]);
+ if(/^ssh-keygen( -t ed25519)?$/.test(x))return keygen();
+ m=x.match(/^ssh-copy-id (?:(\S+)@)?(\S+)$/);if(m)return copyId(m[1]||"you",m[2]);
+ if(x==="exit")return tout(n,"(Sim) That would close your laptop's terminal window. You're not logged in anywhere else right now.","dim");
+ if(/^curl\b/.test(x))return tout(n,"(Sim) curl isn't installed on this laptop: Ubuntu Desktop doesn't include it by default (sudo apt install curl adds it). Run curl on the server instead.","dim");
+ if(/^(apt|ufw|systemctl|ss|reboot|df)\b/.test(x)){tout(n,`${x.split(" ")[0]}: you're on your LAPTOP.`,"err");if(mode!=="solo")tout(n,`↳ Look at the prompt: you@laptop. Log in to the server first: ssh ${usr()}@192.168.1.50`,"hint");return}
+ tout(n,`${x.split(" ")[0]}: command not found`,"err");if(mode!=="solo")tout(n,"↳ Check the spelling. The Coach shows the exact command for this step.","hint")}
+
+const FP="SHA256:Hq3mN0x7vZt9KpL2cW8fYb4RjE6sUa1dGo5iTnBqXyk";
+function sshTo(u,ip){const n="laptop",L=W.l,sip=srvIP(W);
+ if(!/^\d+\.\d+\.\d+\.\d+$/.test(ip))return tout(n,`ssh: Could not resolve hostname ${ip}: Name or service not known`,"err");
+ if(ip!==sip){if(W.lv==="H12"&&ip==="192.168.1.137")W.f.add(W.d.on?"fail137b":"fail137");
+  if(/^192\.168\.1\./.test(ip)&&[NET.laptop,NET.phone,NET.tv,NET.gw].includes(ip))return tout(n,`ssh: connect to host ${ip} port 22: Connection refused`,"err");
+  tout(n,`ssh: connect to host ${ip} port 22: No route to host`,"err");if(mode!=="solo"&&W.lv!=="H12")tout(n,"↳ Nothing answered at that address. Check the IP.","hint");return}
+ const login=how=>{L.remote=true;L.rip=ip;tout(n,motd(ip,true));if(how==="key")W.f.add("sshkey");else W.f.add("sshpw");if(ip===NET.fixed&&W.lv==="H12")W.f.add("ssh50");updPrompt();tick()};
+ const pw=(tries=0)=>ask(n,`${u}@${ip}'s password: `,true,v=>{if(u!==usr()||!v){if(tries<2){tout(n,"Permission denied, please try again.","err");return pw(tries+1)}tout(n,`${u}@${ip}: Permission denied (publickey,password).`,"err");if(mode!=="solo"&&u!==usr())tout(n,`↳ You logged in as '${u}'. Without user@, ssh uses your laptop username (you). Use ${usr()}@${ip}.`,"hint");return}login("pw")});
+ const after=()=>{if(L.key&&L.copied&&u===usr()){if(L.pp)return ask(n,"Enter passphrase for key '/home/you/.ssh/id_ed25519': ",true,()=>login("key"));return login("key")}pw()};
+ if(!L.known&&!(L.knownIPs||[]).includes(ip)){tout(n,`The authenticity of host '${ip} (${ip})' can't be established.\nED25519 key fingerprint is ${FP}.\nThis key is not known by any other names.`);
+  return ask(n,"Are you sure you want to continue connecting (yes/no/[fingerprint])? ",false,v=>{v=v.trim().toLowerCase();if(v==="yes"||v===FP.toLowerCase()){L.knownIPs=[...(L.knownIPs||[]),ip];if(ip===NET.fixed)L.known=true;tout(n,`Warning: Permanently added '${ip}' (ED25519) to the list of known hosts.`);after()}
+   else if(v==="no")tout(n,"Host key verification failed.","err");else{tout(n,"Please type 'yes', 'no' or the fingerprint: ");sshTo(u,ip)}})}
+ after()}
+function motd(ip,ssh){const s=W.s||{},up=s.upgraded?0:23,lv=st.get("lvmax",false);
+ return `Welcome to Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-49-generic x86_64)
+
+ * Documentation:  https://help.ubuntu.com
+ * Management:     https://landscape.canonical.com
+ * Support:        https://ubuntu.com/pro
+
+ System information as of Mon Dec 14 20:31:07 UTC 2026
+
+  System load:  0.08               Processes:             142
+  Usage of /:   ${lv?"1.5% of 454.66GB":"6.9% of 97.87GB "}   Users logged in:       0
+  Memory usage: 2%                 IPv4 address for enp3s0: ${ip}
+  Swap usage:   0%
+
+Expanded Security Maintenance for Applications is not enabled.
+
+${up} updates can be applied immediately.${up?"\nTo see these additional updates run: apt list --upgradable":""}
+
+Enable ESM Apps to receive additional future security updates.
+See https://ubuntu.com/esm or run: sudo pro status
+${ssh?"\nLast login: Mon Dec 14 20:12:44 2026 from 192.168.1.104":""}`}
+function keygen(){const n="laptop",L=W.l;tout(n,"Generating public/private ed25519 key pair.");
+ const go=()=>ask(n,"Enter passphrase (empty for no passphrase): ",true,p1=>ask(n,"Enter same passphrase again: ",true,p2=>{if(p1!==p2){tout(n,"Passphrases do not match.  Try again.","err");return go()}L.pp=!!p1;L.key=true;
+  const art=["      .o+*=.","     . oB+o.","      +.oB.","     . +=o+","      ..S= o","       .+.B .","      . .* = .","     E .o.= o","      ..oo.o"].map(r=>"|"+r.padEnd(17)+"|").join("\n");
+  tout(n,`Your identification has been saved in /home/you/.ssh/id_ed25519\nYour public key has been saved in /home/you/.ssh/id_ed25519.pub\nThe key fingerprint is:\nSHA256:7pXc2LmQ9vTz4RkW1nYa8eGs3uHb6oDf5iJq0tNxVcE you@laptop\nThe key's randomart image is:\n+--[ED25519 256]--+\n${art}\n+----[SHA256]-----+`);tick()}));
+ ask(n,"Enter file in which to save the key (/home/you/.ssh/id_ed25519): ",false,v=>{if(L.key&&!v.trim()){tout(n,"/home/you/.ssh/id_ed25519 already exists.");return ask(n,"Overwrite (y/n)? ",false,a=>{if(/^y/i.test(a))go()})}go()})}
+function copyId(u,ip){const n="laptop",L=W.l;
+ if(!L.key)return tout(n,"/usr/bin/ssh-copy-id: ERROR: No identities found","err");
+ if(ip!==srvIP(W))return tout(n,`/usr/bin/ssh-copy-id: INFO: Source of key(s) to be installed: "/home/you/.ssh/id_ed25519.pub"\nssh: connect to host ${ip} port 22: No route to host`,"err");
+ tout(n,`/usr/bin/ssh-copy-id: INFO: Source of key(s) to be installed: "/home/you/.ssh/id_ed25519.pub"\n/usr/bin/ssh-copy-id: INFO: attempting to log in with the new key(s), to filter out any that are already installed\n/usr/bin/ssh-copy-id: INFO: 1 key(s) remain to be installed -- if you are prompted now it is to install the new keys`);
+ const pw=(t=0)=>ask(n,`${u}@${ip}'s password: `,true,v=>{if(u!==usr()||!v){if(t<2){tout(n,"Permission denied, please try again.","err");return pw(t+1)}return tout(n,`${u}@${ip}: Permission denied (publickey,password).`,"err")}
+  L.copied=true;tout(n,`\nNumber of key(s) added: 1\n\nNow try logging into the machine, with:   "ssh '${u}@${ip}'"\nand check to make sure that only the key(s) you wanted were added.\n`);tick()});pw()}
+
+/* ---------- the server (console or over SSH) ---------- */
+function consoleLogin(){const n="console";
+ ask(n,`${hst()} login: `,false,u=>ask(n,"Password: ",true,p=>{if(u.trim()===usr()&&p){W.c.stage="shell";tout(n,motd(srvIP(W)||"",false));W.f.add("login");tick();updPrompt()}
+  else{tout(n,"\nLogin incorrect","err");if(mode!=="solo"&&u.trim()!==usr())tout(n,`↳ Use the username you made in the installer: ${usr()}`,"hint");consoleLogin()}}))}
+function srvNet(){const ip=srvIP(W),link=W.lv!=="H7"||!!(W.d&&W.d.cable);return {ip,link}}
+function srvExec(n,c){const s=W.s||(W.s={ufw:false,rules:[],nginx:false,running:false,enabled:false}),hold=W.sv||(W.sv={sudo:false}),u=usr();
+ if(winCheck(n,c,"-bash: "))return;
+ const sd=/^sudo /.test(c),x=sd?c.slice(5):c,{ip,link}=srvNet();
+ const root=f=>{if(!sd)return false;sudo(n,u,hold,f);return true};
+ if(x==="clear"){term(n).lines=[];redrawStation();return}
+ if(x==="exit"||x==="logout"){if(n==="laptop"){W.l.remote=false;tout(n,`logout\nConnection to ${W.l.rip} closed.`);W.f.add("exit1");hold.sudo=false;updPrompt();return}
+  W.c.stage="login";hold.sudo=false;term(n).lines=[];redrawStation();consoleLogin();return}
+ if(x==="hostname")return tout(n,hst());if(x==="whoami")return tout(n,u);
+ if(x==="uptime")return tout(n," 20:41:12 up 12 min,  1 user,  load average: 0.02, 0.05, 0.01");
+ if(x==="help")return tout(n,"(Sim) 'help' lists what this game simulates. On a real server, try man <command>.\nip -br a, ip a, ip link, ip route, ping, hostname, lsblk, df -h, sudo apt update/upgrade/install, sudo ufw ..., systemctl status, sudo systemctl ..., curl -I, ss -tln, sudo reboot, exit","dim");
+ const mac=/^ip (-br )?(a|addr|address|link|l)$/.test(x);if(mac&&W.lv==="H8")W.f.add("mac");
+ if(/^ip -br (a|addr|address)$/.test(x)){if(ip){W.f.add("ipa_ok");if(ip===NET.fixed&&W.lv==="H8"&&W.f.has("reboot"))W.f.add("ip50")}
+  return tout(n,`lo               UNKNOWN        127.0.0.1/8 ::1/128 \nenp3s0           ${link?"UP    ":"DOWN  "}         ${ip?ip+"/24 ":""}${link?NET.ll+" ":""}`)}
+ if(/^ip (a|addr|address)$/.test(x)){if(ip){W.f.add("ipa_ok");if(ip===NET.fixed&&W.lv==="H8"&&W.f.has("reboot"))W.f.add("ip50")}
+  return tout(n,`1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n    inet 127.0.0.1/8 scope host lo\n       valid_lft forever preferred_lft forever\n    inet6 ::1/128 scope host \n       valid_lft forever preferred_lft forever\n2: enp3s0: <${link?"BROADCAST,MULTICAST,UP,LOWER_UP":"NO-CARRIER,BROADCAST,MULTICAST,UP"}> mtu 1500 qdisc fq_codel state ${link?"UP":"DOWN"} group default qlen 1000\n    link/ether ${NET.mac} brd ff:ff:ff:ff:ff:ff${ip?`\n    inet ${ip}/24 metric 100 brd 192.168.1.255 scope global dynamic enp3s0\n       valid_lft 86234sec preferred_lft 86234sec`:""}${link?`\n    inet6 ${NET.ll} scope link \n       valid_lft forever preferred_lft forever`:""}`)}
+ if(/^ip -br (link|l)$/.test(x))return tout(n,`lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> \nenp3s0           ${link?"UP    ":"DOWN  "}         ${NET.mac} <${link?"BROADCAST,MULTICAST,UP,LOWER_UP":"NO-CARRIER,BROADCAST,MULTICAST,UP"}> `);
+ if(/^ip (link|l)$/.test(x))return tout(n,`1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n2: enp3s0: <${link?"BROADCAST,MULTICAST,UP,LOWER_UP":"NO-CARRIER,BROADCAST,MULTICAST,UP"}> mtu 1500 qdisc fq_codel state ${link?"UP":"DOWN"} mode DEFAULT group default qlen 1000\n    link/ether ${NET.mac} brd ff:ff:ff:ff:ff:ff`);
+ if(/^ip (r|ro|route)( show)?$/.test(x)){if(!ip)return;W.f.add("route");return tout(n,`default via 192.168.1.1 dev enp3s0 proto dhcp src ${ip} metric 100 \n192.168.1.0/24 dev enp3s0 proto kernel scope link src ${ip} metric 100 \n192.168.1.1 dev enp3s0 proto dhcp scope link src ${ip} metric 100 `)}
+ const pg=pingParse(x);
+ if(pg){const t=pg.t;if(!ip){if(/^[\d.]+$/.test(t))return tout(n,"ping: connect: Network is unreachable","err");return tout(n,`ping: ${t}: Temporary failure in name resolution`,"err")}
+  if(t===NET.gw){W.f.add("pgw");return tout(n,pingText(t,t,pg.n,"ok",{ttl:64,base:0.41}))}
+  if(t==="1.1.1.1"){W.f.add("pnet");return tout(n,pingText(t,t,pg.n,"ok",{ttl:57,base:12.4}))}
+  if(t==="one.one.one.one"){W.f.add("pdns");return tout(n,pingText(t,"1.1.1.1",pg.n,"ok",{ttl:57,base:12.6,rname:"one.one.one.one"}))}
+  if(t===NET.laptop)return tout(n,pingText(t,t,pg.n,"ok",{ttl:64,base:3.2}));
+  if(/^[\d.]+$/.test(t))return tout(n,pingText(t,t,pg.n,/^192\.168\.1\./.test(t)?"un":"ok",{src:ip,ttl:57,base:20}));
+  return tout(n,`ping: ${t}: Name or service not known`,"err")}
+ if(x==="lsblk"||/^lsblk /.test(x))return tout(n,`NAME                      MAJ:MIN RM   SIZE RO TYPE MOUNTPOINTS\nsda                         8:0    0   3.6T  0 disk \nnvme0n1                   259:0    0 465.8G  0 disk \n├─nvme0n1p1               259:1    0     1G  0 part /boot/efi\n├─nvme0n1p2               259:2    0     2G  0 part /boot\n└─nvme0n1p3               259:3    0 462.7G  0 part \n  └─ubuntu--vg-ubuntu--lv 252:0    0 ${st.get("lvmax",false)?"462.7G":"  100G"}  0 lvm  /`);
+ if(x==="df -h"){const mx=st.get("lvmax",false);return tout(n,`Filesystem                         Size  Used Avail Use% Mounted on\ntmpfs                              3.2G  1.4M  3.2G   1% /run\n/dev/mapper/ubuntu--vg-ubuntu--lv  ${mx?"454G":" 98G"}  6.8G  ${mx?"428G":" 86G"}   ${mx?"2%":"8%"} /\ntmpfs                               16G     0   16G   0% /dev/shm\ntmpfs                              5.0M     0  5.0M   0% /run/lock\n/dev/nvme0n1p2                     2.0G   95M  1.7G   6% /boot\n/dev/nvme0n1p1                     1.1G  6.2M  1.1G   1% /boot/efi\ntmpfs                              3.2G   12K  3.2G   1% /run/user/1000`)}
+ /* apt */
+ if(/^apt(-get)? /.test(x)){if(!sd){return tout(n,"Reading package lists... Done\nE: Could not open lock file /var/lib/apt/lists/lock - open (13: Permission denied)\nE: Unable to lock directory /var/lib/apt/lists/","err"),hintSudo(n)}
+  return root(()=>{
+   if(/^apt(-get)? update$/.test(x)){s.updated=true;tout(n,`Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease\nGet:2 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]\nGet:3 http://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]\nGet:4 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]\n(Sim) … more download lines shortened …\nFetched 4,512 kB in 3s (1,503 kB/s)\nReading package lists... Done\nBuilding dependency tree... Done\nReading state information... Done\n${s.upgraded?"All packages are up to date.":"23 packages can be upgraded. Run 'apt list --upgradable' to see them."}`);tick();return}
+   if(/^apt(-get)? (upgrade|full-upgrade)( -y)?$/.test(x)){const fin=()=>{s.upgraded=true;tout(n,"(Sim) … downloading and installing 23 packages, output shortened …\nProcessing triggers for man-db ...\nProcessing triggers for libc-bin ...");tick()};
+    if(s.upgraded)return tout(n,"Reading package lists... Done\nBuilding dependency tree... Done\nReading state information... Done\nCalculating upgrade... Done\n0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.");
+    tout(n,`Reading package lists... Done\nBuilding dependency tree... Done\nReading state information... Done\nCalculating upgrade... Done\nThe following packages will be upgraded:\n  libssl3t64 linux-firmware openssh-client openssh-server openssh-sftp-server openssl\n  (Sim) … 17 more package names …\n23 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\nNeed to get 412 MB of archives.\nAfter this operation, 3,121 kB of additional disk space will be used.`);
+    if(!s.updated&&mode!=="solo")tout(n,"↳ Tip: run sudo apt update first so apt knows about the newest versions.","hint");
+    if(/ -y$/.test(x))return fin();return ask(n,"Do you want to continue? [Y/n] ",false,a=>{if(/^(y|yes|)$/i.test(a.trim()))fin();else tout(n,"Abort.")})}
+   const mi=x.match(/^apt(-get)? install( -y)? (\S+)$/);
+   if(mi){if(mi[3]!=="nginx")return tout(n,`(Sim) Only nginx is set up in this level.`,"dim");if(s.nginx)return tout(n,"Reading package lists... Done\nBuilding dependency tree... Done\nReading state information... Done\nnginx is already the newest version.\n0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.");
+    const fin=()=>{s.nginx=s.running=s.enabled=true;tout(n,"(Sim) … downloading and unpacking, output shortened …\nSetting up nginx-common ...\nCreated symlink /etc/systemd/system/multi-user.target.wants/nginx.service → /usr/lib/systemd/system/nginx.service.\nSetting up nginx ...\n * Upgrading binary nginx                                                  [ OK ]\nProcessing triggers for ufw ...\nProcessing triggers for man-db ...");tick()};
+    tout(n,`Reading package lists... Done\nBuilding dependency tree... Done\nReading state information... Done\nThe following additional packages will be installed:\n  nginx-common\nSuggested packages:\n  fcgiwrap nginx-doc ssl-cert\nThe following NEW packages will be installed:\n  nginx nginx-common\n0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.\nNeed to get 564 kB of archives.\nAfter this operation, 1,596 kB of additional disk space will be used.`);
+    if(mi[2])return fin();return ask(n,"Do you want to continue? [Y/n] ",false,a=>{if(/^(y|yes|)$/i.test(a.trim()))fin();else tout(n,"Abort.")})}
+   tout(n,"(Sim) This level uses apt update, apt upgrade and apt install nginx.","dim")})}
+ /* ufw */
+ if(/^ufw\b/.test(x)){if(!sd){tout(n,"ERROR: You need to be root to run this script","err");return hintSudo(n)}
+  return root(()=>{const web=()=>s.rules.some(r=>/^(80|80\/tcp|Nginx HTTP|Nginx Full)$/.test(r)),sshOk=()=>s.rules.some(r=>/^(OpenSSH|22|22\/tcp)$/.test(r));
+   if(/^ufw status( verbose| numbered)?$/.test(x)){if(!s.ufw){W.f.add("ufwst1");return tout(n,"Status: inactive")}if(sshOk())W.f.add("ufwst2");
+    const pad=(a,b)=>a.padEnd(27)+b.padEnd(12);const R=s.rules.map(r=>pad(r,"ALLOW")+"Anywhere").concat(s.rules.map(r=>pad(r+" (v6)","ALLOW")+"Anywhere (v6)"));
+    return tout(n,`Status: active\n\nTo                         Action      From\n--                         ------      ----\n${R.join("\n")}`)}
+   let m=x.match(/^ufw allow (?:'([^']+)'|"([^"]+)"|(\S+))$/);
+   if(m){let r=m[1]||m[2]||m[3];if(r==="ssh")r="22/tcp";if(r==="http")r="80/tcp";if(r==="https")r="443/tcp";
+    if(/^Nginx/.test(r)&&!s.nginx)return tout(n,`ERROR: Could not find a profile matching '${r}'`,"err");
+    if(!/^(OpenSSH|Nginx (HTTP|HTTPS|Full)|\d+(\/(tcp|udp))?)$/.test(r))return tout(n,`ERROR: Could not find a profile matching '${r}'`,"err");
+    if(s.rules.includes(r))return tout(n,"Skipping adding existing rule\nSkipping adding existing rule (v6)");
+    s.rules.push(r);tout(n,"Rules updated\nRules updated (v6)");tick();return}
+   if(x==="ufw enable"){if(s.ufw)return tout(n,"Firewall is active and enabled on system startup");
+    return ask(n,"Command may disrupt existing ssh connections. Proceed with operation (y|n)? ",false,a=>{if(!/^y/i.test(a.trim()))return tout(n,"Aborted");s.ufw=true;tout(n,"Firewall is active and enabled on system startup");
+     if(!sshOk()&&n==="laptop")mistake("lockout","You turned the firewall on before allowing SSH. This session survives, but your NEXT ssh login would time out. Fix it right now: sudo ufw allow OpenSSH");tick()})}
+   if(x==="ufw disable"){s.ufw=false;return tout(n,"Firewall stopped and disabled on system startup")}
+   tout(n,"(Sim) This level uses: ufw status, ufw allow <rule>, ufw enable.","dim")})}
+ /* systemctl */
+ let m=x.match(/^systemctl status( nginx(\.service)?)?$/);
+ if(m){if(!m[1])return tout(n,"(Sim) Try: systemctl status nginx","dim");if(!s.nginx)return tout(n,"Unit nginx.service could not be found.","err");
+  if(s.running)W.f.add("sysst");else W.f.add("sysst_dead");
+  return tout(n,s.running?`● nginx.service - A high performance web server and a reverse proxy server\n     Loaded: loaded (/usr/lib/systemd/system/nginx.service; ${s.enabled?"enabled":"disabled"}; preset: enabled)\n     Active: active (running) since Mon 2026-12-14 20:41:07 UTC; 12s ago\n       Docs: man:nginx(8)\n   Main PID: 2214 (nginx)\n      Tasks: 9 (limit: 38323)\n     Memory: 6.4M (peak: 6.9M)\n        CPU: 31ms\n     CGroup: /system.slice/nginx.service\n             ├─2214 "nginx: master process /usr/sbin/nginx -g daemon on; master_process on;"\n             └─2216 "nginx: worker process"`:
+   `○ nginx.service - A high performance web server and a reverse proxy server\n     Loaded: loaded (/usr/lib/systemd/system/nginx.service; ${s.enabled?"enabled":"disabled"}; preset: enabled)\n     Active: inactive (dead) since Mon 2026-12-14 19:02:11 UTC; 1h 29min ago\n   Duration: 2d 3h 11min 4.120s\n       Docs: man:nginx(8)`,s.running?"ok":"")}
+ m=x.match(/^systemctl (start|stop|restart|enable|disable)( --now)? nginx(\.service)?$/);
+ if(m){if(!sd){tout(n,`(Sim) Changing a service needs admin rights. On a real server systemctl asks for your password or says "Access denied". Put sudo in front.`,"err");return}
+  return root(()=>{if(!s.nginx)return tout(n,`Failed to ${m[1]} nginx.service: Unit nginx.service not found.`,"err");const a=m[1],now=!!m[2];
+   if(a==="start"||a==="restart")s.running=true;if(a==="stop")s.running=false;
+   if(a==="enable"){s.enabled=true;if(now)s.running=true;tout(n,"Synchronizing state of nginx.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.\nExecuting: /usr/lib/systemd/systemd-sysv-install enable nginx")}
+   if(a==="disable"){s.enabled=false;if(now)s.running=false;tout(n,"Synchronizing state of nginx.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.\nExecuting: /usr/lib/systemd/systemd-sysv-install disable nginx\nRemoved \"/etc/systemd/system/multi-user.target.wants/nginx.service\".")}
+   tick()})}
+ /* curl */
+ m=x.match(/^curl( -I| --head)? (?:http:\/\/)?(localhost|127\.0\.0\.1|192\.168\.1\.50)\/?$/);
+ if(m){if(!s.nginx||!s.running)return tout(n,`curl: (7) Failed to connect to ${m[2]} port 80 after 0 ms: Couldn't connect to server`,"err");
+  if(m[1]){W.f.add("curl200");return tout(n,`HTTP/1.1 200 OK\nServer: nginx/1.24.0 (Ubuntu)\nDate: Mon, 14 Dec 2026 20:44:31 GMT\nContent-Type: text/html\nContent-Length: 615\nLast-Modified: Mon, 14 Dec 2026 20:41:07 GMT\nConnection: keep-alive\nETag: "6b205463-267"\nAccept-Ranges: bytes`,"ok")}
+  return tout(n,`<!DOCTYPE html>\n<html>\n<head>\n<title>Welcome to nginx!</title>\n<style>\nhtml { color-scheme: light dark; }\nbody { width: 35em; margin: 0 auto;\nfont-family: Tahoma, Verdana, Arial, sans-serif; }\n</style>\n</head>\n<body>\n<h1>Welcome to nginx!</h1>\n<p>If you see this page, the nginx web server is successfully installed and\nworking. Further configuration is required.</p>\n\n<p>For online documentation and support please refer to\n<a href="http://nginx.org/">nginx.org</a>.<br/>\nCommercial support is available at\n<a href="http://nginx.com/">nginx.com</a>.</p>\n\n<p><em>Thank you for using nginx.</em></p>\n<script>if("serviceWorker" in navigator&&location.protocol==="https:"&&location.hostname!=="localhost"){navigator.serviceWorker.register("sw.js").catch(function(){})}</script></body>\n</html>`)}
+ if(/^ss -(tln|ltn|tlnp|ltnp|tulpn|tuln)$/.test(x))return tout(n,`State   Recv-Q  Send-Q   Local Address:Port    Peer Address:Port  Process  \nLISTEN  0       4096     127.0.0.53%lo:53           0.0.0.0:*              \nLISTEN  0       4096        127.0.0.54:53           0.0.0.0:*              ${s.running?"\nLISTEN  0       511            0.0.0.0:80           0.0.0.0:*              ":""}\nLISTEN  0       4096                 *:22                 *:*              ${s.running?"\nLISTEN  0       511               [::]:80              [::]:*              ":""}`);
+ /* reboot */
+ if(/^(reboot|shutdown -r now|systemctl reboot)$/.test(x)){if(!sd){tout(n,"(Sim) Use sudo reboot. Without sudo, Ubuntu asks you to authenticate or refuses, depending on how you're logged in.","err");return}
+  return root(()=>{W.f.add("reboot");hold.sudo=false;
+   if(W.lv==="H8")W.c.ip=W.r.res.some(r=>r.mac===NET.mac&&r.ip===NET.fixed)?NET.fixed:NET.dhcpSrv;
+   if(n==="laptop"){W.l.remote=false;tout(n,`Connection to ${W.l.rip} closed by remote host.\nConnection to ${W.l.rip} closed.`);updPrompt();return}
+   W.c.stage="login";tout(n,"(Sim) The server shuts down and boots again (about a minute)…\n\nUbuntu 24.04.1 LTS "+hst()+" tty1\n","dim");consoleLogin()})}
+ if(/^(shutdown|poweroff|halt)\b/.test(x))return tout(n,"(Sim) Not used in this level: you'd have to walk over and press the power button to turn it back on.","dim");
+ if(/^(cd|ls|pwd|cat|nano|vim|man|top|htop|ps|journalctl|free|lsb_release|ssh)\b/.test(x))return tout(n,`(Sim) '${x.split(" ")[0]}' is a real Linux command, but this level doesn't simulate it.`,"dim");
+ tout(n,`${x.split(" ")[0]}: command not found`,"err");if(mode!=="solo")tout(n,"↳ Check the spelling. The Coach shows the exact command for this step.","hint")}
+function hintSudo(n){if(mode!=="solo")tout(n,"↳ Changing the system needs admin rights. Put sudo in front.","hint")}
+
+/* ===== Home lab tier: engine, Coach, guide, UI ===== */
+let W=null,curStn=null,mode=st.get("mode","noob"),pane="work";
+STN.laptop={render(W){const usb=W.lv==="H4"?`<div class="hl-usb"><b>USB stick</b> <button class="btn small" id="hlUsb" ${W.l.usb?"disabled":""}>${W.l.usb?"Plugged in (14.6 GB)":"Plug in USB stick"}</button></div>`:"";return usb+termHTML("laptop")},
+ bind(W){termBind("laptop");const u=$("#hlUsb");if(u)u.onclick=()=>{W.l.usb=true;note("USB stick plugged in. Ubuntu opened it at /media/you/USB.");tick();redrawStation()}}};
+STN.console={render:()=>termHTML("console"),bind:()=>termBind("console")};
+const LV=()=>LEVELS.find(l=>l.id===W.lv);
+const showOf=s=>typeof s.show==="function"?s.show():s.show;
+const doneKey=(id,m)=>"done:"+id+":"+m;
+
+function startLevel(id){const L=LEVELS.find(l=>l.id===id);if(id==="H6")st.set("lvmax",false);
+ W={lv:id,f:new Set(),mk:new Set(),mist:0,hints:0,term:{},cur:0,done:false,feed:[],expl:null,shown:-1};L.init(W);
+ if(W.c&&W.c.stage==="login")consoleLogin();
+ if(W.c&&W.c.stage==="shell")tout("console",motd(srvIP(W),false));
+ st.set("last",id);curStn=L.at[0];pane="work";renderAll();tick()}
+function tick(){if(!W)return;const L=LV();while(W.cur<L.steps.length&&L.steps[W.cur].ok(W)){W.cur++;W.shown=-1}
+ renderCoach();renderPath();markStabs();
+ if(W.cur>=L.steps.length&&!W.done){W.done=true;setTimeout(debrief,600)}}
+function hit(k){W.f.add(k);tick()}
+function mistake(k,msg,soft){if(!W.mk.has(k)){W.mk.add(k);W.mist++}note(msg,"bad")}
+function note(msg,kind){W.feed.unshift({m:msg,k:kind||""});W.feed=W.feed.slice(0,4);toast(msg,kind);renderCoach()}
+let toastT;function toast(m,k){const t=$("#hlToast");if(!t)return;t.textContent=m;t.className="hl-toast "+(k||"");t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,k==="bad"?6000:3500)}
+const score=()=>Math.max(0,100-10*W.mist-(mode==="solo"?5*W.hints:0));
+
+function go(s){curStn=s;if(W.lv==="H12"&&s==="desk")W.f.add("lookdesk");
+ if(s==="router"&&W.lv==="H12"&&W.r.logged&&W.r.page==="clients"&&srvIP(W)===NET.newDhcp)W.f.add("found142");
+ pane="work";renderStage();tick();applyPane()}
+function redrawStation(){if(!W)return;const box=$("#hlStation");if(!box)return;const s=STN[curStn];box.innerHTML=s.render(W);s.bind(W,box)}
+function renderStage(){const L=LV();
+ $("#hlGoal").innerHTML=`<div class="hl-lvl">Level ${LEVELS.indexOf(L)+1} of ${LEVELS.length} · ${esc(L.skill)}</div><h3>${esc(L.t)}</h3><p>${esc(L.goal)}</p>`;
+ $("#hlStabs").innerHTML=L.at.length>1?L.at.map(s=>`<button class="${s===curStn?"on":""}" data-st="${s}">${SLABEL[s]}<i></i></button>`).join(""):"";
+ $$("[data-st]",$("#hlStabs")).forEach(b=>b.onclick=()=>go(b.dataset.st));
+ $("#hlPlat").textContent=PLAT[curStn];redrawStation();markStabs()}
+function markStabs(){const L=LV();if(!L)return;const s=L.steps[W.cur];$$("[data-st]",$("#hlStabs")).forEach(b=>b.classList.toggle("next",!!s&&mode!=="solo"&&b.dataset.st===s.at&&b.dataset.st!==curStn))}
+function renderPath(){const box=$("#hlPath");if(!box||!W)return;const n=LEVELS.filter(l=>st.get(doneKey(l.id,mode),null)!=null).length,first=LEVELS.find(l=>st.get(doneKey(l.id,mode),null)==null);
+ box.innerHTML=`<div class="hl-prog"><b>Home lab path</b> · ${n} of ${LEVELS.length} done in ${mode[0].toUpperCase()+mode.slice(1)}<div class="hl-bar"><i style="width:${n/LEVELS.length*100}%"></i></div></div>`+
+ LEVELS.map((l,i)=>{const sc=st.get(doneKey(l.id,mode),null);return `<button class="hl-lv ${l.id===W.lv?"on":""}" data-lv="${l.id}"><span class="n">${sc!=null?"✓":i+1}</span><span><b>${esc(l.t)}</b><small>${esc(l.skill)}${sc!=null?` · best ${sc}`:""}</small></span>${first&&first.id===l.id&&l.id!==W.lv?`<em>Start here</em>`:""}</button>`}).join("");
+ $$("[data-lv]",box).forEach(b=>b.onclick=()=>startLevel(b.dataset.lv))}
+
+/* ---------- Coach ---------- */
+function renderCoach(){const box=$("#hlCoach");if(!box||!W)return;const L=LV(),s=L.steps[W.cur];let h=`<div class="hl-ch">Coach <span class="pill">${mode==="noob"?"Noob":mode==="medium"?"Medium":"Solo"}</span><span class="hl-sc">Score ${score()}</span></div>`;
+ if(!s)h+=`<div class="hl-step done">All steps done.</div>`;
+ else if(mode==="noob"){const cmd=(showOf(s).match(/^Type:\s+(.+?)(\s{3}|$)/)||[])[1];
+  h+=`<div class="hl-step"><div class="hl-k">Step ${W.cur+1} of ${L.steps.length}${s.at!==curStn?` · on the <button class="lnk" data-goto="${s.at}">${SLABEL[s.at]}</button>`:""}</div><div class="hl-t">${esc(s.t)}</div>${s.d?`<p>${esc(s.d)}</p>`:""}
+   ${W.shown===W.cur?`<div class="hl-show">${esc(showOf(s))}</div>${cmd?`<button class="btn small" id="hlFill">Put it in the terminal (you press Enter)</button>${explainHTML(cmd,"This command, explained")}`:""}`:`<button class="btn small go" id="hlShow">Show me how</button>`}</div>`}
+ else if(mode==="medium"){h+=`<ol class="hl-list">${L.steps.map((x,i)=>`<li class="${i<W.cur?"d":i===W.cur?"c":""}">${esc(x.t)}</li>`).join("")}</ol>${W.shown===W.cur?`<div class="hl-show">${esc(s.d||"")} ${esc(showOf(s))}</div>`:`<button class="btn small" id="hlShow">Hint for this step</button>`}`}
+ else h+=`<p class="muted">Solo: just the goal, like doing it for real. Hints cost 5 points.</p>${W.shown===W.cur?`<div class="hl-show"><b>${esc(s.t)}.</b> ${esc(showOf(s))}</div>`:`<button class="btn small" id="hlShow">Hint (−5)</button>`}`;
+ if(W.feed.length)h+=`<div class="hl-feed">${W.feed.map(f=>`<div class="${f.k}">${esc(f.m)}</div>`).join("")}</div>`;
+ if(W.expl&&mode!=="solo")h+=`<details class="hl-x" open><summary>Your last command, explained</summary>${explainHTML(W.expl.c,"You ran",W.expl.rows)}</details>`;
+ box.innerHTML=h;
+ const sh=$("#hlShow",box);if(sh)sh.onclick=()=>{W.shown=W.cur;if(mode==="solo")W.hints++;renderCoach()};
+ const fl=$("#hlFill",box);if(fl)fl.onclick=()=>{const cmd=(showOf(s).match(/^Type:\s+(.+?)(\s{3}|$)/)||[])[1];if(s.at!==curStn)go(s.at);const i=$("#hlCmd");if(i){i.value=cmd;i.focus()}};
+ $$("[data-goto]",box).forEach(b=>b.onclick=()=>go(b.dataset.goto))}
+const HLX=[
+ [/^cd\b/,"Changes the folder you're in.","Files you work on live in a folder; commands look in the current folder first.","The prompt changes to show the new folder (~ is your home folder)."],
+ [/^ls\b/,"Lists files in the current folder.","See what's there before you use it.","Names are case-sensitive on Linux."],
+ [/^pwd$/,"Prints the full path of the folder you're in.","",""],
+ [/^sha256sum\b/,"Computes a file's SHA-256 fingerprint. With -c it checks files against a list of known-good fingerprints.","A corrupted or tampered download would fail here, before you waste time installing it.","'OK' next to your file."],
+ [/^lsblk\b/,"Lists block devices: disks and their partitions.","Find the right disk by size and RM (removable) before anything destructive.","SIZE, RM=1 for USB, and where each partition is mounted."],
+ [/^(sudo )?umount\b/,"Unmounts a filesystem: the OS stops using it.","Nothing else should write to a disk you're about to overwrite.","No output means it worked."],
+ [/^(sudo )?dd\b/,"Copies raw bytes from if= (input) to of= (output).","It writes the installer image exactly, byte for byte. It never asks for confirmation.","The bytes copied should match the image size."],
+ [/^sync$/,"Flushes all pending writes to disk.","So the stick is complete before you unplug it.","No output."],
+ [/^ping\b/,"Sends small 'are you there?' packets and times the replies.","Proves each layer works: your network, the router, the internet, DNS.","Replies and 0% packet loss."],
+ [/^ip -br (a|addr)/,"Shows every network port with its addresses, one line each.","The quickest way to see if you got an IP address.","UP, and an address like 192.168.1.x/24."],
+ [/^ip (a|addr)/,"Shows every network port with full address details.","",""],
+ [/^ip (-br )?(link|l)\b/,"Shows network ports and their MAC (hardware) addresses.","DHCP reservations are tied to the MAC address.","The link/ether value."],
+ [/^ip (r|ro|route)/,"Shows the routing table: where traffic goes.","The 'default via' line is your gateway (the router).","default via 192.168.1.1"],
+ [/^ssh-keygen\b/,"Creates an SSH key pair: private (keep it secret) and public (share it).","Keys are safer and faster than typing passwords.","Where the two files were saved."],
+ [/^ssh-copy-id\b/,"Installs your public key on a server.","After this, SSH logs you in with the key.","Number of key(s) added: 1"],
+ [/^ssh\b/,"Opens a shell on another machine over the network, encrypted.","Manage the server from your laptop instead of walking to it.","Your prompt changes to user@server."],
+ [/^(exit|logout)$/,"Ends the shell session.","Over SSH, it takes you back to your laptop.","The prompt changes back."],
+ [/^sudo apt(-get)? update/,"Downloads the latest list of available packages.","apt needs a fresh list to know about new versions.","How many packages can be upgraded."],
+ [/^sudo apt(-get)? (upgrade|full-upgrade)/,"Installs newer versions of installed packages.","Security fixes arrive as updates.","The summary line, then answer Y."],
+ [/^sudo apt(-get)? install/,"Downloads and installs a package and what it depends on.","",""],
+ [/^sudo ufw status/,"Shows whether the firewall is on and its rules.","Check before and after every change.","Status: active and your ALLOW lines."],
+ [/^sudo ufw allow/,"Adds a rule allowing incoming traffic to a service or port.","Allow what you need before turning the firewall on.","Rules updated."],
+ [/^sudo ufw enable/,"Turns the firewall on, now and at every boot.","Blocks every incoming connection you haven't allowed.","Firewall is active."],
+ [/^systemctl status/,"Shows a service's state: running or not, enabled at boot or not, and recent logs.","The first thing to check when a service seems down.","Active: active (running) in green."],
+ [/^sudo systemctl/,"Starts, stops, enables or disables a service.","enable = start at boot; --now also starts it right away.","No output for start/stop is normal."],
+ [/^curl\b/,"Fetches a URL from the command line. -I shows only the headers.","Tests the web server from the server itself, ruling out the network.","HTTP/1.1 200 OK"],
+ [/^ss\b/,"Lists network sockets. -t TCP, -l listening, -n numbers.","Shows which ports something is listening on.","0.0.0.0:80 means nginx listens on port 80."],
+ [/^sudo reboot/,"Restarts the server cleanly.","",""],
+ [/^df -h/,"Shows disk space per filesystem, in human units.","Spot a full disk, or the 100 GB LVM trap.","The / line."],
+ [/^(hostname|whoami|uptime)$/,"Prints the machine's name / your username / how long it's been up.","Always know where you are and who you are.",""]];
+const TOKS={sudo:"run as admin (root)","-c":"check against a list (sha256sum) / count (ping)","--ignore-missing":"skip files in the list you don't have","-br":"brief: one line each",a:"addresses",link:"network ports",route:"routing table","-t":"key type",ed25519:"a modern, short, strong key type","-I":"headers only","-tln":"TCP, listening, numeric","--now":"also start it right now","bs=4M":"copy 4 MB at a time","status=progress":"show progress while copying","oflag=sync":"write each block straight to the device",enable:"start at every boot",update:"refresh the package list",upgrade:"install newer versions",install:"add a package",allow:"permit incoming traffic",status:"show state"};
+function explainHTML(c,label,rows){const n=c.replace(/^sudo /,"");const e=HLX.find(([re])=>re.test(c)||re.test(n));
+ const parts=c.split(" ").map(t=>{const k=TOKS[t]||(t.startsWith("if=")?"input: the image file":t.startsWith("of=")?"output: the device to OVERWRITE":/^\w+@[\d.]+$/.test(t)?"user@address to log in as":/^\d+\.\d+\.\d+\.\d+$/.test(t)?"an IP address":"");return `<div><code>${esc(t)}</code><span>${esc(k)}</span></div>`}).join("");
+ const tag=`<div class="hl-try">🐧 Real Linux${/^(sudo )?dd\b/.test(c)?". Works on any Linux PC, but double-check of= first: it erases without asking.":". Try it on any Linux PC or a free Ubuntu virtual machine."}</div>`;
+ return `<div class="hl-cx"><div class="hl-k">${esc(label)}</div><code class="hl-cc">${esc(c)}</code>${tag}<div class="hl-parts">${parts}</div>${e?`<p><b>What it does.</b> ${esc(e[1])}</p>${e[2]?`<p><b>Why here.</b> ${esc(e[2])}</p>`:""}${e[3]?`<p><b>Look for.</b> ${esc(e[3])}</p>`:""}`:""}${rows&&rows.length?`<div class="hl-k">Reading the output</div><div class="hl-rows">${rows.map(r=>`<div><code>${esc(r[0])}</code><span>${esc(r[1])}</span></div>`).join("")}</div>`:""}</div>`}
+const HLO=[[/: OK$/,"The fingerprint matches the official one: the download is good."],[/FAILED open or read/,"A file in the list that you didn't download. Ignore it (that's what --ignore-missing is for)."],[/^loop\d/,"A snap package mounted as a read-only image. Ignore loop devices."],
+ [/^sda\s+8:0\s+1\s/,"RM = 1 means removable, and 14.6G is the size: this is the USB stick."],[/^└─sda1/,"The stick's partition. The last column shows where it's mounted (blank = unmounted)."],[/^nvme0n1\s+259:0\s+0\s+476/,"Your laptop's own SSD. Never the target for dd."],[/^sda\s+8:0\s+0\s+3\.6T/,"The 4 TB storage hard drive."],[/^nvme0n1\s+259:0\s+0\s+465/,"The server's 500 GB SSD where Ubuntu is installed."],[/ubuntu--vg-ubuntu--lv/,"The LVM volume Ubuntu runs from, mounted at /."],
+ [/records (in|out)/,"Blocks copied: 661 full 4 MB blocks plus one partial one."],[/bytes .* copied/,"Total written and average speed."],
+ [/^enp3s0\s+UP\s+192/,"Up, with an IPv4 address from DHCP. /24 means the subnet is 192.168.1.0 to 192.168.1.255."],[/^enp3s0\s+UP\s+fe80/,"Link is up but there's NO IPv4 address, only the automatic fe80:: one. Nothing answered DHCP: check which router port the cable is in."],[/^enp3s0\s+DOWN/,"No link: the cable isn't connected."],[/^enp3s0\s+UP\s+3c:/,"Columns: port, state, MAC address, flags."],[/^wlp2s0/,"Your laptop's Wi-Fi card and its address."],[/^lo\s/,"Loopback: the machine talking to itself. Ignore it."],[/link\/ether/,"The MAC address: this network card's hardware ID."],
+ [/^\s+inet 192/,"The IPv4 address. 'dynamic' means it came from DHCP and will be renewed."],[/^default via/,"Default route: everything outside your home network goes to 192.168.1.1, the router."],[/^192\.168\.1\.0\/24 dev/,"Your home network itself: reachable directly."],[/^192\.168\.1\.1 dev/,"A route to the router learned from DHCP (it's also the DNS server)."],
+ [/icmp_seq=\d+ ttl/,"A reply. time = round trip in milliseconds."],[/Destination Host Unreachable/,"Your machine asked the network 'who has this address?' and nobody answered."],[/packet loss/,"Summary. 0% loss is healthy."],[/^rtt/,"Fastest / average / slowest / variation, in ms."],[/Network is unreachable/,"No address or route: fix the network connection first."],[/Temporary failure in name resolution/,"DNS can't turn the name into an address."],
+ [/authenticity of host/,"First time connecting: SSH can't confirm the server's identity yet."],[/key fingerprint is/,"The server's identity. Fine to accept on your own network. If it changes without a reinstall, stop."],[/Permanently added/,"Saved to ~/.ssh/known_hosts. You won't be asked again."],[/Permission denied \(publickey,password\)/,"Wrong username or password, three times."],[/No route to host/,"Nothing answered at that address: it's off, unplugged or has a different IP."],[/Connection refused/,"Something is there, but nothing listens on that port."],
+ [/^Welcome to Ubuntu/,"You're logged in. This is the MOTD (message of the day)."],[/IPv4 address for enp3s0/,"The server's current address."],[/updates can be applied/,"Run sudo apt update, then sudo apt upgrade."],[/identification has been saved/,"Your PRIVATE key. Never copy it anywhere."],[/public key has been saved/,"Your PUBLIC key. This one goes on servers."],[/Number of key\(s\) added/,"Your public key is now in the server's ~/.ssh/authorized_keys."],
+ [/^(Hit|Get):\d/,"apt checking a package source. Hit = unchanged, Get = downloading a newer list."],[/packages can be upgraded/,"Updates are waiting. sudo apt upgrade installs them."],[/upgraded, .* newly installed/,"What apt will change."],
+ [/^Status: inactive/,"The firewall is off."],[/^Status: active/,"The firewall is on: only the ALLOW rules below get in."],[/ALLOW\s+Anywhere \(v6\)/,"The same rule for IPv6."],[/ALLOW\s+Anywhere/,"Incoming connections to this are allowed from any address."],[/Rules updated/,"Rule saved (IPv4 and IPv6)."],[/Firewall is active/,"On now, and after every reboot."],
+ [/Active: active \(running\)/,"The service is running."],[/Active: inactive \(dead\)/,"The service is stopped."],[/Loaded: .*; enabled;/,"'enabled': it starts automatically at boot."],[/Loaded: .*; disabled;/,"'disabled': it will NOT start at boot."],
+ [/^HTTP\/1\.1 200 OK/,"200 OK: the web server answered and the page exists."],[/^Server: nginx/,"Which web server answered."],[/Failed to connect to .* port 80/,"Nothing listens on port 80. Is the service running?"],[/0\.0\.0\.0:80/,"nginx listening on port 80, IPv4."],[/\*:22\s/,"SSH listening on port 22."],[/127\.0\.0\.5[34]/,"systemd-resolved, the local DNS helper. Ignore it."],
+ [/command not found/,"Bash doesn't know that command: a typo, or not installed."],[/must be superuser|Permission denied$|need to be root|Could not open lock file/,"Needs admin rights: put sudo in front."]];
+function coachExplain(){if(!W.last)return;const T=term(W.last.n),lines=T.lines.slice(W.last.from).filter(l=>l.c!=="echo"&&l.c!=="hint").map(l=>l.t);const rows=[];
+ lines.forEach(l=>{const r=HLO.find(([re])=>re.test(l));if(r&&!rows.some(x=>x[1]===r[1]))rows.push([l.trim().slice(0,70),r[1]])});W.expl={c:W.last.c,rows};renderCoach()}
+function drawChips(){const box=$("#hlChips"),i=$("#hlCmd");if(!box||!i||!W)return;const T=term(curStn);if(T.ask){box.innerHTML="";return}const L=LV(),s=L.steps[W.cur],out=[];
+ if(mode==="noob"&&s&&s.at===curStn){const c=(showOf(s).match(/^Type:\s+(.+?)(\s{3}|$)/)||[])[1];if(c&&!i.value)out.push({c,k:"next"})}
+ [...new Set(T.hist.slice().reverse())].slice(0,3).forEach(c=>{if(!out.some(o=>o.c===c))out.push({c,k:"recent"})});
+ box.innerHTML=out.map((o,n)=>`<button type="button" class="hl-chip ${o.k}" data-ch="${n}">${o.k==="next"?"<b>Next:</b> ":"↺ "}${esc(o.c)}</button>`).join("");
+ $$("[data-ch]",box).forEach(b=>{b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{i.value=out[+b.dataset.ch].c;i.focus()}})}
+
+/* ---------- debrief ---------- */
+function debrief(){const L=LV(),sc=score(),k=doneKey(L.id,mode),best=st.get(k,null);if(best==null||sc>best)st.set(k,sc);renderPath();
+ const i=LEVELS.indexOf(L),nx=LEVELS[i+1],m=document.createElement("div");m.className="hl-modal";
+ const plats=[...new Set(L.at)].map(s=>`<li>${esc(PLAT[s])}</li>`).join("");
+ m.innerHTML=`<div class="hl-mcard" role="dialog" aria-label="Level review"><div class="hl-k">Level ${i+1} review</div><h3>${esc(L.t)} · ${sc}/100</h3>${W.mist?`<p class="muted">${W.mist} mistake${W.mist>1?"s":""} (−10 each)${mode==="solo"&&W.hints?`, ${W.hints} hint${W.hints>1?"s":""} (−5 each)`:""}.</p>`:"<p class=ok>No mistakes.</p>"}
+  <h4>What you learned</h4><ul>${L.learn.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><h4>Where you worked</h4><ul class="muted">${plats}</ul>
+  <div class="hl-mbtns"><button class="btn" data-m="again">Replay</button>${nx?`<button class="btn go" data-m="next">Next: ${esc(nx.t)}</button>`:`<button class="btn go" data-m="dco">Home lab complete! Go to DCO L3</button>`}</div></div>`;
+ $("#hl").appendChild(m);
+ $$("[data-m]",m).forEach(b=>b.onclick=()=>{m.remove();const a=b.dataset.m;if(a==="again")startLevel(L.id);if(a==="next")startLevel(nx.id);if(a==="dco")setCareer("dco")})}
+
+/* ---------- field guide ---------- */
+const HLG=[
+ ["No power at all: no fans, no lights","Check the wall socket or power strip, the cord, the PSU's I/O switch, then the 24-pin and the front-panel power-button wires."],
+ ["Fans spin, no picture, CPU debug light","Connect the 8-pin CPU (EPS) power. Check the CPU is seated. Older boards may need a BIOS update to support newer CPUs: check the board's CPU support list."],
+ ["DRAM debug light or beeps","Reseat the RAM until both latches click. Use the slots the manual says (often A2 and B2). Try one stick at a time. Turn the memory profile off to test."],
+ ["VGA light or 'No signal'","No integrated graphics and no graphics card means no picture. With a graphics card, plug the monitor into the card, not the board. Check the monitor's input setting."],
+ ["'No bootable device' or it won't boot the USB","Put the USB first in the boot order or use the one-time boot menu (F8/F11/F12). Re-write the stick to the whole device (/dev/sdX, not sdX1)."],
+ ["The installer can't see the NVMe drive","On some Intel boards the drive is hidden behind Intel VMD/RST (RAID mode). In the BIOS, disable VMD or set the storage mode to AHCI."],
+ ["The server gets no IPv4 address (only fe80::)","Check the cable is in a LAN port, not WAN. Check the link lights. Try another cable or port. Make sure the router's DHCP server is on."],
+ ["Ping 1.1.1.1 works but names don't","A DNS problem. Check resolvectl status, the router's DNS settings, or the nameservers in your netplan file."],
+ ["The server's IP address changed","Add a DHCP reservation on the router for its MAC, or set a static IP with netplan (see Best practices) outside the DHCP pool."],
+ ["ssh: No route to host","Nothing answered: the server is off, unplugged, or at a different address. Check its power light and the router's client list."],
+ ["ssh: Connection refused","The server is up but nothing listens on port 22. Install it: sudo apt install openssh-server. Or you're using the wrong port."],
+ ["ssh: Connection timed out","Usually a firewall dropping traffic, or you're on a different network. From the console: sudo ufw allow OpenSSH."],
+ ["WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED","Expected after a reinstall: remove the old key with ssh-keygen -R 192.168.1.50. If nothing was reinstalled, stop and find out why."],
+ ["Permission denied (publickey)","The key isn't on the server, or you used the wrong username. Copy it with ssh-copy-id. ssh -v shows what's being tried."],
+ ["Locked out after sudo ufw enable","Use the server's own keyboard and monitor: sudo ufw allow OpenSSH. Next time allow SSH first."],
+ ["apt: Could not get lock /var/lib/dpkg/lock-frontend","Automatic security updates are running in the background. Wait a few minutes and try again. Never delete the lock files."],
+ ["The disk is only about 100 GB","Ubuntu's guided LVM default. Grow it: sudo lvextend -l +100%FREE /dev/ubuntu-vg/ubuntu-lv then sudo resize2fs /dev/mapper/ubuntu--vg-ubuntu--lv"],
+ ["The site works on the server but not from other devices","Allow the port: sudo ufw allow 80/tcp. Check the other device is on your home Wi-Fi, not mobile data or guest Wi-Fi. Use http://, not https://."],
+ ["The site says 'refused to connect'","The web server isn't running: sudo systemctl enable --now nginx, then check systemctl status nginx."],
+ ["It didn't come back on after a power cut","BIOS: Restore on AC Power Loss = Power On. A small UPS (battery backup) avoids hard power cuts altogether."]];
+const HLBP=["Change one thing at a time and test after each change.","Check from the inside out: link light, IP address, gateway, internet, then DNS.","Write down every IP, MAC, username and change in a notes file.","Keep a way in that doesn't need the network (monitor and keyboard) when you change network or firewall settings.","Update regularly: sudo apt update && sudo apt upgrade.","Never expose SSH or your router's admin page to the internet. For remote access, use a VPN such as WireGuard or Tailscale.","RAID is not a backup. Follow 3-2-1: 3 copies, on 2 kinds of media, 1 off-site.",
+ "Static IP with netplan instead of a reservation: edit /etc/netplan/50-cloud-init.yaml (YAML: spaces, never tabs):\nnetwork:\n  version: 2\n  ethernets:\n    enp3s0:\n      dhcp4: false\n      addresses: [192.168.1.50/24]\n      routes:\n        - to: default\n          via: 192.168.1.1\n      nameservers:\n        addresses: [192.168.1.1, 1.1.1.1]\nThen run sudo netplan try. It rolls back automatically if you lose the connection and don't confirm."];
+function openGuide(){const m=document.createElement("div");m.className="hl-modal";let tab="err",q="";
+ const draw=()=>{const body=tab==="err"?HLG.filter(([t,f])=>(t+f).toLowerCase().includes(q)).map(([t,f])=>`<details class="hl-g"><summary>${esc(t)}</summary><p>${esc(f)}</p></details>`).join("")||"<p class=muted>Nothing matches.</p>"
+  :tab==="best"?`<ul class="hl-bp">${HLBP.map(x=>`<li><pre>${esc(x)}</pre></li>`).join("")}</ul>`
+  :`<p><b>Linux</b> is the operating system; <b>Ubuntu</b> is one version of it. A <b>shell</b> reads your commands; <b>bash</b> is the one Ubuntu uses. The <b>terminal</b> is the window. Every terminal in this tier is Linux bash.</p><table class="hl-tbl"><thead><tr><th>Task</th><th>🐧 Linux (bash)</th><th>🪟 Windows</th></tr></thead><tbody><tr><td>IP address</td><td><code>ip a</code></td><td><code>ipconfig</code></td></tr><tr><td>Ping 4 times</td><td><code>ping -c 4</code></td><td><code>ping -n 4</code></td></tr><tr><td>Clear screen</td><td><code>clear</code></td><td><code>cls</code></td></tr><tr><td>Check a download</td><td><code>sha256sum</code></td><td><code>Get-FileHash</code> (PowerShell)</td></tr><tr><td>Write a USB installer</td><td><code>dd</code></td><td>Rufus or balenaEtcher</td></tr><tr><td>Firewall</td><td><code>ufw</code></td><td>Windows Defender Firewall</td></tr><tr><td>Services</td><td><code>systemctl</code></td><td><code>services.msc</code></td></tr><tr><td>Admin rights</td><td><code>sudo</code></td><td>Run as administrator</td></tr></tbody></table><p>The BIOS and the router page aren't Linux or Windows: they're their own small systems with menus.</p>`;
+  m.innerHTML=`<div class="hl-mcard hl-gcard" role="dialog" aria-label="Home lab guide"><div class="hl-gh"><b>📘 Home lab guide</b><button class="btn small" data-gx aria-label="Close">✕</button></div><div class="hl-gt"><button class="${tab==="err"?"on":""}" data-gt="err">Problems &amp; fixes</button><button class="${tab==="best"?"on":""}" data-gt="best">Best practices</button><button class="${tab==="plat"?"on":""}" data-gt="plat">🐧 Linux vs Windows</button></div>${tab==="err"?`<input class="hl-gq" placeholder="Search: ssh, dhcp, no signal…" value="${esc(q)}" autocomplete="off">`:""}<div class="hl-gb">${body}</div></div>`;
+  $("[data-gx]",m).onclick=()=>m.remove();$$("[data-gt]",m).forEach(b=>b.onclick=()=>{tab=b.dataset.gt;draw()});const qi=$(".hl-gq",m);if(qi)qi.oninput=()=>{q=qi.value.toLowerCase();const p=qi.selectionStart;draw();const n=$(".hl-gq",m);n.focus();n.setSelectionRange(p,p)}};
+ draw();m.onclick=e=>{if(e.target===m)m.remove()};$("#hl").appendChild(m)}
+
+/* ---------- shell, career ladder, open/close ---------- */
+const CAREER=[["home","🏠 Home lab"],["dco","🏢 DCO L3"],["l4","🔒 DCO L4"],["net","🔒 Network engineer"]];
+const careerHTML=a=>`<nav class="career" aria-label="Career ladder"><span class="muted">Career:</span>${CAREER.map(([k,n],i)=>`${i?'<span class="arr">→</span>':""}<button class="${k===a?"on":""} ${k==="l4"||k==="net"?"lock":""}" data-career="${k}">${n}</button>`).join("")}</nav>`;
+function setCareer(k){if(k==="l4"||k==="net"){const t=document.getElementById("hlToast");if(t&&!$("#hl").hidden)toast("Coming later: finish Home lab and DCO L3 first.");else alert("Coming later: finish Home lab and DCO L3 first.");return}
+ st.set("career",k);const hl=$("#hl");if(k==="home"){hl.hidden=false;document.body.classList.add("hl-on");if(!W)startLevel(st.get("last",null)||firstUndone());else{renderAll();tick()}}else{hl.hidden=true;document.body.classList.remove("hl-on")}}
+const firstUndone=()=>(LEVELS.find(l=>st.get(doneKey(l.id,mode),null)==null)||LEVELS[0]).id;
+function applyPane(){const g=$(".hl-grid");if(g)g.dataset.pane=pane;$$("[data-mp]",$("#hl")).forEach(b=>b.classList.toggle("on",b.dataset.mp===pane))}
+function renderAll(){$$("[data-hm]",$("#hl")).forEach(b=>b.classList.toggle("on",b.dataset.hm===mode));renderPath();renderStage();renderCoach();applyPane()}
+function build(){
+ const css=document.createElement("style");css.id="hl-css";css.textContent=HLCSS;document.head.appendChild(css);
+ const d=document.createElement("div");d.id="hl";d.className="hl";d.hidden=true;
+ d.innerHTML=`<div class="hl-wrap"><header class="hl-head">${careerHTML("home")}<div class="hl-tr"><h2>🏠 Home lab</h2><span class="muted">Build a small server at home, then run it like a pro.</span><span class="hl-hr"><span class="seg" role="group" aria-label="Difficulty"><button data-hm="noob">Noob</button><button data-hm="medium">Medium</button><button data-hm="solo">Solo</button></span><button class="btn small" id="hlGuideBtn">📘 Guide</button></span></div></header>
+  <div class="hl-grid" data-pane="work"><aside class="hl-path" id="hlPath"></aside><main class="hl-stage"><div id="hlGoal" class="hl-goal"></div><div class="hl-stabs" id="hlStabs"></div><div class="hl-plat" id="hlPlat"></div><div id="hlStation"></div></main><aside class="hl-coach" id="hlCoach" aria-live="polite"></aside></div>
+  <p class="muted hl-foot">Fictional home network and generic hardware. Commands, outputs and installer screens follow Ubuntu 24.04 LTS; BIOS and router menus vary by maker. When you do it for real, use the newest Ubuntu LTS: the steps are much the same.</p></div>
+  <nav class="hl-mtabs"><button data-mp="path">Levels</button><button data-mp="work">Work</button><button data-mp="coach">Coach</button></nav><div id="hlToast" class="hl-toast" hidden role="status"></div>`;
+ document.body.appendChild(d);
+ const top=document.querySelector("header.top");if(top){const w=document.createElement("div");w.className="career-wrap";w.innerHTML=careerHTML("dco");top.prepend(w)}
+ document.addEventListener("click",e=>{const b=e.target.closest("[data-career]");if(b)setCareer(b.dataset.career)});
+ $$("[data-hm]",d).forEach(b=>b.onclick=()=>{mode=b.dataset.hm;st.set("mode",mode);W.shown=-1;renderAll();tick()});
+ $$("[data-mp]",d).forEach(b=>b.onclick=()=>{pane=b.dataset.mp;applyPane()});
+ $("#hlGuideBtn",d).onclick=openGuide;
+ d.addEventListener("keydown",e=>{if(e.key==="Escape"){const m=$(".hl-modal",d);if(m)m.remove()}e.stopPropagation()});
+ d.addEventListener("focusin",e=>{if(e.target.id==="hlCmd"){document.body.classList.add("hl-typing");setVV()}});d.addEventListener("focusout",e=>{if(e.target.id==="hlCmd")document.body.classList.remove("hl-typing")});
+ const vv=window.visualViewport;function setVV(){if(vv)document.documentElement.style.setProperty("--hlvh",vv.height+"px");const b=$("#hlTout");if(b)b.scrollTop=b.scrollHeight}if(vv){vv.addEventListener("resize",setVV)}setVV();
+ if(st.get("career","dco")==="home")setCareer("home")}
+
+build();})();</script><!--/hl-->
+</body></html>
