@@ -437,6 +437,12 @@ body.guideopen #noob{display:none!important}
 .gpanel .btn:hover{background:#24323A}
 header.top h1{white-space:nowrap}
 @media (max-width:899px){.guideb{padding:5px 8px;font-size:12px}.gpanel{width:100%}#modePill{display:none}}
+.plat-note{margin:12px 0 0;padding:8px 10px;border-radius:8px;background:rgba(118,185,0,.12);border:1px solid rgba(118,185,0,.45);font-size:13.5px}
+.plat-tag{margin:0 0 6px;font-size:12.5px;color:var(--muted)}
+.cx .try{margin:6px 0;font-size:12px;padding:4px 8px;border-radius:6px;background:rgba(118,185,0,.14);border:1px solid rgba(118,185,0,.4)}
+.cx .try.hw{background:rgba(242,196,107,.14);border-color:rgba(242,196,107,.5)}.cx .try.sim{background:rgba(160,160,160,.15);border-color:rgba(160,160,160,.5)}
+.plat h4{margin:12px 0 6px}.plat ul{padding-left:18px;margin:0;display:flex;flex-direction:column;gap:6px}.plat p{margin:6px 0}
+.plat .pt{width:100%;border-collapse:collapse;font-size:12.5px;display:block;overflow-x:auto}.plat .pt th,.plat .pt td{border:1px solid rgba(128,128,128,.35);padding:5px 6px;text-align:left;vertical-align:top}
 </style>
 
 <div class="hall" id="hall" aria-hidden="true"></div>
@@ -449,7 +455,7 @@ header.top h1{white-space:nowrap}
   </header>
   <div id="guide" class="gwrap" hidden><div class="gpanel" role="dialog" aria-modal="true" aria-label="Field guide">
     <div class="ghead"><b>📘 Field guide</b><button class="btn small" id="gClose" aria-label="Close field guide">✕</button></div>
-    <div class="gtabs"><button data-gtab="err">Errors &amp; fixes</button><button data-gtab="best">Diagnosing best practices</button></div>
+    <div class="gtabs"><button data-gtab="err">Errors &amp; fixes</button><button data-gtab="best">Diagnosing best practices</button><button data-gtab="plat">🐧 What you're learning</button></div>
     <input id="gq" type="search" placeholder="Search: crc, ecc, AC lost, mdstat…" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div class="gcats" id="gCats"></div><div class="gbody" id="gBody"></div></div></div>
   <div class="grid">
@@ -478,7 +484,7 @@ header.top h1{white-space:nowrap}
           <div id="tkBody" class="muted tkb" style="margin:6px 0 10px;font-size:13.5px">Open the Pager and pick a ticket to start your shift.</div>
           <div class="log" id="log"></div>
         </div></div>
-        <div class="win termwin"><div class="wbar"><i></i><i></i><i></i><span>Terminal · ssh session</span></div>
+        <div class="win termwin"><div class="wbar"><i></i><i></i><i></i><span>🐧 Linux terminal · bash shell · Ubuntu 24.04</span></div>
           <div class="kbobj" id="kbObj"></div>
           <div class="term" id="term" aria-live="polite"></div>
           <div class="chips" id="chips" aria-label="Command suggestions"></div>
@@ -1021,6 +1027,36 @@ const ROOTONLY=[
  [/^dmesg\b/,()=>"dmesg: read kernel buffer failed: Operation not permitted"],
  [/^lldpctl\b/,()=>"-bash: /usr/sbin/lldpctl: Permission denied"],
  [/^(shutdown|poweroff|reboot|systemctl (poweroff|reboot))\b/,()=>"Call to PowerOff failed: Interactive authentication required."]];
+
+/* Platform guard: this terminal is Linux bash. Catch Windows habits and real-but-unsimulated Linux commands. */
+const WINCMD=[
+ [/^ipconfig\b/i,null,"ipconfig is Windows (Command Prompt / PowerShell). Linux way: ip a  (or ip -br a)"],
+ [/^cls$/i,null,"cls is Windows. Linux way: clear"],
+ [/^tracert\b/i,null,"tracert is Windows. Linux way: traceroute (not used in this sim)"],
+ [/^(systeminfo|msinfo32)\b/i,null,"That's a Windows command. On Linux: hostnamectl, uptime, free -h, lsblk"],
+ [/^(tasklist|taskkill)\b/i,null,"That's a Windows command. Linux way: ps aux to list processes, kill <PID> to stop one"],
+ [/^(chkdsk|sfc|diskpart|defrag|format)\b/i,null,"That's a Windows disk tool. On Linux servers you check disks with sudo smartctl and lsblk"],
+ [/^(netsh|gpupdate|gpresult|wmic|robocopy|xcopy|regedit|net)\b/i,null,"That's a Windows command. It has no use on a Linux server"],
+ [/^(del|copy|move|ren|md|rd)\b/i,null,"That's a Windows file command. Linux uses rm, cp, mv, mkdir (not used in this sim)"],
+ [/^cd\\|^cd\.\./i,null,"Windows path style. Linux uses forward slashes and a space: cd ..  or  cd /"],
+ [/^[A-Z][a-z]+-[A-Z][A-Za-z]+/,null,"That's a PowerShell cmdlet (Windows), like Get-NetAdapter. Bash has no cmdlets"],
+ [/^ifconfig\b/,null,"ifconfig is the OLD Linux network tool. Modern Ubuntu servers don't install it. Use: ip a  or  ip -br link"],
+ [/^netstat\b/,null,"netstat is on Windows and old Linux. Modern Linux uses: ss -tulpn (not used in this sim)"],
+ [/^shutdown \/[a-z]/i,c=>`Failed to parse time specification: ${c.split(" ")[1]}`,"shutdown /s and /r are Windows switches. Linux: sudo shutdown -h now (halt) or sudo shutdown -r now (reboot)"],
+ [/^ping(.* )?-[nt]( |$)/,c=>"ping: -n means 'no name lookup' on Linux, not a count",null],
+];
+const REALNOTSIM=["ls","cd","pwd","whoami","man","dir","grep","less","more","top","htop","ps","df","du","ss","journalctl","systemctl","lspci","lsusb","dmidecode","nslookup","dig","traceroute","history","echo","date","ip6tables","iptables","nmcli","hostnamectl","lscpu","sensors","nvme","apt","vi","vim","nano","tail","head","clear","w","who","last"];
+function platCheck(c,sv){
+  const w=c.split(" ")[0];const flag=()=>{lastRun="";const e=cmdLog[cmdLog.length-1];if(e)e.denied=true};
+  if(WINCMD.some(([re])=>re.test(c))||REALNOTSIM.includes(w))flag();
+  const m=WINCMD.find(([re])=>re.test(c));
+  if(m){
+    if(/^ping /.test(c)){out(m[1](c),"err");if(mode!=="dco")out("↳ 🪟 Windows habit: on Windows, ping -n 4 sets the count and ping -t runs forever. On Linux the count is -c 4, and ping runs forever unless you give -c (stop it with Ctrl+C).","whyl");return true}
+    out(m[1]?m[1](c):`-bash: ${w}: command not found`,"err");
+    if(mode!=="dco")out(`↳ ${/old Linux|OLD Linux/.test(m[2])?"🐧":"🪟"} ${m[2]}. This terminal is Linux, bash shell.`,"whyl");
+    return true}
+  if(REALNOTSIM.includes(w)&&w!=="clear"){out(`(Sim) '${w}' is a real Linux command, but this game doesn't simulate it. Type help for the commands used here.`,"dim");return true}
+  return false}
 function run(raw){
   if(!raw)return;
   raw=raw.replace(/\s+/g," ").trim();
@@ -1030,6 +1066,7 @@ function run(raw){
   let c=raw.replace(/^sudo /,"");
   const entry={c,shell:W.shell,li:lines.length,su};cmdLog.push(entry);
   const sv=W.shell!=="bastion"?host(W.shell):null;
+  if(WINCMD.some(([re])=>re.test(c))){platCheck(c,sv);return}
   if(sv&&!su){const r=ROOTONLY.find(([re])=>re.test(c));if(r){entry.denied=true;out(r[1](c),"err");
     if(mode!=="dco")out(`↳ Permission denied: ${c.split(" ")[0]} needs admin (root) rights, like on a real server. Put sudo in front, or type  sudo !!  to repeat your last command with sudo.`,"whyl");return}}
   if(c==="guide"){openGuide();return out("Opened the field guide. Close it with ✕ or Esc.","dim")}
@@ -1045,7 +1082,7 @@ function run(raw){
     const ok=sv.nic[0].seated&&!sv.nic[0].swUnplugged&&sv.nic[0].port===sv.u;
     if(ok&&sv.nic[0].bad)return out(pingRun(tgt,cnt,"loss",sv.ip),"warn");
     return out(pingRun(tgt,cnt,ok?"ok":"unreach",sv.ip),ok?"":"err")}
-  if(!sv){const w=c.split(" ")[0];out(`-bash: ${w}: command not found`,"err");if(mode!=="dco"){if(!KNOWN.includes(w)){const sg=suggest(w);out(`↳ ${sg?`Did you mean '${sg}'? `:""}Type help to see every command.`,"whyl")}else out(`↳ You're on the bastion (jump box), not the server. '${w}' runs on the server, so log in first: ssh ${T?T.h:"<host>"}`,"whyl")}return}
+  if(!sv){const w=c.split(" ")[0];if(platCheck(c,sv))return;if(KNOWN.includes(w)){out(`(Sim) This jump box only allows ssh and ping. '${w}' is a real Linux command, but you run it on the server: ssh ${T?T.h:"<host>"}`,"warn");return}out(`-bash: ${w}: command not found`,"err");if(mode!=="dco"){const sg=suggest(w);out(`↳ ${sg?`Did you mean '${sg}'? `:""}Type help to see every command.`,"whyl")}return}
   const n0=Object.assign({},sv.nic[0],{seated:sv.nic[0].seated&&!sv.nic[0].swUnplugged});
   const e1=sv.nic[1].optic==="ok",mac=k=>`3c:ec:ef:${sv.u}:a1:0${k}`,fl=up=>up?"<BROADCAST,MULTICAST,UP,LOWER_UP>":"<NO-CARRIER,BROADCAST,MULTICAST,UP>",P=(x,w)=>String(x).padEnd(w);
   const linkOk=n0.seated&&e1?"":"warn";
@@ -1115,7 +1152,7 @@ function run(raw){
   if(c==="hostname")return out(sv.name);
   if(/^(shutdown -h now|poweroff|shutdown now|systemctl poweroff)$/.test(c)){sv.power=false;W.shell="bastion";stepsDone.add("shutdown");log(`${sv.name}: clean OS shutdown. Power LED off.`,"g");refresh();return out(`Broadcast message from root@${sv.name} on pts/1 (Sat 2026-12-12 03:12:44 UTC):\n\nThe system will power off now!\n\nConnection to ${sv.name} closed by remote host.\nConnection to ${sv.name} closed.`,"ok")}
   if(/^(reboot|shutdown -r now)$/.test(c)){W.shell="bastion";out(`Broadcast message from root@${sv.name} on pts/1 (Sat 2026-12-12 03:12:44 UTC):\n\nThe system will reboot now!\n\nConnection to ${sv.name} closed by remote host.\nConnection to ${sv.name} closed.`,"dim");if(mode!=="dco")out("↳ A reboot won't fix failed hardware.","whyl");return}
-  {const w=c.split(" ")[0];const sg=suggest(w);out(`-bash: ${w}: command not found`,"err");if(mode!=="dco")out(`↳ ${sg&&sg!==w?`Did you mean '${sg}'? `:""}Type help to see every command.`,"whyl");return}
+  {const w=c.split(" ")[0];if(platCheck(c,sv))return;if(KNOWN.includes(w)&&!["help","guide","ticket"].includes(w)){out(`(Sim) The game doesn't simulate that form of '${w}'. '${w}' is a real Linux command; type help for the forms used here.`,"dim");return}const sg=suggest(w);out(`-bash: ${w}: command not found`,"err");if(mode!=="dco")out(`↳ ${sg&&sg!==w?`Did you mean '${sg}'? `:""}Type help to see every command.`,"whyl");return}
 }
 function pingRun(t,n,kind,src,ip){ip=ip||t;const N=n||4,L=[`PING ${t} (${ip}) 56(84) bytes of data.`],who=ip===t?ip:`${t} (${ip})`;const lost=new Set(kind==="loss"?(N>=8?[2,3,5,7,8,11,15,18]:[2]):[]);let rx=0;const ts=[];
   for(let i=1;i<=N;i++){if(kind==="unreach"){L.push(`From ${src} icmp_seq=${i} Destination Host Unreachable`);continue}if(lost.has(i))continue;const tm=kind==="loss"&&i%6===3?31.8:+(0.18+((i*37)%9)/100).toFixed(3);ts.push(tm);rx++;L.push(`64 bytes from ${who}: icmp_seq=${i} ttl=64 time=${tm} ms`)}
@@ -1418,7 +1455,7 @@ function debrief(sc){
   const allNoob=ORDER.every(id=>store.get(doneKey(id,"noob"),false)),allMed=ORDER.every(id=>store.get(doneKey(id,"medium"),false));
   const level=mode==="noob"&&allNoob?`<p class="pill ok" style="display:inline-block">Level up: you've finished every ticket in Noob. Try Medium next.</p>`:mode==="medium"&&allMed?`<p class="pill ok" style="display:inline-block">Level up: try DCO mode, just the ticket like the real floor.</p>`:"";
   m.innerHTML=`<div class="card" style="max-width:560px"><p class="eyebrow" style="margin:0;font-family:var(--mono);font-size:12px;color:var(--muted)">After-action review</p><h3 style="font-size:22px;margin:4px 0 8px">${esc(t.t)} · ${sc}/100</h3>
-   <h4 style="margin:10px 0 4px">What you learned</h4><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">${(t.learn||[]).map(x=>`<li>${x}</li>`).join("")}</ul>${(TKTOOLS[t.id]||[]).length?`<h4 style="margin:12px 0 4px">Tools for this job</h4><ul style="margin:0;padding-left:18px">${TKTOOLS[t.id].map(id=>{const u=t.usedTools&&t.usedTools.has(id)||(id==="strap"&&strap);return `<li>${u?"✓":"○"} ${esc(TOOLS.find(x=>x.id===id).n)}${u?"":" <span class=\"muted\">(not used: crouch at the cart and try it next time)</span>"}</li>`}).join("")}</ul>`:""}
+   <p class="plat-tag">🐧 Platform: Linux (Ubuntu) · bash shell</p><h4 style="margin:10px 0 4px">What you learned</h4><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">${(t.learn||[]).map(x=>`<li>${x}</li>`).join("")}</ul>${(TKTOOLS[t.id]||[]).length?`<h4 style="margin:12px 0 4px">Tools for this job</h4><ul style="margin:0;padding-left:18px">${TKTOOLS[t.id].map(id=>{const u=t.usedTools&&t.usedTools.has(id)||(id==="strap"&&strap);return `<li>${u?"✓":"○"} ${esc(TOOLS.find(x=>x.id===id).n)}${u?"":" <span class=\"muted\">(not used: crouch at the cart and try it next time)</span>"}</li>`}).join("")}</ul>`:""}
    ${level}<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="dbStay">Stay here</button>${nx?`<button class="btn go" id="dbNext">Next ticket: ${esc(TICKETS.find(x=>x.id===nx).t)}</button>`:""}</div></div>`;
   document.body.appendChild(m);$("#dbStay",m).onclick=()=>m.remove();
   if($("#dbNext",m))$("#dbNext",m).onclick=()=>{m.remove();if(!arrivals.some(a=>a.id===nx))arrive(TICKETS.find(x=>x.id===nx));const a=arrivals.find(x=>x.id===nx);a.state="acc";startTicket(TICKETS.find(x=>x.id===nx))};
@@ -1427,7 +1464,7 @@ function intro(){
   const m=document.createElement("div");m.className="modal";
   m.innerHTML=`<div class="card" style="max-width:560px"><h3 style="font-size:24px">Welcome to the night shift</h3>
    <p class="muted" style="margin:6px 0 10px">You're a data center tech. Tickets come in on your phone, you diagnose servers in the terminal, and you fix the hardware in the rack.</p>
-   <ol style="padding-left:18px;margin:0;display:flex;flex-direction:column;gap:6px"><li><b>Phone:</b> your ticket pager. Tap a ticket to work it.</li><li><b>Rack:</b> the servers. Switch Front/Rear, tap a server part to see what you can do.</li><li><b>Terminal:</b> type Linux commands to find what's wrong.</li><li><b>Spares cart:</b> replacement parts. Drag them onto the server.</li></ol>
+   <ol style="padding-left:18px;margin:0;display:flex;flex-direction:column;gap:6px"><li><b>Phone:</b> your ticket pager. Tap a ticket to work it.</li><li><b>Rack:</b> the servers. Switch Front/Rear, tap a server part to see what you can do.</li><li><b>Terminal:</b> type Linux commands to find what's wrong.</li><li><b>Spares cart:</b> replacement parts. Drag them onto the server.</li></ol><p class="plat-note"><b>🐧 What you're learning:</b> <b>Linux</b> (Ubuntu 24.04, the operating system on most data-center servers), typed into the <b>bash</b> shell. Everything here is Linux. Windows commands (Command Prompt, PowerShell) are never used; those live in your A+ Windows lab.</p>
    <p style="margin:12px 0 0">New to this? Start at <b>Level 1</b> in <b>Noob</b> mode. Levels 1-10 each teach one small skill (logging in, reading ports, the hardware log, finding the right part...). Levels 11-18 are real broken servers. A green panel tells you exactly what to do next, and the <b>📘 Field guide</b> lists common errors and their fixes.</p>
    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="inSkip">I'll explore</button><button class="btn go" id="inGo">Start Level 1: log in with ssh</button></div></div>`;
   document.body.appendChild(m);
@@ -1856,11 +1893,19 @@ const CMDX=[
  {re:/^exit/,does:"Ends your session on the server and returns you to the bastion.",look:"The prompt goes back to tech@bastion.",why:"So your next command doesn't run on the wrong server."},
  {re:/^ticket/,does:"Reprints your ticket.",look:"Host, location and the symptom.",why:"Re-read the ticket before you touch anything: right server, right rack unit."},
  {re:/^help/,does:"Lists the commands this sim understands.",look:"",why:"On a real system, try man <command> or <command> --help."}];
+
+const TRYREAL=[
+ [/^(ticket|help|guide)\b/,"sim","🎮 Sim-only command. It doesn't exist on a real server."],
+ [/^ethtool -m/,"hw","🐧 Real Linux. Needs a server with an SFP optic, so practice it here."],
+ [/^(ipmitool|edac-util|ledctl|mdadm|lldpctl)\b/,"hw","🐧 Real Linux. Needs server hardware (BMC, ECC RAM, RAID, drive backplane or a switch), so practice it here."],
+ [/^(ip|ethtool|ping|lsblk|free|uptime|hostname|dmesg|smartctl|cat|ssh|exit|shutdown|reboot|clear)\b/,"pc","🐧 Real Linux. Try it on any Linux PC or a free Ubuntu virtual machine."],
+];
+function tryTag(n){const t=TRYREAL.find(([re])=>re.test(n));return t?`<div class="try ${t[1]}">${t[2]}</div>`:""}
 function splitCmd(c){return (c.match(/'[^']*'|"[^"]*"|\S+/g)||[])}
 function explain(cmd,label,ot){if(!cmd)return"";const c=cmd.replace(/\s{3,}.*$/,"").trim(),n=c.replace(/^sudo /,"");const e=CMDX.find(x=>x.re.test(n));if(!e)return"";
   const parts=splitCmd(c).map(t=>{const k=TOK.find(([re])=>re.test(t));if(!k)return [t,""];const v=k[1];return [t,typeof v==="function"?v(t.match(k[0])):v]});
   const why=T&&e.ctx&&e.ctx[T.id]||e.why;
-  return `<div class="cx"><div class="cx-l">${esc(label)}</div><code class="cx-c">${esc(c)}</code>
+  return `<div class="cx"><div class="cx-l">${esc(label)}</div><code class="cx-c">${esc(c)}</code>${tryTag(n)}
    <div class="cx-p">${parts.map(([t,m])=>`<div><code>${esc(t)}</code><span>${esc(m||"")}</span></div>`).join("")}</div>
    <p><b>What it does.</b> ${esc(e.does)}</p><p><b>Why here.</b> ${esc(why)}</p>${e.look?`<p><b>What to look for.</b> ${esc(e.look)}</p>`:""}${ot?outBlock(ot):""}</div>`}
 function outBlock(ot){const rows=decodeOut(ot);if(!rows.length)return"";return `<div class="cx-o"><div class="cx-l">Reading the output, line by line</div>${rows.map(([l,x])=>`<div class="cx-r"><code>${esc(l)}</code><span>${esc(x)}</span></div>`).join("")}</div>`}
@@ -2085,9 +2130,39 @@ function gEsc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 let gTab="err",gCat="all",gQ="";
 function openGuide(){flags.guide=true;const g=$("#guide");g.hidden=false;document.body.classList.add("guideopen");drawGuide();noobTick();setTimeout(()=>{if(!MQ.matches)$("#gq").focus()},30)}
 function closeGuide(){$("#guide").hidden=true;document.body.classList.remove("guideopen");noobTick()}
+
+const PLATHTML=`<div class="plat">
+<h4>The four words people mix up</h4>
+<ul>
+<li><b>Linux</b>: the operating system. Most data-center servers run it. <b>Ubuntu</b> is one version ("distribution") of Linux; this sim uses Ubuntu 24.04. Others you'll hear: Red Hat (RHEL), Rocky, Debian, Amazon Linux. The commands here work on all of them.</li>
+<li><b>Shell</b>: the program that reads what you type and runs it. It's a general word, like "web browser".</li>
+<li><b>bash</b>: one specific shell, the default on Linux. Saying "the bash shell" is correct; bash <i>is</i> a shell. Your prompt <code>tech@r07-u18:~$</code> is bash.</li>
+<li><b>Terminal</b>: just the window you type in. It runs a shell inside it.</li>
+</ul>
+<p>Two more: <b>ssh</b> is how you log in to a remote server's bash from your laptop, and <b>sudo</b> runs one command with admin (root) rights.</p>
+<h4>Linux vs Windows: don't cross them</h4>
+<p>Windows has its own two shells: <b>Command Prompt (cmd)</b> and <b>PowerShell</b>. They are not bash, and their commands don't work here. The A+ exam tests both, and each question tells you which OS it's about.</p>
+<table class="pt"><thead><tr><th>Task</th><th>🐧 Linux (bash), used here</th><th>🪟 Windows (cmd / PowerShell)</th></tr></thead><tbody>
+<tr><td>See IP addresses</td><td><code>ip a</code> (<code>ifconfig</code> is the old tool)</td><td><code>ipconfig</code></td></tr>
+<tr><td>Ping 4 times</td><td><code>ping -c 4 10.7.0.1</code></td><td><code>ping -n 4 10.7.0.1</code></td></tr>
+<tr><td>Trace the route</td><td><code>traceroute</code></td><td><code>tracert</code></td></tr>
+<tr><td>Clear the screen</td><td><code>clear</code></td><td><code>cls</code></td></tr>
+<tr><td>List files</td><td><code>ls</code></td><td><code>dir</code></td></tr>
+<tr><td>List processes</td><td><code>ps aux</code></td><td><code>tasklist</code></td></tr>
+<tr><td>Shut down</td><td><code>sudo shutdown -h now</code></td><td><code>shutdown /s</code></td></tr>
+<tr><td>Admin rights</td><td><code>sudo</code> in front of the command</td><td>"Run as administrator"</td></tr>
+<tr><td>Path style</td><td><code>/dev/sda</code>, forward slashes, case-sensitive</td><td><code>C:\\Windows</code>, backslashes, not case-sensitive</td></tr>
+</tbody></table>
+<p>If you type a Windows command here, the sim tells you, and gives the Linux way.</p>
+<h4>Try it for real</h4>
+<p>On any Linux PC or a free Ubuntu virtual machine: <code>ip -br link</code>, <code>ip a</code>, <code>ethtool</code>, <code>ping -c 4</code>, <code>lsblk</code>, <code>free -h</code>, <code>uptime</code>, <code>hostname</code>, <code>sudo dmesg | tail</code>, <code>sudo smartctl -a</code>. Type <code>man</code> and a command name to read its official manual.</p>
+<p>Server hardware only (practice them here): <code>ipmitool</code>, <code>mdadm</code>, <code>ledctl</code>, <code>edac-util</code>, <code>lldpctl</code>, <code>ethtool -m</code>. On a laptop they just say no device was found.</p>
+<p>Sim-only, not real: <code>ticket</code>, <code>guide</code>, and this game's <code>help</code>. Everything else is real Linux, checked against the real tools.</p>
+</div>`;
 function drawGuide(){
   $$("[data-gtab]").forEach(b=>b.classList.toggle("on",b.dataset.gtab===gTab));
   const body=$("#gBody"),q=gQ.trim().toLowerCase();
+  if(gTab==="plat"){$("#gCats").innerHTML="";body.innerHTML=PLATHTML;return}
   if(gTab==="best"){
     const L=GPRACT.filter(p=>!q||(p.t+" "+p.d+" "+p.l.join(" ")).toLowerCase().includes(q));
     $("#gCats").innerHTML="";
