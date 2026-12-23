@@ -2927,15 +2927,16 @@ function srvIP(W){
 /* ===== Home lab tier: terminals (laptop and server) ===== */
 const term=n=>W.term[n]||(W.term[n]={lines:[],hist:[],hi:-1,ask:null});
 function tout(n,text,cls){const T=term(n);String(text).split("\n").forEach(l=>T.lines.push({t:l,c:cls||""}));if(T.lines.length>600)T.lines.splice(0,T.lines.length-600);
- if(curStn===n){const box=$("#hlTout");if(box){String(text).split("\n").forEach(l=>{const d=document.createElement("div");d.className=cls||"";d.textContent=l;box.appendChild(d)});box.scrollTop=box.scrollHeight}}}
+ if(curStn===n){const box=$("#hlTout");if(box){String(text).split("\n").forEach(l=>{const d=document.createElement("div");d.className=cls||"";if(n==="shell")d.innerHTML=hiHTML(l,null,cls);else d.textContent=l;box.appendChild(d)});box.scrollTop=box.scrollHeight}}}
 function ask(n,label,secret,cb){term(n).ask={label,secret,cb};updPrompt()}
 function promptFor(n){const T=term(n);if(T.ask)return T.ask.label;
+ if(n==="shell"){const L=W.lx,h=L.root?"/root":"/home/tech",p=L.cwd===h?"~":L.cwd.startsWith(h+"/")?"~"+L.cwd.slice(h.length):L.cwd;return `${L.root?"root":"tech"}@srv01:${p}${L.root?"#":"$"} `}
  if(n==="console")return `${usr()}@${hst()}:~$ `;
  return W.l&&W.l.remote?`${usr()}@${hst()}:~$ `:`you@laptop:${W.l?W.l.cwd:"~"}$ `}
 function updPrompt(){const p=$("#hlPrompt"),i=$("#hlCmd");if(!p||!i)return;const T=term(curStn);p.textContent=promptFor(curStn);i.type=T.ask&&T.ask.secret?"password":"text";
  const pl=$("#hlPlat");if(pl&&curStn==="laptop")pl.textContent=W.l&&W.l.remote?`🐧 Linux · bash shell · logged in to the SERVER (${hst()}) over SSH from your laptop`:PLAT.laptop}
 function termHTML(n,extra){const T=term(n);
- return `<div class="hl-term"><div class="hl-tout" id="hlTout" aria-live="polite">${T.lines.map(l=>`<div class="${l.c}">${esc(l.t)}</div>`).join("")}</div>
+ return `<div class="hl-term"><div class="hl-tout" id="hlTout" aria-live="polite">${T.lines.map(l=>`<div class="${l.c}">${n==="shell"?hiHTML(l.t,l.h,l.c):esc(l.t)}</div>`).join("")}</div>
  <form class="hl-tin" id="hlTin"><span id="hlPrompt">${esc(promptFor(n))}</span><input id="hlCmd" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Command"></form><div class="hl-chips" id="hlChips"></div></div>${extra||""}`}
 function termBind(n){const f=$("#hlTin"),i=$("#hlCmd"),box=$("#hlTout");if(box)box.scrollTop=box.scrollHeight;updPrompt();drawChips();
  f.onsubmit=e=>{e.preventDefault();const v=i.value;i.value="";submit(n,v);drawChips()};
@@ -2948,7 +2949,7 @@ function submit(n,v){const T=term(n);
  if(T.ask){const a=T.ask;T.ask=null;tout(n,a.label+(a.secret?"":v),"echo");a.cb(v);updPrompt();tick();return}
  tout(n,promptFor(n)+v,"echo");const c=v.replace(/\s+/g," ").trim();if(!c){updPrompt();return}
  T.hist.push(c);T.hi=-1;W.last={c,n,from:T.lines.length};
- if(n==="console")srvExec(n,c);else if(W.l.remote)srvExec(n,c);else lapExec(c);
+ if(n==="shell"){if(!winCheck(n,c,""))lxRunLine(c);lxPanel()}else if(n==="console")srvExec(n,c);else if(W.l.remote)srvExec(n,c);else lapExec(c);
  updPrompt();tick();coachExplain()}
 
 /* sudo asks once per session, like the real 15-minute cache */
@@ -3180,7 +3181,10 @@ function srvExec(n,c){const s=W.s||(W.s={ufw:false,rules:[],nginx:false,running:
 function hintSudo(n){if(mode!=="solo")tout(n,"↳ Changing the system needs admin rights. Put sudo in front.","hint")}
 
 /* ===== Home lab tier: engine, Coach, guide, UI ===== */
-let W=null,curStn=null,mode=st.get("mode","noob"),pane="work";
+let W=null,curStn=null,mode=st.get("mode","noob"),pane="work",tier="home",HOMEL=null;
+const TINFO={home:{h:"🏠 Home lab",sub:"Build a small server at home, then run it like a pro.",path:"Home lab path",nx:["dco","Home lab complete! Go to DCO L3"]},linux:{h:"🐧 Linux school",sub:"The Linux command line from zero. Every command and every line of output explained: tap any colored result.",path:"Linux school",nx:["home","Linux school complete! Next: Home lab"]}};
+const TI=()=>TINFO[tier];
+function setTier(t){if(!HOMEL)HOMEL=LEVELS.slice();tier=t;LEVELS.splice(0,LEVELS.length,...(t==="linux"?LXL:HOMEL));const h=$("#hlTitle"),s=$("#hlSub");if(h)h.textContent=TI().h;if(s)s.textContent=TI().sub;$$("[data-career]",$("#hl")).forEach(b=>b.classList.toggle("on",b.dataset.career===t))}
 STN.laptop={render(W){const usb=W.lv==="H4"?`<div class="hl-usb"><b>USB stick</b> <button class="btn small" id="hlUsb" ${W.l.usb?"disabled":""}>${W.l.usb?"Plugged in (14.6 GB)":"Plug in USB stick"}</button></div>`:"";return usb+termHTML("laptop")},
  bind(W){termBind("laptop");const u=$("#hlUsb");if(u)u.onclick=()=>{W.l.usb=true;note("USB stick plugged in. Ubuntu opened it at /media/you/USB.");tick();redrawStation()}}};
 STN.console={render:()=>termHTML("console"),bind:()=>termBind("console")};
@@ -3192,7 +3196,7 @@ function startLevel(id){const L=LEVELS.find(l=>l.id===id);if(id==="H6")st.set("l
  W={lv:id,f:new Set(),mk:new Set(),mist:0,hints:0,term:{},cur:0,done:false,feed:[],expl:null,shown:-1};L.init(W);
  if(W.c&&W.c.stage==="login")consoleLogin();
  if(W.c&&W.c.stage==="shell")tout("console",motd(srvIP(W),false));
- st.set("last",id);curStn=L.at[0];pane="work";renderAll();tick()}
+ st.set("last:"+tier,id);curStn=L.at[0];pane="work";renderAll();tick()}
 function tick(){if(!W)return;const L=LV();while(W.cur<L.steps.length&&L.steps[W.cur].ok(W)){W.cur++;W.shown=-1}
  renderCoach();renderPath();markStabs();
  if(W.cur>=L.steps.length&&!W.done){W.done=true;setTimeout(debrief,600)}}
@@ -3213,7 +3217,7 @@ function renderStage(){const L=LV();
  $("#hlPlat").textContent=PLAT[curStn];redrawStation();markStabs()}
 function markStabs(){const L=LV();if(!L)return;const s=L.steps[W.cur];$$("[data-st]",$("#hlStabs")).forEach(b=>b.classList.toggle("next",!!s&&mode!=="solo"&&b.dataset.st===s.at&&b.dataset.st!==curStn))}
 function renderPath(){const box=$("#hlPath");if(!box||!W)return;const n=LEVELS.filter(l=>st.get(doneKey(l.id,mode),null)!=null).length,first=LEVELS.find(l=>st.get(doneKey(l.id,mode),null)==null);
- box.innerHTML=`<div class="hl-prog"><b>Home lab path</b> · ${n} of ${LEVELS.length} done in ${mode[0].toUpperCase()+mode.slice(1)}<div class="hl-bar"><i style="width:${n/LEVELS.length*100}%"></i></div></div>`+
+ box.innerHTML=`<div class="hl-prog"><b>${esc(TI().path)}</b> · ${n} of ${LEVELS.length} done in ${mode[0].toUpperCase()+mode.slice(1)}<div class="hl-bar"><i style="width:${n/LEVELS.length*100}%"></i></div></div>`+
  LEVELS.map((l,i)=>{const sc=st.get(doneKey(l.id,mode),null);return `<button class="hl-lv ${l.id===W.lv?"on":""}" data-lv="${l.id}"><span class="n">${sc!=null?"✓":i+1}</span><span><b>${esc(l.t)}</b><small>${esc(l.skill)}${sc!=null?` · best ${sc}`:""}</small></span>${first&&first.id===l.id&&l.id!==W.lv?`<em>Start here</em>`:""}</button>`}).join("");
  $$("[data-lv]",box).forEach(b=>b.onclick=()=>startLevel(b.dataset.lv))}
 
@@ -3264,7 +3268,7 @@ const HLX=[
  [/^(hostname|whoami|uptime)$/,"Prints the machine's name / your username / how long it's been up.","Always know where you are and who you are.",""]];
 const TOKS={sudo:"run as admin (root)","-c":"check against a list (sha256sum) / count (ping)","--ignore-missing":"skip files in the list you don't have","-br":"brief: one line each",a:"addresses",link:"network ports",route:"routing table","-t":"key type",ed25519:"a modern, short, strong key type","-I":"headers only","-tln":"TCP, listening, numeric","--now":"also start it right now","bs=4M":"copy 4 MB at a time","status=progress":"show progress while copying","oflag=sync":"write each block straight to the device",enable:"start at every boot",update:"refresh the package list",upgrade:"install newer versions",install:"add a package",allow:"permit incoming traffic",status:"show state"};
 function explainHTML(c,label,rows){const n=c.replace(/^sudo /,"");const e=HLX.find(([re])=>re.test(c)||re.test(n));
- const parts=c.split(" ").map(t=>{const k=TOKS[t]||(t.startsWith("if=")?"input: the image file":t.startsWith("of=")?"output: the device to OVERWRITE":/^\w+@[\d.]+$/.test(t)?"user@address to log in as":/^\d+\.\d+\.\d+\.\d+$/.test(t)?"an IP address":"");return `<div><code>${esc(t)}</code><span>${esc(k)}</span></div>`}).join("");
+ const parts=c.split(" ").map(t=>{const k=TOKS[t]||TOKFN(t,c)||(t.startsWith("if=")?"input: the image file":t.startsWith("of=")?"output: the device to OVERWRITE":/^\w+@[\d.]+$/.test(t)?"user@address to log in as":/^\d+\.\d+\.\d+\.\d+$/.test(t)?"an IP address":"");return `<div><code>${esc(t)}</code><span>${esc(k)}</span></div>`}).join("");
  const tag=`<div class="hl-try">🐧 Real Linux${/^(sudo )?dd\b/.test(c)?". Works on any Linux PC, but double-check of= first: it erases without asking.":". Try it on any Linux PC or a free Ubuntu virtual machine."}</div>`;
  return `<div class="hl-cx"><div class="hl-k">${esc(label)}</div><code class="hl-cc">${esc(c)}</code>${tag}<div class="hl-parts">${parts}</div>${e?`<p><b>What it does.</b> ${esc(e[1])}</p>${e[2]?`<p><b>Why here.</b> ${esc(e[2])}</p>`:""}${e[3]?`<p><b>Look for.</b> ${esc(e[3])}</p>`:""}`:""}${rows&&rows.length?`<div class="hl-k">Reading the output</div><div class="hl-rows">${rows.map(r=>`<div><code>${esc(r[0])}</code><span>${esc(r[1])}</span></div>`).join("")}</div>`:""}</div>`}
 const HLO=[[/: OK$/,"The fingerprint matches the official one: the download is good."],[/FAILED open or read/,"A file in the list that you didn't download. Ignore it (that's what --ignore-missing is for)."],[/^loop\d/,"A snap package mounted as a read-only image. Ignore loop devices."],
@@ -3281,7 +3285,7 @@ const HLO=[[/: OK$/,"The fingerprint matches the official one: the download is g
  [/^HTTP\/1\.1 200 OK/,"200 OK: the web server answered and the page exists."],[/^Server: nginx/,"Which web server answered."],[/Failed to connect to .* port 80/,"Nothing listens on port 80. Is the service running?"],[/0\.0\.0\.0:80/,"nginx listening on port 80, IPv4."],[/\*:22\s/,"SSH listening on port 22."],[/127\.0\.0\.5[34]/,"systemd-resolved, the local DNS helper. Ignore it."],
  [/command not found/,"Bash doesn't know that command: a typo, or not installed."],[/must be superuser|Permission denied$|need to be root|Could not open lock file/,"Needs admin rights: put sudo in front."]];
 function coachExplain(){if(!W.last)return;const T=term(W.last.n),lines=T.lines.slice(W.last.from).filter(l=>l.c!=="echo"&&l.c!=="hint").map(l=>l.t);const rows=[];
- lines.forEach(l=>{const r=HLO.find(([re])=>re.test(l));if(r&&!rows.some(x=>x[1]===r[1]))rows.push([l.trim().slice(0,70),r[1]])});W.expl={c:W.last.c,rows};renderCoach()}
+ if(W.last.n==="shell")lxRows(lines,rows);lines.forEach(l=>{const r=HLO.find(([re])=>re.test(l));if(r&&!rows.some(x=>x[1]===r[1]))rows.push([l.trim().slice(0,70),r[1]])});W.expl={c:W.last.c,rows};renderCoach()}
 function drawChips(){const box=$("#hlChips"),i=$("#hlCmd");if(!box||!i||!W)return;const T=term(curStn);if(T.ask){box.innerHTML="";return}const L=LV(),s=L.steps[W.cur],out=[];
  if(mode==="noob"&&s&&s.at===curStn){const c=(showOf(s).match(/^Type:\s+(.+?)(\s{3}|$)/)||[])[1];if(c&&!i.value)out.push({c,k:"next"})}
  [...new Set(T.hist.slice().reverse())].slice(0,3).forEach(c=>{if(!out.some(o=>o.c===c))out.push({c,k:"recent"})});
@@ -3294,9 +3298,9 @@ function debrief(){const L=LV(),sc=score(),k=doneKey(L.id,mode),best=st.get(k,nu
  const plats=[...new Set(L.at)].map(s=>`<li>${esc(PLAT[s])}</li>`).join("");
  m.innerHTML=`<div class="hl-mcard" role="dialog" aria-label="Level review"><div class="hl-k">Level ${i+1} review</div><h3>${esc(L.t)} · ${sc}/100</h3>${W.mist?`<p class="muted">${W.mist} mistake${W.mist>1?"s":""} (−10 each)${mode==="solo"&&W.hints?`, ${W.hints} hint${W.hints>1?"s":""} (−5 each)`:""}.</p>`:"<p class=ok>No mistakes.</p>"}
   <h4>What you learned</h4><ul>${L.learn.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><h4>Where you worked</h4><ul class="muted">${plats}</ul>
-  <div class="hl-mbtns"><button class="btn" data-m="again">Replay</button>${nx?`<button class="btn go" data-m="next">Next: ${esc(nx.t)}</button>`:`<button class="btn go" data-m="dco">Home lab complete! Go to DCO L3</button>`}</div></div>`;
+  <div class="hl-mbtns"><button class="btn" data-m="again">Replay</button>${nx?`<button class="btn go" data-m="next">Next: ${esc(nx.t)}</button>`:`<button class="btn go" data-m="dco">${esc(TI().nx[1])}</button>`}</div></div>`;
  $("#hl").appendChild(m);
- $$("[data-m]",m).forEach(b=>b.onclick=()=>{m.remove();const a=b.dataset.m;if(a==="again")startLevel(L.id);if(a==="next")startLevel(nx.id);if(a==="dco")setCareer("dco")})}
+ $$("[data-m]",m).forEach(b=>b.onclick=()=>{m.remove();const a=b.dataset.m;if(a==="again")startLevel(L.id);if(a==="next")startLevel(nx.id);if(a==="dco")setCareer(TI().nx[0])})}
 
 /* ---------- field guide ---------- */
 const HLG=[
@@ -3323,25 +3327,26 @@ const HLG=[
 const HLBP=["Change one thing at a time and test after each change.","Check from the inside out: link light, IP address, gateway, internet, then DNS.","Write down every IP, MAC, username and change in a notes file.","Keep a way in that doesn't need the network (monitor and keyboard) when you change network or firewall settings.","Update regularly: sudo apt update && sudo apt upgrade.","Never expose SSH or your router's admin page to the internet. For remote access, use a VPN such as WireGuard or Tailscale.","RAID is not a backup. Follow 3-2-1: 3 copies, on 2 kinds of media, 1 off-site.",
  "Static IP with netplan instead of a reservation: edit /etc/netplan/50-cloud-init.yaml (YAML: spaces, never tabs):\nnetwork:\n  version: 2\n  ethernets:\n    enp3s0:\n      dhcp4: false\n      addresses: [192.168.1.50/24]\n      routes:\n        - to: default\n          via: 192.168.1.1\n      nameservers:\n        addresses: [192.168.1.1, 1.1.1.1]\nThen run sudo netplan try. It rolls back automatically if you lose the connection and don't confirm."];
 function openGuide(){const m=document.createElement("div");m.className="hl-modal";let tab="err",q="";
- const draw=()=>{const body=tab==="err"?HLG.filter(([t,f])=>(t+f).toLowerCase().includes(q)).map(([t,f])=>`<details class="hl-g"><summary>${esc(t)}</summary><p>${esc(f)}</p></details>`).join("")||"<p class=muted>Nothing matches.</p>"
-  :tab==="best"?`<ul class="hl-bp">${HLBP.map(x=>`<li><pre>${esc(x)}</pre></li>`).join("")}</ul>`
+ const G=tier==="linux"?LXG:HLG,BP=tier==="linux"?LXBP:HLBP;if(tier==="linux"&&tab==="err")tab="cmds";
+  const draw=()=>{const body=tab==="cmds"?lxCheat():tab==="err"?G.filter(([t,f])=>(t+f).toLowerCase().includes(q)).map(([t,f])=>`<details class="hl-g"><summary>${esc(t)}</summary><p>${esc(f)}</p></details>`).join("")||"<p class=muted>Nothing matches.</p>"
+  :tab==="best"?`<ul class="hl-bp">${BP.map(x=>`<li><pre>${esc(x)}</pre></li>`).join("")}</ul>`
   :`<p><b>Linux</b> is the operating system; <b>Ubuntu</b> is one version of it. A <b>shell</b> reads your commands; <b>bash</b> is the one Ubuntu uses. The <b>terminal</b> is the window. Every terminal in this tier is Linux bash.</p><table class="hl-tbl"><thead><tr><th>Task</th><th>🐧 Linux (bash)</th><th>🪟 Windows</th></tr></thead><tbody><tr><td>IP address</td><td><code>ip a</code></td><td><code>ipconfig</code></td></tr><tr><td>Ping 4 times</td><td><code>ping -c 4</code></td><td><code>ping -n 4</code></td></tr><tr><td>Clear screen</td><td><code>clear</code></td><td><code>cls</code></td></tr><tr><td>Check a download</td><td><code>sha256sum</code></td><td><code>Get-FileHash</code> (PowerShell)</td></tr><tr><td>Write a USB installer</td><td><code>dd</code></td><td>Rufus or balenaEtcher</td></tr><tr><td>Firewall</td><td><code>ufw</code></td><td>Windows Defender Firewall</td></tr><tr><td>Services</td><td><code>systemctl</code></td><td><code>services.msc</code></td></tr><tr><td>Admin rights</td><td><code>sudo</code></td><td>Run as administrator</td></tr></tbody></table><p>The BIOS and the router page aren't Linux or Windows: they're their own small systems with menus.</p>`;
-  m.innerHTML=`<div class="hl-mcard hl-gcard" role="dialog" aria-label="Home lab guide"><div class="hl-gh"><b>📘 Home lab guide</b><button class="btn small" data-gx aria-label="Close">✕</button></div><div class="hl-gt"><button class="${tab==="err"?"on":""}" data-gt="err">Problems &amp; fixes</button><button class="${tab==="best"?"on":""}" data-gt="best">Best practices</button><button class="${tab==="plat"?"on":""}" data-gt="plat">🐧 Linux vs Windows</button></div>${tab==="err"?`<input class="hl-gq" placeholder="Search: ssh, dhcp, no signal…" value="${esc(q)}" autocomplete="off">`:""}<div class="hl-gb">${body}</div></div>`;
+  m.innerHTML=`<div class="hl-mcard hl-gcard" role="dialog" aria-label="Guide"><div class="hl-gh"><b>📘 ${tier==="linux"?"Linux school":"Home lab"} guide</b><button class="btn small" data-gx aria-label="Close">✕</button></div><div class="hl-gt">${tier==="linux"?`<button class="${tab==="cmds"?"on":""}" data-gt="cmds">Cheat sheet</button>`:""}<button class="${tab==="err"?"on":""}" data-gt="err">Problems &amp; fixes</button><button class="${tab==="best"?"on":""}" data-gt="best">Best practices</button><button class="${tab==="plat"?"on":""}" data-gt="plat">🐧 Linux vs Windows</button></div>${tab==="err"?`<input class="hl-gq" placeholder="Search: ssh, dhcp, no signal…" value="${esc(q)}" autocomplete="off">`:""}<div class="hl-gb">${body}</div></div>`;
   $("[data-gx]",m).onclick=()=>m.remove();$$("[data-gt]",m).forEach(b=>b.onclick=()=>{tab=b.dataset.gt;draw()});const qi=$(".hl-gq",m);if(qi)qi.oninput=()=>{q=qi.value.toLowerCase();const p=qi.selectionStart;draw();const n=$(".hl-gq",m);n.focus();n.setSelectionRange(p,p)}};
  draw();m.onclick=e=>{if(e.target===m)m.remove()};$("#hl").appendChild(m)}
 
 /* ---------- shell, career ladder, open/close ---------- */
-const CAREER=[["home","🏠 Home lab"],["dco","🏢 DCO L3"],["l4","🔒 DCO L4"],["net","🔒 Network engineer"]];
+const CAREER=[["linux","🐧 Linux school"],["home","🏠 Home lab"],["dco","🏢 DCO L3"],["l4","🔒 DCO L4"],["net","🔒 Network engineer"]];
 const careerHTML=a=>`<nav class="career" aria-label="Career ladder"><span class="muted">Career:</span>${CAREER.map(([k,n],i)=>`${i?'<span class="arr">→</span>':""}<button class="${k===a?"on":""} ${k==="l4"||k==="net"?"lock":""}" data-career="${k}">${n}</button>`).join("")}</nav>`;
 function setCareer(k){if(k==="l4"||k==="net"){const t=document.getElementById("hlToast");if(t&&!$("#hl").hidden)toast("Coming later: finish Home lab and DCO L3 first.");else alert("Coming later: finish Home lab and DCO L3 first.");return}
- st.set("career",k);const hl=$("#hl");if(k==="home"){hl.hidden=false;document.body.classList.add("hl-on");if(!W)startLevel(st.get("last",null)||firstUndone());else{renderAll();tick()}}else{hl.hidden=true;document.body.classList.remove("hl-on")}}
+ st.set("career",k);const hl=$("#hl");if(k==="home"||k==="linux"){hl.hidden=false;document.body.classList.add("hl-on");if(tier!==k||!W){setTier(k);const l=st.get("last:"+k,k==="home"?st.get("last",null):null);startLevel(l&&LEVELS.some(x=>x.id===l)?l:firstUndone())}else{renderAll();tick()}}else{hl.hidden=true;document.body.classList.remove("hl-on")}}
 const firstUndone=()=>(LEVELS.find(l=>st.get(doneKey(l.id,mode),null)==null)||LEVELS[0]).id;
 function applyPane(){const g=$(".hl-grid");if(g)g.dataset.pane=pane;$$("[data-mp]",$("#hl")).forEach(b=>b.classList.toggle("on",b.dataset.mp===pane))}
 function renderAll(){$$("[data-hm]",$("#hl")).forEach(b=>b.classList.toggle("on",b.dataset.hm===mode));renderPath();renderStage();renderCoach();applyPane()}
 function build(){
  const css=document.createElement("style");css.id="hl-css";css.textContent=HLCSS;document.head.appendChild(css);
  const d=document.createElement("div");d.id="hl";d.className="hl";d.hidden=true;
- d.innerHTML=`<div class="hl-wrap"><header class="hl-head">${careerHTML("home")}<div class="hl-tr"><h2>🏠 Home lab</h2><span class="muted">Build a small server at home, then run it like a pro.</span><span class="hl-hr"><span class="seg" role="group" aria-label="Difficulty"><button data-hm="noob">Noob</button><button data-hm="medium">Medium</button><button data-hm="solo">Solo</button></span><button class="btn small" id="hlGuideBtn">📘 Guide</button></span></div></header>
+ d.innerHTML=`<div class="hl-wrap"><header class="hl-head">${careerHTML("home")}<div class="hl-tr"><h2 id="hlTitle">🏠 Home lab</h2><span class="muted" id="hlSub">Build a small server at home, then run it like a pro.</span><span class="hl-hr"><span class="seg" role="group" aria-label="Difficulty"><button data-hm="noob">Noob</button><button data-hm="medium">Medium</button><button data-hm="solo">Solo</button></span><button class="btn small" id="hlGuideBtn">📘 Guide</button></span></div></header>
   <div class="hl-grid" data-pane="work"><aside class="hl-path" id="hlPath"></aside><main class="hl-stage"><div id="hlGoal" class="hl-goal"></div><div class="hl-stabs" id="hlStabs"></div><div class="hl-plat" id="hlPlat"></div><div id="hlStation"></div></main><aside class="hl-coach" id="hlCoach" aria-live="polite"></aside></div>
   <p class="muted hl-foot">Fictional home network and generic hardware. Commands, outputs and installer screens follow Ubuntu 24.04 LTS; BIOS and router menus vary by maker. When you do it for real, use the newest Ubuntu LTS: the steps are much the same.</p></div>
   <nav class="hl-mtabs"><button data-mp="path">Levels</button><button data-mp="work">Work</button><button data-mp="coach">Coach</button></nav><div id="hlToast" class="hl-toast" hidden role="status"></div>`;
@@ -3354,7 +3359,588 @@ function build(){
  d.addEventListener("keydown",e=>{if(e.key==="Escape"){const m=$(".hl-modal",d);if(m)m.remove()}e.stopPropagation()});
  d.addEventListener("focusin",e=>{if(e.target.id==="hlCmd"){document.body.classList.add("hl-typing");setVV()}});d.addEventListener("focusout",e=>{if(e.target.id==="hlCmd")document.body.classList.remove("hl-typing")});
  const vv=window.visualViewport;function setVV(){if(vv)document.documentElement.style.setProperty("--hlvh",vv.height+"px");const b=$("#hlTout");if(b)b.scrollTop=b.scrollHeight}if(vv){vv.addEventListener("resize",setVV)}setVV();
- if(st.get("career","dco")==="home")setCareer("home")}
+ const hs=location.hash.replace("#","");if(hs==="linux"||hs==="homelab")setCareer(hs==="linux"?"linux":"home");else if(["home","linux"].includes(st.get("career","dco")))setCareer(st.get("career"))}
+
+/* ===== Linux school: a small, accurate Ubuntu 24.04 shell (bash) ===== */
+const LXM=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const lxNow=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return `${LXM[d.getMonth()]} ${String(d.getDate()).padStart(2," ")} ${p(d.getHours())}:${p(d.getMinutes())}`};
+const LXHOST="srv01";
+const LXUSERS={root:{uid:0,gid:0,home:"/root",groups:["root"]},tech:{uid:1000,gid:1000,home:"/home/tech",groups:["tech","adm","cdrom","sudo","dip","lxd"]}};
+const LXGID={root:0,adm:4,cdrom:24,sudo:27,dip:30,shadow:42,syslog:110,lxd:101,tech:1000};
+const fF=(c,m,o={})=>({d:false,m,c,u:o.u||"tech",g:o.g||o.u||"tech",t:o.t||"Nov 30 09:14",sz:o.sz,ln:o.ln});
+const fD=(m,ch,o={})=>({d:true,m,ch:ch||{},u:o.u||"tech",g:o.g||o.u||"tech",t:o.t||"Nov 30 09:14"});
+const BACKUP_SH='#!/bin/bash\n# Copy the reports folder to the backup drive\ntar -czf /tmp/reports-$(date +%F).tar.gz ~/reports\necho "Backup done"\n';
+const AUTHLOG=[
+"2026-12-23T21:02:11.104325+00:00 srv01 sshd[2187]: Accepted publickey for tech from 192.168.1.104 port 51544 ssh2: ED25519 SHA256:Xk3v9Qm2bL7pR4tYw8sN1cE6uH0aZ5dF2gJ9kMxQ1Ao",
+"2026-12-23T21:02:11.118702+00:00 srv01 sshd[2187]: pam_unix(sshd:session): session opened for user tech(uid=1000) by tech(uid=0)",
+"2026-12-23T21:40:03.551981+00:00 srv01 sshd[2301]: Failed password for root from 203.0.113.45 port 40122 ssh2",
+"2026-12-23T21:40:07.902114+00:00 srv01 sshd[2301]: Failed password for root from 203.0.113.45 port 40122 ssh2",
+"2026-12-23T21:40:12.330876+00:00 srv01 sshd[2301]: Failed password for root from 203.0.113.45 port 40122 ssh2",
+"2026-12-23T21:40:12.331502+00:00 srv01 sshd[2301]: Connection closed by authenticating user root 203.0.113.45 port 40122 [preauth]",
+"2026-12-23T21:41:30.017443+00:00 srv01 sshd[2309]: Invalid user admin from 203.0.113.45 port 40388",
+"2026-12-23T21:41:32.664090+00:00 srv01 sshd[2309]: Failed password for invalid user admin from 203.0.113.45 port 40388 ssh2",
+"2026-12-23T21:55:48.209931+00:00 srv01 sudo:     tech : TTY=pts/0 ; PWD=/home/tech ; USER=root ; COMMAND=/usr/bin/apt update",
+"2026-12-23T22:10:19.773120+00:00 srv01 sshd[2455]: Failed password for tech from 198.51.100.7 port 55210 ssh2",
+"2026-12-23T22:10:24.115876+00:00 srv01 sshd[2455]: Accepted password for tech from 198.51.100.7 port 55210 ssh2"].join("\n")+"\n";
+function lxFS(lv){
+ const R={u:"root"},home={".bash_logout":fF("# ~/.bash_logout: executed by bash(1) when login shell exits.\n",0o644,{sz:220,t:"Nov 20 10:56"}),
+  ".bashrc":fF("# ~/.bashrc: executed by bash(1) for non-login shells.\n# see /usr/share/doc/bash/examples/startup-files for examples\n",0o644,{sz:3771,t:"Nov 20 10:56"}),
+  ".profile":fF("# ~/.profile: executed by the command interpreter for login shells.\n",0o644,{sz:807,t:"Nov 20 10:56"}),
+  "backup.sh":fF(BACKUP_SH,lv==="X5"||lv==="X15"?0o664:0o744),
+  "notes.txt":fF("Call the ISP about the slow link\nRack 7: replace PSU 2\nRenew SSL cert on web01\n",0o664),
+  reports:fD(0o775,{"q4.txt":fF("Q4 uptime 99.97%\n",0o664),"outages.csv":fF("date,rack,cause\n2026-10-02,R07,PDU B breaker tripped\n2026-11-18,R03,failed power supply\n",0o664)})};
+ if(lv==="X7"||lv==="X15")home["handover.txt"]=fF("Handover from night shift:\n- R07 PSU 2 replaced, case 4471 closed\n- Watch disk space on /var\n",0o600,{u:"root",t:"Dec 23 06:58"});
+ const etc={hostname:fF(LXHOST+"\n",0o644,R),
+  hosts:fF("127.0.0.1 localhost\n127.0.1.1 srv01\n\n# The following lines are desirable for IPv6 capable hosts\n::1     ip6-localhost ip6-loopback\nfe00::0 ip6-localnet\nff00::0 ip6-mcastprefix\nff02::1 ip6-allnodes\nff02::2 ip6-allrouters\n",0o644,R),
+  passwd:fF("root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nbin:x:2:2:bin:/bin:/usr/sbin/nologin\nsys:x:3:3:sys:/dev:/usr/sbin/nologin\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\nnobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\nsystemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin\nsyslog:x:104:110::/nonexistent:/usr/sbin/nologin\nsshd:x:105:65534::/run/sshd:/usr/sbin/nologin\ntech:x:1000:1000:Tech:/home/tech:/bin/bash\n",0o644,R),
+  shadow:fF("root:*:20412:0:99999:7:::\ndaemon:*:20412:0:99999:7:::\nwww-data:*:20412:0:99999:7:::\nnobody:*:20412:0:99999:7:::\ntech:$y$j9T$Qw8zR1x0pL3sV6nB$4hK2mT9cX7vJ1pD5sN8qW3eR6tY0uI2oP4aS6dF8gH1:20420:0:99999:7:::\n",0o640,{u:"root",g:"shadow"}),
+  group:fF("root:x:0:\nadm:x:4:syslog,tech\ncdrom:x:24:tech\nsudo:x:27:tech\ndip:x:30:tech\nshadow:x:42:\nlxd:x:101:tech\nsyslog:x:110:\ntech:x:1000:\n",0o644,R),
+  fstab:fF("# /etc/fstab: static file system information.\n#\n# <file system> <mount point>   <type>  <options>       <dump>  <pass>\n/dev/disk/by-id/dm-uuid-LVM-8Yk2Qm1vR7sT4pW0xZ3nB6cD9eF5gH2j / ext4 defaults 0 1\n/dev/disk/by-uuid/5f3c9a2e-7d41-4b8e-9c06-1a2b3c4d5e6f /boot ext4 defaults 0 1\n/dev/disk/by-uuid/7A3C-91F2 /boot/efi vfat defaults 0 1\n/swap.img\tnone\tswap\tsw\t0\t0\n",0o644,R),
+  "resolv.conf":fF("",0o777,{u:"root",ln:"../run/systemd/resolve/stub-resolv.conf"})};
+ const root=fD(0o755,{
+  bin:fF("",0o777,{u:"root",ln:"usr/bin",t:"Apr 22  2024"}),
+  etc:fD(0o755,etc,R),
+  home:fD(0o755,{tech:fD(0o750,home,{t:"Dec 23 06:58"})},R),
+  root:fD(0o700,{".bashrc":fF("# ~/.bashrc\n",0o644,{u:"root",sz:3106})},R),
+  run:fD(0o755,{systemd:fD(0o755,{resolve:fD(0o755,{"stub-resolv.conf":fF("# This is /run/systemd/resolve/stub-resolv.conf managed by man:systemd-resolved(8).\n# Do not edit.\n#\n# This file might be symlinked as /etc/resolv.conf.\n#\nnameserver 127.0.0.53\noptions edns0 trust-ad\nsearch .\n",0o644,{u:"systemd-resolve",g:"systemd-resolve"})},{u:"systemd-resolve",g:"systemd-resolve"})},R)},R),
+  tmp:fD(0o1777,{},R),
+  usr:fD(0o755,{bin:fD(0o755,{},R)},R),
+  var:fD(0o755,{log:fD(0o775,{"auth.log":fF(AUTHLOG,0o640,{u:"syslog",g:"adm",t:"Dec 23 22:10"}),"syslog":fF("2026-12-23T22:10:00.000412+00:00 srv01 systemd[1]: Starting apt-daily.service - Daily apt download activities...\n2026-12-23T22:10:02.118204+00:00 srv01 systemd[1]: apt-daily.service: Deactivated successfully.\n",0o640,{u:"syslog",g:"adm",t:"Dec 23 22:10"}),
+   "big-debug.log":fF("",0o644,{u:"root",sz:2147483648,t:"Dec 23 22:31"}),
+   apt:fD(0o755,{"history.log":fF("\nStart-Date: 2026-12-23  21:55:52\nCommandline: apt upgrade\nUpgrade: openssl:amd64 (3.0.13-0ubuntu3.4, 3.0.13-0ubuntu3.5)\nEnd-Date: 2026-12-23  21:56:10\n",0o644,R)},R)},{u:"root",g:"syslog"})},R)},R);
+ return root}
+
+/* ---------- paths ---------- */
+const LX=()=>W.lx;
+function lxUser(){return LX().root?"root":"tech"}
+function lxHome(u){return LXUSERS[u||lxUser()].home}
+function lxSplit(p){return p.split("/").filter(Boolean)}
+function lxAbs(p){const L=LX();if(p==="~"||p.startsWith("~/"))p=lxHome()+p.slice(1);if(!p.startsWith("/"))p=(L.cwd==="/"?"":L.cwd)+"/"+p;const out=[];lxSplit(p).forEach(x=>{if(x===".")return;if(x==="..")out.pop();else out.push(x)});return "/"+out.join("/")}
+function lxIn(n,cls){const u=lxUser();if(u==="root")return true;if(n.u===u)return cls==="u";return false}
+function lxCls(n){const u=lxUser();if(n.u===u)return "u";if(LXUSERS[u].groups.includes(n.g))return "g";return "o"}
+function lxCan(n,what){const u=lxUser();const bit={r:4,w:2,x:1}[what];if(u==="root")return what!=="x"||n.d||(n.m&0o111)!==0;const sh={u:6,g:3,o:0}[lxCls(n)];return ((n.m>>sh)&bit)!==0}
+/* walk a path; follow symlinks (except maybe the last). Returns {node,parent,name,abs} or {err} */
+function lxWalk(path,noFollowLast){const L=LX();let parts=lxSplit(lxAbs(path)),cur=L.fs,parent=null,name="/",abs=[],depth=0;
+ for(let i=0;i<parts.length;i++){const p=parts[i];if(!cur.d)return {err:"Not a directory"};if(!lxCan(cur,"x"))return {err:"Permission denied"};
+  const nx=cur.ch[p];if(!nx)return {err:"No such file or directory",parent:cur,name:p,abs:"/"+abs.concat(p).join("/"),missingLast:i===parts.length-1};
+  if(nx.ln&&!(noFollowLast&&i===parts.length-1)){if(++depth>8)return {err:"Too many levels of symbolic links"};const tgt=nx.ln.startsWith("/")?nx.ln:"/"+abs.join("/")+"/"+nx.ln;const rest=parts.slice(i+1);parts=lxSplit(lxAbs(tgt)).concat(rest);i=-1;cur=L.fs;parent=null;abs=[];continue}
+  parent=cur;name=p;cur=nx;abs.push(p)}
+ return {node:cur,parent,name,abs:"/"+abs.join("/")}}
+const lxSize=n=>n.d?4096:n.ln?n.ln.length:n.sz!=null?n.sz:n.c.length;
+const lxLinks=n=>n.d?2+Object.values(n.ch).filter(x=>x.d&&!x.ln).length:1;
+function lxModeStr(n){const t=n.ln?"l":n.d?"d":"-",m=n.m,b=(s,c)=>m&s?c:"-";let o=b(0o400,"r")+b(0o200,"w")+b(0o100,"x")+b(0o40,"r")+b(0o20,"w")+b(0o10,"x")+b(0o4,"r")+b(0o2,"w");
+ o+=m&0o1000?(m&1?"t":"T"):b(0o1,"x");return t+o}
+const lxOct=n=>(n.m&0o7777).toString(8).padStart(3,"0");
+function lxHuman(b){if(b<1024)return String(b);const u=["K","M","G","T"];let i=-1,v=b;do{v/=1024;i++}while(v>=1024&&i<3);return (v<10?(Math.ceil(v*10)/10).toFixed(1):String(Math.ceil(v)))+u[i]}
+const lxBlocks=n=>n.d?4:n.ln?0:Math.ceil(lxSize(n)/4096)*4;
+function lxColor(name,n){if(n.ln)return `<b class="lc-ln">${esc(name)}</b>`;if(n.d)return (n.m&0o1002)===0o1002?`<span class="lc-sow">${esc(name)}</span>`:(n.m&2)?`<span class="lc-ow">${esc(name)}</span>`:`<b class="lc-dir">${esc(name)}</b>`;if(n.m&0o111)return `<b class="lc-exe">${esc(name)}</b>`;return esc(name)}
+
+/* ---------- shell: parse, expand, run ---------- */
+function lxTok(s){const out=[];let cur="",q=null,any=false,quoted=false;for(let i=0;i<s.length;i++){const c=s[i];
+ if(q){if(c===q)q=null;else cur+=c;continue}if(c==='"'||c==="'"){q=c;any=true;quoted=true;continue}
+ if(c===" "){if(any||cur){out.push({v:cur,q:quoted});cur="";any=false;quoted=false}continue}cur+=c}if(q)return null;if(any||cur)out.push({v:cur,q:quoted});return out}
+function lxGlob(tok){if(!tok.q&&(tok.v==="~"||tok.v.startsWith("~/")))tok={v:lxHome()+tok.v.slice(1),q:false};if(tok.q||!/[*?]/.test(tok.v))return [tok.v];const p=tok.v,i=p.lastIndexOf("/"),dir=i>=0?p.slice(0,i)||"/":".",pat=i>=0?p.slice(i+1):p;
+ const r=lxWalk(dir);if(!r.node||!r.node.d)return [p];const re=new RegExp("^"+pat.replace(/[.+^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*").replace(/\?/g,".")+"$");
+ const m=Object.keys(r.node.ch).filter(n=>re.test(n)&&(!n.startsWith(".")||pat.startsWith("."))).sort();return m.length?m.map(n=>i>=0?(dir==="/"?"":dir)+"/"+n:n):[p]}
+/* split a line on unquoted separators */
+function lxSplitOn(s,seps){const out=[];let cur="",q=null;for(let i=0;i<s.length;i++){const c=s[i];if(q){cur+=c;if(c===q)q=null;continue}if(c==='"'||c==="'"){q=c;cur+=c;continue}
+ const m=seps.find(x=>s.startsWith(x,i));if(m){out.push({s:cur.trim(),sep:m});cur="";i+=m.length-1;continue}cur+=c}out.push({s:cur.trim(),sep:null});return out}
+const ERRP=(cmd,arg,why)=>`${cmd}: ${arg?`cannot access '${arg}': `:""}${why}`;
+function lxRunLine(raw){const L=LX();
+ const needSudo=/(^|[|;&]\s*)sudo\s/.test(raw)&&!L.root&&!L.sudoOK;
+ if(needSudo){ask("shell",`[sudo] password for tech: `,true,v=>{if(!v){tout("shell","Sorry, try again.","err");return lxRunLine(raw)}L.sudoOK=true;lxRunLine(raw);updPrompt();lxPanel();tick();coachExplain()});return}
+ const seq=lxSplitOn(raw,["&&","||",";"]);let last=0;
+ for(let k=0;k<seq.length;k++){const prev=k?seq[k-1].sep:null;if(prev==="&&"&&last!==0)continue;if(prev==="||"&&last===0)continue;if(!seq[k].s)continue;last=lxPipeline(seq[k].s);if(last==="async")return}
+ L.ok.push(raw.replace(/\s+/g," ").trim()+(last===0?"":"\u0000fail"));}
+function lxPipeline(s){const L=LX(),parts=lxSplitOn(s,["|"]).map(x=>x.s);let stdin=null,code=0,res;
+ for(let i=0;i<parts.length;i++){let seg=parts[i],redir=null,quiet=false;
+  const rm=seg.match(/\s*(\d?)(>>|>)\s*(\S+)\s*$/);if(rm&&rm[1]!=="2"){redir={app:rm[2]===">>",f:rm[3]};seg=seg.slice(0,rm.index)}
+  if(/\s2>\s*\/dev\/null/.test(seg)){quiet=true;seg=seg.replace(/\s2>\s*\/dev\/null/,"")}
+  const toks=lxTok(seg);if(!toks)return tout("shell","> (Sim) A quote is missing its closing quote. Bash would wait for more input. Press Ctrl+C and retype.","err"),1;
+  let argv=[];toks.forEach(t=>argv.push(...lxGlob(t)));let asRoot=false;
+  if(argv[0]==="sudo"){argv.shift();asRoot=true;if(argv[0]==="-i"||argv[0]==="su"||argv[0]==="-s"){L.rootOld=L.cwd;L.root=true;L.cwd="/root";updPrompt();return 0}}
+  const was=L.root;if(asRoot)L.root=true;
+  if(redir&&i===parts.length-1){const r=lxWalk(redir.f);const okW=r.node?(!r.node.d&&lxCan(r.node,"w")):r.parent&&r.missingLast&&lxCan(r.parent,"w")&&lxCan(r.parent,"x");
+   if(r.node&&r.node.d){if(asRoot)L.root=was;tout("shell",`-bash: ${redir.f}: Is a directory`,"err");return 1}
+   if(!okW){if(asRoot)L.root=was;tout("shell",`-bash: ${redir.f}: Permission denied`,"err");if(asRoot&&mode!=="solo")tout("shell","↳ sudo only applies to the command, not to the > redirect, which your own shell opens. Use: echo ... | sudo tee -a FILE","hint");return 1}
+   let node=r.node;if(!node){node=fF("",0o664,{u:lxUser(),g:lxUser(),t:lxNow()});r.parent.ch[r.name]=node}if(!redir.app)node.c="";node.sz=undefined;node.t=lxNow();
+   res=lxCmd(argv,stdin);if(asRoot)L.root=was;(res.err||[]).forEach(e=>!quiet&&tout("shell",e,"err"));node.c+=(res.out||[]).map(x=>typeof x==="string"?x:x.t).map(x=>x+"\n").join("");return res.code||0}
+  L.next=parts[i+1]||"";res=lxCmd(argv,stdin);if(asRoot)L.root=was;if(res==="async")return "async";
+  if(!quiet)(res.err||[]).forEach(e=>tout("shell",e,"err"));
+  code=res.code||0;if(i<parts.length-1)stdin=(res.out||[]).map(x=>typeof x==="string"?x:x.t);
+  else (res.out||[]).forEach(x=>typeof x==="string"?tout("shell",x):toutH("shell",x));
+  (res.hint||[]).forEach(h=>mode!=="solo"&&tout("shell","↳ "+h,"hint"))}
+ return code}
+const okr=(out,o={})=>Object.assign({out,code:0},o),bad=(err,code=1,o={})=>Object.assign({err:[].concat(err),code},o);
+function lxRead(cmd,p){const r=lxWalk(p);if(r.err)return {e:`${cmd}: ${p}: ${r.err}`};if(r.node.d)return {e:`${cmd}: ${p}: Is a directory`};if(!lxCan(r.node,"r"))return {e:`${cmd}: ${p}: Permission denied`};return {n:r.node,t:r.node.c}}
+const lines=t=>{const a=t.split("\n");if(a[a.length-1]==="")a.pop();return a};
+function lxFlags(argv){const f=new Set(),a=[];let end=false;argv.forEach(x=>{if(!end&&x==="--")end=true;else if(!end&&/^-[A-Za-z]+$/.test(x))[...x.slice(1)].forEach(c=>f.add(c));else a.push(x)});return {f,a}}
+function lxLs(argv){const {f,a}=lxFlags(argv.slice(1)),L=LX(),targets=a.length?a:["."],out=[],err=[];
+ const row=(name,n,W2)=>{const ms=lxModeStr(n),sz=f.has("h")?lxHuman(lxSize(n)):String(lxSize(n)),nm=lxColor(name,n)+(n.ln?" -> "+esc(n.ln):"");
+  const t=`${ms} ${String(lxLinks(n)).padStart(W2.l)} ${n.u.padEnd(W2.u)} ${n.g.padEnd(W2.g)} ${sz.padStart(W2.s)} ${n.t} ${name}${n.ln?" -> "+n.ln:""}`;
+  return {t,h:esc(t.slice(0,t.length-(name.length+(n.ln?4+n.ln.length:0))))+nm}};
+ const long=(items)=>{const W2={l:0,u:0,g:0,s:0};items.forEach(([nm,n])=>{W2.l=Math.max(W2.l,String(lxLinks(n)).length);W2.u=Math.max(W2.u,n.u.length);W2.g=Math.max(W2.g,n.g.length);W2.s=Math.max(W2.s,(f.has("h")?lxHuman(lxSize(n)):String(lxSize(n))).length)});return items.map(([nm,n])=>row(nm,n,W2))};
+ const short=items=>{if(!items.length)return [];const t=items.map(([nm])=>nm).join("  ");return [{t,h:items.map(([nm,n])=>lxColor(nm,n)).join("  ")}]};
+ const files=[],dirs=[];
+ targets.forEach(p=>{const r=lxWalk(p,f.has("l")||f.has("d"));if(r.err){err.push(`ls: cannot access '${p}': ${r.err}`);return}const n=r.node;if(!n.d||f.has("d")||n.ln&&f.has("l"))files.push([p,n]);else dirs.push([p,n])});
+ if(files.length)out.push(...(f.has("l")?long(files):short(files)));
+ dirs.forEach(([p,n],i)=>{if(!lxCan(n,"r")){err.push(`ls: cannot open directory '${p}': Permission denied`);return}
+  if(targets.length>1){if(out.length||i)out.push("");out.push(p+":")}
+  let names=Object.keys(n.ch).filter(x=>f.has("a")||!x.startsWith(".")).sort((x,y)=>x<y?-1:1);let items=names.map(x=>[x,n.ch[x]]);
+  if(f.has("a")){const pr=lxWalk(p+"/..");items=[[".",n],["..",pr.node||n],...items]}
+  if(p==="/usr/bin"||lxAbs(p)==="/usr/bin"){out.push({t:"apt  bash  cat  chmod  chown  cp  df  du  find  grep  head  ip  less  ls  man  mkdir  mv  nano  ping  ps  rm  sudo  tail  top  wc",h:"apt  bash  cat  chmod  chown  cp  df  du  find  grep  head  ip  less  ls  man  mkdir  mv  nano  ping  ps  rm  sudo  tail  top  wc"},"(Sim) Shortened: a real /usr/bin holds hundreds of programs.");return}
+  if(f.has("l")){out.push("total "+(f.has("h")?lxHuman(items.reduce((s,[,x])=>s+lxBlocks(x),0)*1024).replace(/^0$/,"0"):items.reduce((s,[,x])=>s+lxBlocks(x),0)));out.push(...long(items))}else out.push(...short(items))});
+ return {out,err,code:err.length?2:0}}
+function lxCmd(argv,stdin){const L=LX(),c=argv[0],args=argv.slice(1),u=lxUser();if(!c)return okr([]);
+ switch(c){
+ case "pwd":return okr([L.cwd]);
+ case "whoami":return okr([u]);
+ case "hostname":return okr([LXHOST]);
+ case "id":{const U=LXUSERS[u];return okr([`uid=${U.uid}(${u}) gid=${U.gid}(${u}) groups=`+U.groups.map(g=>`${LXGID[g]}(${g})`).join(",")])}
+ case "groups":return okr([LXUSERS[u].groups.join(" ")]);
+ case "uname":return okr([args.includes("-a")?`Linux ${LXHOST} 6.8.0-51-generic #52-Ubuntu SMP PREEMPT_DYNAMIC Thu Dec  5 13:09:44 UTC 2024 x86_64 x86_64 x86_64 GNU/Linux`:args.includes("-r")?"6.8.0-51-generic":"Linux"]);
+ case "echo":{const t=args.join(" ");return okr([t==="$HOME"?lxHome():t==="$USER"?u:t==="$PATH"?"/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin":t==="$SHELL"?"/bin/bash":t])}
+ case "clear":term("shell").lines=[];setTimeout(redrawStation);return okr([]);
+ case "history":return okr(term("shell").hist.map((h,i)=>`${String(i+1).padStart(5)}  ${h}`));
+ case "cd":{let p=args[0]||"~";if(p==="-"){p=L.old||L.cwd}const r=lxWalk(p);if(r.err)return bad(`-bash: cd: ${args[0]}: ${r.err}`);if(!r.node.d)return bad(`-bash: cd: ${args[0]}: Not a directory`);if(!lxCan(r.node,"x"))return bad(`-bash: cd: ${args[0]}: Permission denied`);L.old=L.cwd;L.cwd=r.abs;return okr(args[0]==="-"?[L.cwd]:[])}
+ case "ls":return lxLs(argv);
+ case "cat":case "head":case "tail":case "wc":case "sort":case "less":case "more":{
+  const {f,a}=lxFlags(args.filter((x,i)=>!(args[i-1]==="-n"&&/^\d+$/.test(x))));let n=10;const ni=args.indexOf("-n");if(ni>=0)n=+args[ni+1]||10;const nn=args.find(x=>/^-\d+$/.test(x));if(nn)n=+nn.slice(1);
+  const srcs=a.length?a:null,out=[],err=[];let texts=[];
+  if(!srcs){if(stdin==null)return okr([],{hint:[`${c} with no file waits for you to type (end with Ctrl+D). Give it a file name, e.g. ${c} notes.txt`]});texts=[["",stdin.join("\n")+(stdin.length?"\n":"")]]}
+  else srcs.forEach(p=>{const r=lxRead(c,p);if(r.e)err.push(r.e);else texts.push([p,r.t])});
+  if(c==="cat"||c==="less"||c==="more"){texts.forEach(([,t])=>out.push(...lines(t)));return {out,err,code:err.length?1:0,hint:c!=="cat"?["(Sim) less opens a scrolling viewer: arrow keys to move, / to search, q to quit. Shown here as plain text."]:[]}}
+  if(c==="head"||c==="tail"){texts.forEach(([p,t],i)=>{if(texts.length>1){if(i)out.push("");out.push(`==> ${p} <==`)}const ls=lines(t);out.push(...(c==="head"?ls.slice(0,n):ls.slice(Math.max(0,ls.length-n))))});return {out,err,code:err.length?1:0}}
+  if(c==="sort"){let all=[];texts.forEach(([,t])=>all.push(...lines(t)));all.sort((x,y)=>x<y?-1:x>y?1:0);if(f.has("r"))all.reverse();return {out:all,err,code:err.length?2:0}}
+  if(c==="wc"){const stats=texts.map(([p,t])=>({p,l:(t.match(/\n/g)||[]).length,w:(t.match(/\S+/g)||[]).length,c:t.length}));const pick=s=>[f.size?null:s.l,f.size?null:s.w,f.size?null:s.c].filter(x=>x!=null);
+   const cols=s=>f.size?[f.has("l")?s.l:null,f.has("w")?s.w:null,f.has("c")?s.c:null].filter(x=>x!=null):pick(s);
+   if(stats.length===1){const s=stats[0];const v=cols(s);return {out:[v.join(" ")+(s.p?" "+s.p:"")],err,code:err.length?1:0}}
+   const tot={p:"total",l:0,w:0,c:0};stats.forEach(s=>{tot.l+=s.l;tot.w+=s.w;tot.c+=s.c});const all=stats.concat(stats.length>1?[tot]:[]);const w=Math.max(...all.flatMap(s=>cols(s).map(x=>String(x).length)));
+   return {out:all.map(s=>cols(s).map(x=>String(x).padStart(w)).join(" ")+" "+s.p),err,code:err.length?1:0}}}
+ case "file":return okr(args.map(p=>{const r=lxWalk(p,true);const pad=p+":"+" ".repeat(Math.max(1,Math.max(...args.map(x=>x.length))+2-p.length-1));if(r.err)return `${pad}cannot open \`${p}' (${r.err})`;const n=r.node;
+   return pad+(n.ln?`symbolic link to ${n.ln}`:n.d?(n.m&0o1000?"sticky, directory":"directory"):!lxCan(n,"r")?`regular file, no read permission`:n.c.startsWith("#!/bin/bash")?"Bourne-Again shell script, ASCII text executable":lxSize(n)===0?"empty":n.sz>100000?"data":"ASCII text")}));
+ case "touch":{const err=[];args.forEach(p=>{const r=lxWalk(p);if(r.node){if(!lxCan(r.node,"w")&&u!=="root")err.push(`touch: cannot touch '${p}': Permission denied`);else r.node.t=lxNow();return}
+   if(!r.missingLast)return err.push(`touch: cannot touch '${p}': ${r.err}`);if(!lxCan(r.parent,"w"))return err.push(`touch: cannot touch '${p}': Permission denied`);r.parent.ch[r.name]=fF("",0o664,{u,g:u,t:lxNow()})});return {out:[],err,code:err.length?1:0}}
+ case "mkdir":{const {f,a}=lxFlags(args),err=[];if(!a.length)return bad(["mkdir: missing operand","Try 'mkdir --help' for more information."]);
+   a.forEach(p=>{const parts=lxSplit(lxAbs(p));let cur="";for(let i=0;i<parts.length;i++){cur+="/"+parts[i];const r=lxWalk(cur);const last=i===parts.length-1;
+    if(r.node){if(last&&!f.has("p"))err.push(`mkdir: cannot create directory ‘${p}’: File exists`);if(!r.node.d){err.push(`mkdir: cannot create directory ‘${p}’: Not a directory`);return}continue}
+    if(!r.missingLast||(!last&&!f.has("p"))){err.push(`mkdir: cannot create directory ‘${p}’: No such file or directory`);return}
+    if(!lxCan(r.parent,"w")){err.push(`mkdir: cannot create directory ‘${p}’: Permission denied`);return}r.parent.ch[r.name]=fD(0o775,{},{u,g:u,t:lxNow()})}});return {out:[],err,code:err.length?1:0}}
+ case "rmdir":{const err=[];args.forEach(p=>{const r=lxWalk(p,true);if(r.err)return err.push(`rmdir: failed to remove '${p}': ${r.err}`);if(!r.node.d)return err.push(`rmdir: failed to remove '${p}': Not a directory`);if(Object.keys(r.node.ch).length)return err.push(`rmdir: failed to remove '${p}': Directory not empty`);if(!lxCan(r.parent,"w"))return err.push(`rmdir: failed to remove '${p}': Permission denied`);delete r.parent.ch[r.name]});return {out:[],err,code:err.length?1:0}}
+ case "rm":{const {f,a}=lxFlags(args),err=[];if(!a.length)return bad(["rm: missing operand","Try 'rm --help' for more information."]);
+   for(const p of a){if(/^\/+$/.test(p)||lxAbs(p)==="/"){if(f.has("r"))return bad([`rm: it is dangerous to operate recursively on '/'`,`rm: use --no-preserve-root to override this failsafe`]);}
+    if(lxAbs(p)===lxHome("tech")&&f.has("r")&&!f.has("i")){mistake("rmhome","(Sim) Stopped: that would delete your whole home folder. Real rm -r would do it without asking.");return bad([])}
+    const r=lxWalk(p,true);if(r.err){if(!f.has("f"))err.push(`rm: cannot remove '${p}': ${r.err}`);continue}
+    if(r.node.d&&!f.has("r")&&!f.has("R")){err.push(`rm: cannot remove '${p}': Is a directory`);continue}
+    const sticky=(r.parent.m&0o1000)&&u!=="root"&&r.node.u!==u&&r.parent.u!==u;
+    if(!lxCan(r.parent,"w")||sticky){err.push(`rm: cannot remove '${p}': ${sticky?"Operation not permitted":"Permission denied"}`);continue}
+    if(r.node.u!==u&&u!=="root"&&!lxCan(r.node,"w")&&!f.has("f")){}
+    delete r.parent.ch[r.name]}
+   return {out:[],err,code:err.length?1:0,hint:f.has("r")&&!err.length?["rm -r deletes a folder and everything in it. There is no recycle bin on a server."]:[]}}
+ case "cp":case "mv":{const {f,a}=lxFlags(args);if(a.length<2)return bad([`${c}: missing destination file operand after '${a[0]||""}'`,`Try '${c} --help' for more information.`]);
+   const dst=a[a.length-1],srcs=a.slice(0,-1),err=[];const dr=lxWalk(dst);
+   for(const s of srcs){const sr=lxWalk(s,true);if(sr.err){err.push(c==="mv"?`mv: cannot stat '${s}': ${sr.err}`:`cp: cannot stat '${s}': ${sr.err}`);continue}
+    if(sr.node.d&&c==="cp"&&!f.has("r")&&!f.has("R")&&!f.has("a")){err.push(`cp: -r not specified; omitting directory '${s}'`);continue}
+    if(c==="cp"&&!sr.node.d&&!lxCan(sr.node,"r")){err.push(`cp: cannot open '${s}' for reading: Permission denied`);continue}
+    let par,name;if(dr.node&&dr.node.d){par=dr.node;name=sr.name}else if(!dr.node&&dr.missingLast){par=dr.parent;name=dr.name}else if(dr.node&&!dr.node.d){par=dr.parent;name=dr.name}else{err.push(`${c}: cannot create regular file '${dst}': ${dr.err}`);continue}
+    if(!lxCan(par,"w")){err.push(`${c}: cannot ${c==="cp"?"create regular file":"move"} '${dst}': Permission denied`);continue}
+    if(c==="mv"&&!lxCan(sr.parent,"w")){err.push(`mv: cannot move '${s}' to '${dst}': Permission denied`);continue}
+    const clone=JSON.parse(JSON.stringify(sr.node));if(c==="cp"){const own=x=>{x.u=u;x.g=u;x.t=lxNow();if(x.d)Object.values(x.ch).forEach(own)};own(clone)}
+    par.ch[name]=clone;if(c==="mv")delete sr.parent.ch[sr.name]}
+   return {out:[],err,code:err.length?1:0}}
+ case "chmod":{const a2=args.filter(x=>x!=="-R"),mode=a2[0],files=a2.slice(1);
+   if(!mode)return bad(["chmod: missing operand","Try 'chmod --help' for more information."]);if(!files.length)return bad([`chmod: missing operand after ‘${mode}’`,"Try 'chmod --help' for more information."]);
+   const ap=(m0,isDir)=>{if(/^[0-7]{1,4}$/.test(mode)){const v=parseInt(mode,8);return mode.length===4?v:(m0&0o7000)|v}
+    let m=m0;for(const cl of mode.split(",")){const mm=cl.match(/^([ugoa]*)([-+=])([rwxXt]*)$/);if(!mm)return null;const who=mm[1]||"a",op=mm[2],bits=mm[3];let v=0;
+     const sh={u:6,g:3,o:0};[..."ugo"].forEach(w=>{if(who.includes(w)||who.includes("a")){let b=0;if(bits.includes("r"))b|=4;if(bits.includes("w"))b|=2;if(bits.includes("x")||bits.includes("X")&&(isDir||m&0o111))b|=1;v|=b<<sh[w]}});
+     if(bits.includes("t"))v|=0o1000;const mask=[..."ugo"].reduce((s,w)=>who.includes(w)||who.includes("a")?s|(7<<sh[w]):s,0);
+     if(op==="+")m|=v;else if(op==="-")m&=~v;else m=(m&~mask)|v}return m};
+   const err=[];for(const p of files){const r=lxWalk(p);if(r.err){err.push(`chmod: cannot access '${p}': ${r.err}`);continue}if(r.node.u!==u&&u!=="root"){err.push(`chmod: changing permissions of '${p}': Operation not permitted`);continue}
+    const nm=ap(r.node.m,r.node.d);if(nm==null)return bad([`chmod: invalid mode: ‘${mode}’`,"Try 'chmod --help' for more information."]);r.node.m=nm}
+   return {out:[],err,code:err.length?1:0}}
+ case "chown":{const {f,a}=lxFlags(args);if(a.length<2)return bad(["chown: missing operand","Try 'chown --help' for more information."]);const [ug,...files]=a;const [nu,ng]=ug.split(":");
+   if(nu&&!LXUSERS[nu]&&!["syslog","www-data","nobody"].includes(nu))return bad(`chown: invalid user: ‘${ug}’`);if(ng&&!(ng in LXGID))return bad(`chown: invalid group: ‘${ug}’`);
+   const err=[];for(const p of files){const r=lxWalk(p);if(r.err){err.push(`chown: cannot access '${p}': ${r.err}`);continue}if(u!=="root"){err.push(`chown: changing ownership of '${p}': Operation not permitted`);continue}
+    const setO=x=>{if(nu)x.u=nu;if(ng)x.g=ng;else if(ug.endsWith(":")&&nu)x.g=nu;if(f.has("R")&&x.d)Object.values(x.ch).forEach(setO)};setO(r.node)}
+   return {out:[],err,code:err.length?1:0,hint:err.length&&u!=="root"?["Only root can give a file away. Put sudo in front."]:[]}}
+ case "grep":{const {f,a}=lxFlags(args);if(!a.length)return bad(["Usage: grep [OPTION]... PATTERNS [FILE]...","Try 'grep --help' for more information."],2);const pat=a[0];let files=a.slice(1);
+   let re;try{re=new RegExp(pat.replace(/[.+^${}()|[\]\\]/g,m=>m==="."||m==="^"||m==="$"?m:"\\"+m),f.has("i")?"i":"")}catch(e){re=new RegExp(pat.replace(/[^\w\s]/g,"\\$&"),f.has("i")?"i":"")}
+   const out=[],err=[];let hits=0;const one=(label,t)=>{let cnt=0;lines(t).forEach((ln,i)=>{const m=re.test(ln)!==f.has("v");if(m){cnt++;hits++;if(!f.has("c")&&!f.has("l"))out.push((label?label+":":"")+(f.has("n")?(i+1)+":":"")+ln)}});if(f.has("c"))out.push((label?label+":":"")+cnt);if(f.has("l")&&cnt)out.push(label)};
+   if(!files.length){if(f.has("r")){files=["."]}else if(stdin!=null){one("",stdin.join("\n")+"\n");return {out,code:hits?0:1}}else return okr([],{hint:["grep with no file reads what you type. Give it a file: grep PATTERN FILE"]})}
+   const walk=(p,showName)=>{const r=lxWalk(p);if(r.err)return err.push(`grep: ${p}: ${r.err}`);if(r.node.d){if(!f.has("r")&&!f.has("R"))return err.push(`grep: ${p}: Is a directory`);if(!lxCan(r.node,"r"))return err.push(`grep: ${p}: Permission denied`);Object.keys(r.node.ch).sort().forEach(k=>walk((p==="."?"":p.replace(/\/$/,"")+"/")+k,true));return}
+    if(!lxCan(r.node,"r"))return err.push(`grep: ${p}: Permission denied`);if(r.node.sz>100000)return;one(showName?p:"",r.node.c)};
+   files.forEach(p=>walk(p,files.length>1||f.has("r")));return {out,err,code:err.length?2:hits?0:1}}
+ case "find":{let start=args[0]&&!args[0].startsWith("-")?args[0]:".";const ni=args.indexOf("-name"),ii=args.indexOf("-iname"),ti=args.indexOf("-type"),si=args.indexOf("-size");
+   const pat=ni>=0?args[ni+1]:ii>=0?args[ii+1]:null,ty=ti>=0?args[ti+1]:null,sz=si>=0?args[si+1]:null;const re=pat?new RegExp("^"+pat.replace(/[.+^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*").replace(/\?/g,".")+"$",ii>=0?"i":""):null;
+   const out=[],err=[];const r0=lxWalk(start);if(r0.err)return bad(`find: ‘${start}’: ${r0.err}`);
+   const visit=(p,n,name)=>{let m=true;if(re&&!re.test(name))m=false;if(ty==="f"&&(n.d||n.ln))m=false;if(ty==="d"&&!n.d)m=false;if(sz){const mm=sz.match(/^\+(\d+)([kMG])$/);if(mm){const lim=+mm[1]*{k:1024,M:1048576,G:1073741824}[mm[2]];if(n.d||lxSize(n)<=lim)m=false}}if(m)out.push(p);
+    if(n.d&&!n.ln){if(!lxCan(n,"r")||!lxCan(n,"x")){err.push(`find: ‘${p}’: Permission denied`);return}Object.keys(n.ch).forEach(k=>visit((p==="/"?"":p)+"/"+k,n.ch[k],k))}};
+   visit(start,r0.node,start.split("/").pop()||start);return {out,err,code:err.length?1:0}}
+ case "ps":return okr(["USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND","root           1  0.0  0.6  22536 13184 ?        Ss   06:58   0:03 /sbin/init","root         812  0.0  0.3  12020  7936 ?        Ss   06:58   0:00 sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups","syslog       734  0.0  0.2 222508  5888 ?        Ssl  06:58   0:00 /usr/sbin/rsyslogd -n -iNONE",...(L.yes?["tech        2412 99.7  0.0   5772  1920 pts/0    R    22:31  14:02 yes"]:[]),"tech        2188  0.0  0.2   8796  5504 pts/0    Ss   21:02   0:00 -bash",`tech        2603  0.0  0.1  10884  4352 pts/0    R+   ${lxNow().slice(7)}   0:00 ps aux`,...(/^grep /.test(L.next)?[`tech        2604  0.0  0.1   9088  2304 pts/0    S+   ${lxNow().slice(7)}   0:00 grep --color=auto ${L.next.split(" ").pop()}`]:[])]);
+ case "top":return okr([`top - ${lxNow().slice(7)}:05 up 15:33,  1 user,  load average: ${L.yes?"1.00, 0.98, 0.84":"0.02, 0.05, 0.01"}`,`Tasks: 112 total,   ${L.yes?2:1} running, 110 sleeping,   0 stopped,   0 zombie`,`%Cpu(s): ${L.yes?"50.1 us,  0.0 sy":" 0.3 us,  0.2 sy"},  0.0 ni, ${L.yes?"49.9":"99.5"} id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st`,"MiB Mem :   1967.5 total,   1214.3 free,    402.8 used,    498.6 buff/cache","MiB Swap:   2048.0 total,   2048.0 free,      0.0 used.   1564.7 avail Mem","","    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND",...(L.yes?["   2412 tech      20   0    5772   1920   1792 R  99.7   0.1  14:02.31 yes"]:[]),"      1 root      20   0   22536  13184   9216 S   0.0   0.7   0:03.12 systemd","    812 root      20   0   12020   7936   6912 S   0.0   0.4   0:00.04 sshd"],{hint:["(Sim) Real top keeps refreshing until you press q. This is one snapshot."]});
+ case "kill":{const pid=args.filter(x=>!x.startsWith("-")).pop();if(!pid)return bad("kill: usage: kill [-s sigspec | -n signum | -sigspec] pid | jobspec ... or kill -l [sigspec]",2);if(pid==="2412"&&L.yes){L.yes=false;hit("killed");return okr([])}if(["1","812","734"].includes(pid)&&u!=="root")return bad(`-bash: kill: (${pid}) - Operation not permitted`);return bad(`-bash: kill: (${pid}) - No such process`)}
+ case "df":return okr(args.includes("-h")?["Filesystem                         Size  Used Avail Use% Mounted on","tmpfs                              197M  1.1M  196M   1% /run","/dev/mapper/ubuntu--vg-ubuntu--lv   24G   19G  4.1G  83% /","tmpfs                              984M     0  984M   0% /dev/shm","/dev/sda2                          1.8G  185M  1.5G  12% /boot","/dev/sda1                          1.1G  6.2M  1.1G   1% /boot/efi"]:["Filesystem                        1K-blocks     Used Available Use% Mounted on","tmpfs                                201472     1104    200368   1% /run","/dev/mapper/ubuntu--vg-ubuntu--lv  24590672 19396108   4268088  83% /","tmpfs                               1007292        0   1007292   0% /dev/shm","/dev/sda2                           1855920   189364   1553596  12% /boot","/dev/sda1                           1098628     6284   1092344   1% /boot/efi"],{hint:args.includes("-h")?[]:["Add -h for human-readable sizes (K, M, G)."]});
+ case "du":{const {f,a}=lxFlags(args),out=[],err=[];const tot=n=>n.d?4096+Object.values(n.ch).reduce((s,x)=>s+(x.ln?0:x.d?tot(x):Math.ceil(lxSize(x)/4096)*4096),0):Math.ceil(lxSize(n)/4096)*4096;
+   (a.length?a:["."]).forEach(p=>{const r=lxWalk(p);if(r.err)return err.push(`du: cannot access '${p}': ${r.err}`);if(r.node.d&&!lxCan(r.node,"r")){err.push(`du: cannot read directory '${p}': Permission denied`)}const b=tot(r.node);out.push(`${f.has("h")?lxHuman(b):Math.ceil(b/1024)}\t${p}`)});return {out,err,code:err.length?1:0}}
+ case "lsblk":return okr(["NAME                      MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS","sda                         8:0    0   25G  0 disk","├─sda1                      8:1    0    1G  0 part /boot/efi","├─sda2                      8:2    0    2G  0 part /boot","└─sda3                      8:3    0 21.9G  0 part","  └─ubuntu--vg-ubuntu--lv 252:0    0   24G  0 lvm  /"]);
+ case "free":return okr(["               total        used        free      shared  buff/cache   available","Mem:           1.9Gi       402Mi       1.2Gi       1.0Mi       498Mi       1.5Gi","Swap:          2.0Gi          0B       2.0Gi"]);
+ case "mount":return okr(["/dev/mapper/ubuntu--vg-ubuntu--lv on / type ext4 (rw,relatime)","/dev/sda2 on /boot type ext4 (rw,relatime)","/dev/sda1 on /boot/efi type vfat (rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=iso8859-1,shortname=mixed,errors=remount-ro)","tmpfs on /run type tmpfs (rw,nosuid,nodev,noexec,relatime,size=201472k,mode=755,inode64)"]);
+ case "ip":return okr(args[0]==="-br"?["lo               UNKNOWN        127.0.0.1/8 ::1/128 ","enp3s0           UP             192.168.1.50/24 fe80::3e7c:3fff:fe5a:219e/64 "]:["1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000","    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00","    inet 127.0.0.1/8 scope host lo","       valid_lft forever preferred_lft forever","2: enp3s0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000","    link/ether 3c:7c:3f:5a:21:9e brd ff:ff:ff:ff:ff:ff","    inet 192.168.1.50/24 brd 192.168.1.255 scope global enp3s0","       valid_lft forever preferred_lft forever"]);
+ case "ping":{const host=args.filter(x=>!x.startsWith("-")&&!/^\d+$/.test(x)).pop();const cnt=+(args[args.indexOf("-c")+1])||4;if(!host)return bad("ping: usage error: Destination address required",1);
+   const hostsF=L.fs.ch.etc.ch.hosts.c;const m=hostsF.split("\n").map(x=>x.trim().split(/\s+/)).find(p=>p.slice(1).includes(host));let ip=/^\d+\.\d+\.\d+\.\d+$/.test(host)?host:m?m[0]:host==="localhost"?"127.0.0.1":null;
+   if(!ip)return bad(`ping: ${host}: Temporary failure in name resolution`,2);if(args.indexOf("-c")<0)return okr(pingText(host,ip,4,"ok").split("\n"),{hint:["(Sim) Without -c, Linux ping runs until you press Ctrl+C. Stopped after 4."]});return okr(pingText(host,ip,cnt,"ok").split("\n"))}
+ case "systemctl":{const svc=(args[1]||"").replace(/\.service$/,"");if(args[0]==="status"&&(svc==="ssh"||svc==="sshd"))return okr(["● ssh.service - OpenBSD Secure Shell server","     Loaded: loaded (/usr/lib/systemd/system/ssh.service; enabled; preset: enabled)","     Active: active (running) since Tue 2026-12-23 06:58:41 UTC; 15h ago","TriggeredBy: ● ssh.socket","       Docs: man:sshd(8)","             man:sshd_config(5)","   Main PID: 812 (sshd)","      Tasks: 1 (limit: 2275)","     Memory: 3.9M (peak: 5.3M)","        CPU: 1.204s","     CGroup: /system.slice/ssh.service","             └─812 \"sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups\""],{hint:["(Sim) Real systemctl status opens in a pager when the output is long: press q to get back."]});
+   return okr(["(Sim) This lesson simulates: systemctl status ssh"])}
+ case "man":{const pg=MANS[args[0]];if(!args[0])return bad(["What manual page do you want?","For example, try 'man man'."]);if(!pg)return bad(`No manual entry for ${args[0]}`,16);return okr(pg.split("\n"),{hint:["(Sim) Real man opens a scrolling pager: arrows to move, / to search, q to quit. Shortened here."]})}
+ case "apt":case "apt-get":{const sub=args[0],pk=args.slice(1).filter(x=>!x.startsWith("-"));
+   if((sub==="update"||sub==="install"||sub==="upgrade"||sub==="remove")&&u!=="root")return bad(sub==="update"?["Reading package lists... Done","E: Could not open lock file /var/lib/apt/lists/lock - open (13: Permission denied)","E: Unable to lock directory /var/lib/apt/lists/","W: Problem unlinking the file /var/cache/apt/pkgcache.bin - RemoveCaches (13: Permission denied)","W: Problem unlinking the file /var/cache/apt/srcpkgcache.bin - RemoveCaches (13: Permission denied)"]:["E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)","E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?"],100,{hint:["apt changes the system, so it needs sudo."]});
+   if(sub==="update"){L.updated=true;return okr(["Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease","Get:2 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]","Hit:3 http://security.ubuntu.com/ubuntu noble-security InRelease","Fetched 126 kB in 1s (172 kB/s)","Reading package lists... Done","Building dependency tree... Done","Reading state information... Done","All packages are up to date."])}
+   if(sub==="install"){if(!pk.length)return okr(["Reading package lists... Done","Building dependency tree... Done","Reading state information... Done","0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded."]);if(pk[0]!=="tree")return okr(["Reading package lists... Done",`(Sim) This lesson only installs 'tree'.`]);
+    if(L.tree)return okr(["Reading package lists... Done","Building dependency tree... Done","Reading state information... Done","tree is already the newest version (2.1.1-2ubuntu3).","0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded."]);L.tree=true;L.fs.ch.usr.ch.bin.ch.tree=fF("",0o755,{u:"root",sz:84904,t:lxNow()});
+    return okr(["Reading package lists... Done","Building dependency tree... Done","Reading state information... Done","The following NEW packages will be installed:","  tree","0 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.","Need to get 47.4 kB of archives.","After this operation, 111 kB of additional disk space will be used.","Get:1 http://archive.ubuntu.com/ubuntu noble/universe amd64 tree amd64 2.1.1-2ubuntu3 [47.4 kB]","Fetched 47.4 kB in 0s (190 kB/s)","Selecting previously unselected package tree.","(Reading database ... 74213 files and directories currently installed.)","Preparing to unpack .../tree_2.1.1-2ubuntu3_amd64.deb ...","Unpacking tree (2.1.1-2ubuntu3) ...","Setting up tree (2.1.1-2ubuntu3) ...","Processing triggers for man-db (2.12.0-4build2) ..."])}
+   if(sub==="search")return okr(["Sorting... Done","Full Text Search... Done","tree/noble 2.1.1-2ubuntu3 amd64","  displays an indented directory tree, in color"]);
+   return okr([`(Sim) Try: sudo apt update, sudo apt install tree`])}
+ case "dnf":case "yum":return bad([`Command '${c}' not found, but can be installed with:`,`sudo apt install ${c==="dnf"?"dnf":"yum"}`],127,{hint:[`${c} is the package manager on Red Hat, Fedora and Rocky Linux. Ubuntu and Debian use apt. On the A+ exam: apt = Debian/Ubuntu, dnf = Red Hat/Fedora.`]});
+ case "tree":{if(!L.tree)return bad(["Command 'tree' not found, but can be installed with:","sudo snap install tree  # version 2.1.3+pkg-5852, or","sudo apt  install tree  # version 2.1.1-2ubuntu3","See 'snap info tree' for additional versions."],127);
+   const p=args.find(x=>!x.startsWith("-"))||".",r=lxWalk(p);if(r.err)return bad(`${p}  [error opening dir]`,2);const out=[p];let nd=0,nf=0;const rec=(n,pre)=>{const ks=Object.keys(n.ch).filter(k=>!k.startsWith(".")).sort();ks.forEach((k,i)=>{const x=n.ch[k],last=i===ks.length-1;out.push({t:pre+(last?"└── ":"├── ")+k,h:esc(pre+(last?"└── ":"├── "))+lxColor(k,x)});if(x.d){nd++;rec(x,pre+(last?"    ":"│   "))}else nf++})};rec(r.node,"");out.push("",`${nd} director${nd===1?"y":"ies"}, ${nf} file${nf===1?"":"s"}`);return okr(out)}
+ case "su":return bad(["Password: ","su: Authentication failure"],1,{hint:["Ubuntu locks the root password, so su fails. Use sudo -i for a root shell, or sudo before one command."]});
+ case "exit":case "logout":if(L.root){L.root=false;L.cwd=L.rootOld||lxHome("tech");updPrompt();return okr(["logout"])}return okr([],{hint:["(Sim) exit would end your session. Staying here so you can keep practicing."]});
+ case "nano":case "vi":case "vim":{if(c!=="nano")return okr([],{hint:[`(Sim) ${c} is a powerful editor with modes (press i to type, Esc then :wq to save). This lesson uses nano, which is easier.`]});
+   const p=args[0];if(!p)return okr([],{hint:["Give nano a file name: nano notes.txt"]});const r=lxWalk(p);if(r.err&&!r.missingLast)return bad(`(Sim) nano: ${p}: ${r.err}`);if(r.node&&r.node.d)return bad(`(Sim) "${p}" is a directory`);
+   if(r.node&&!lxCan(r.node,"r"))return bad(`(Sim) [ Error reading ${p}: Permission denied ]`);L.ed={p,abs:lxAbs(p),text:r.node?r.node.c:"",orig:r.node?r.node.c:"",root:L.root,msg:r.node?"":"[ New File ]"};setTimeout(redrawStation);return "async"}
+ case "dig":{const host=args.find(x=>!x.startsWith("@")&&!x.startsWith("+"))||".";return okr(["",`; <<>> DiG 9.18.30-0ubuntu0.24.04.1-Ubuntu <<>> ${host}`,";; global options: +cmd",";; Got answer:",";; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 41893",";; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1","",";; QUESTION SECTION:",`;${host}.\t\t\tIN\tA`,"",";; ANSWER SECTION:",`${host}.\t\t300\tIN\tA\t203.0.113.80`,"",";; Query time: 18 msec",";; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)",`;; WHEN: Tue Dec 23 ${lxNow().slice(7)}:12 UTC 2026`,";; MSG SIZE  rcvd: 56"],{hint:["(Sim) The address is an example (203.0.113.x is reserved for documentation)."]})}
+ case "type":return okr(args.map(x=>["cd","echo","pwd","exit","history","kill","type"].includes(x)?`${x} is a shell builtin`:`${x} is /usr/bin/${x}`));
+ case "which":return okr(args.map(x=>`/usr/bin/${x}`));
+ case "bash":case "sh":{const p=args[0];if(!p)return okr([],{hint:["(Sim) This would start a new shell inside this one."]});const r=lxRead(c,p);if(r.e)return bad(r.e,127);return lxScript(p,r.n)}
+ }
+ if(c.startsWith("./")||c.startsWith("/")||c.startsWith("~/")){const r=lxWalk(c);if(r.err)return bad(`-bash: ${c}: ${r.err}`,127);if(r.node.d)return bad(`-bash: ${c}: Is a directory`,126);if(!lxCan(r.node,"x")||!(r.node.m&0o111))return bad(`-bash: ${c}: Permission denied`,126,{hint:mode!=="solo"?["The file has no x (execute) permission for you. Check with ls -l, add it with chmod u+x."]:[]});return lxScript(c,r.node)}
+ if(["backup.sh","notes.txt"].includes(c))return bad(`${c}: command not found`,127,{hint:[`To run a program in this folder, type ./${c}. Bash only searches the folders in $PATH, and the current folder isn't one of them.`]});
+ return bad(`${c}: command not found`,127)}
+function lxScript(p,n){const L=LX();if(!n.c.includes("tar -czf"))return okr([]);const d=new Date(),f=`reports-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}.tar.gz`;
+ L.fs.ch.tmp.ch[f]=fF("",0o664,{u:lxUser(),g:lxUser(),sz:412,t:lxNow()});hit("ranbackup");return {out:["Backup done"],err:["tar: Removing leading `/' from member names"],code:0}}
+function toutH(n,it){const T=term(n);T.lines.push({t:it.t,c:"",h:it.h});if(curStn===n){const box=$("#hlTout");if(box){const d=document.createElement("div");d.innerHTML=hiHTML(it.t,it.h);box.appendChild(d);box.scrollTop=box.scrollHeight}}}
+const MANS={
+ ls:"LS(1)                            User Commands                           LS(1)\n\nNAME\n       ls - list directory contents\n\nSYNOPSIS\n       ls [OPTION]... [FILE]...\n\nDESCRIPTION\n       -a, --all\n              do not ignore entries starting with .\n       -d, --directory\n              list directories themselves, not their contents\n       -h, --human-readable\n              with -l, print sizes like 1K 234M 2G etc.\n       -l     use a long listing format\n       -R, --recursive\n              list subdirectories recursively",
+ chmod:"CHMOD(1)                         User Commands                        CHMOD(1)\n\nNAME\n       chmod - change file mode bits\n\nSYNOPSIS\n       chmod [OPTION]... MODE[,MODE]... FILE...\n       chmod [OPTION]... OCTAL-MODE FILE...\n\nDESCRIPTION\n       The format of a symbolic mode is [ugoa...][[-+=][perms...]...], where\n       perms is either zero or more letters from the set rwxXst.\n       A numeric mode is from one to four octal digits (0-7), derived by\n       adding up the bits with values 4, 2, and 1.",
+ grep:"GREP(1)                          User Commands                         GREP(1)\n\nNAME\n       grep - print lines that match patterns\n\nSYNOPSIS\n       grep [OPTION...] PATTERNS [FILE...]\n\nOPTIONS\n       -i, --ignore-case\n       -v, --invert-match\n       -c, --count\n       -n, --line-number\n       -r, --recursive",
+ cat:"CAT(1)                           User Commands                          CAT(1)\n\nNAME\n       cat - concatenate files and print on the standard output\n\nSYNOPSIS\n       cat [OPTION]... [FILE]...",
+ man:"MAN(1)                         Manual pager utils                       MAN(1)\n\nNAME\n       man - an interface to the system reference manuals\n\nSYNOPSIS\n       man [man options] [[section] page ...] ...",
+ find:"FIND(1)                     General Commands Manual                    FIND(1)\n\nNAME\n       find - search for files in a directory hierarchy\n\nSYNOPSIS\n       find [starting-point...] [expression]\n\nTESTS\n       -name pattern\n       -type c      c is f (regular file) or d (directory)\n       -size n      +100M means more than 100 MiB",
+ chown:"CHOWN(1)                         User Commands                        CHOWN(1)\n\nNAME\n       chown - change file owner and group\n\nSYNOPSIS\n       chown [OPTION]... [OWNER][:[GROUP]] FILE...",
+ sudo:"SUDO(8)                     System Manager's Manual                    SUDO(8)\n\nNAME\n       sudo, sudoedit - execute a command as another user\n\nSYNOPSIS\n       sudo [-u user] command\n       sudo -i   (start a root login shell)",
+ df:"DF(1)                            User Commands                           DF(1)\n\nNAME\n       df - report file system space usage\n\nOPTIONS\n       -h, --human-readable\n              print sizes in powers of 1024 (e.g., 1023M)",
+ du:"DU(1)                            User Commands                           DU(1)\n\nNAME\n       du - estimate file space usage\n\nOPTIONS\n       -h, --human-readable\n       -s, --summarize\n              display only a total for each argument",
+ apt:"APT(8)                                APT                               APT(8)\n\nNAME\n       apt - command-line interface\n\nSYNOPSIS\n       apt [-h] [-o=config_string] [-c=config_file] [-t=target_release] [-a=architecture] {list | search | show | update | install pkg... | remove pkg... | upgrade | full-upgrade | edit-sources | {-v | --version} | {-h | --help}}"};
+
+/* ===== Linux school: highlighted results, stations, lessons ===== */
+/* ---- 1. Highlight command RESULTS in the terminal. Tap a colored part to see what it means. ---- */
+const hiOn=()=>st.get("hi",true);
+const sg=(t,cls,title,body)=>`<span class="hx ${cls}" tabindex="0" role="button" data-xt="${esc(title)}" data-x="${esc(body)}">${esc(t)}</span>`;
+const sgH=(html,cls,title,body)=>`<span class="hx ${cls}" tabindex="0" role="button" data-xt="${esc(title)}" data-x="${esc(body)}">${html}</span>`;
+const PW={f:{r:"read it",w:"change it",x:"run it as a program"},d:{r:"list the names inside",w:"create, delete or rename things inside",x:"enter it (cd) and reach the files inside"}};
+function permText(tri,isDir){const k=isDir?"d":"f",out=[];if(tri[0]==="r")out.push(PW[k].r);if(tri[1]==="w")out.push(PW[k].w);if("xst".includes(tri[2]))out.push(PW[k].x);return out}
+const octOf=tri=>(tri[0]==="r"?4:0)+(tri[1]==="w"?2:0)+("xst".includes(tri[2])?1:0);
+const listJoin=a=>a.length===0?"":a.length===1?a[0]:a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+function triExplain(tri,who,name,isDir){const p=permText(tri,isDir),v=octOf(tri);
+ return [`${who} permissions: ${tri} (= ${v})`,`${tri[0]==="r"?"r = read":"- = no read"} · ${tri[1]==="w"?"w = write":"- = no write"} · ${"xst".includes(tri[2])?"x = execute":"- = no execute"}${tri[2]==="t"?" (t = sticky: you can only delete your own files here)":tri[2]==="T"?" (T = sticky, without execute)":""}.\n${who==="Others"?"Everyone else":who==="Owner"?"The owner, "+name:"Members of the group "+name} ${p.length?"can "+listJoin(p):"can't do anything with it"}.${isDir?"\nOn a folder: r lists names, w changes what's inside, x lets you enter it.":"\nOn a file: r opens it, w changes it, x runs it as a program."}\nAs a number: r=4, w=2, x=1, added up: ${tri[0]==="r"?4:0}+${tri[1]==="w"?2:0}+${"xst".includes(tri[2])?1:0} = ${v}.`]}
+function lsSummary(type,u,g,o,own,grp,name){const isDir=type==="d",what=type==="d"?"a folder":type==="l"?"a link":"a file";
+ const s=(who,tri)=>{const p=permText(tri,isDir);return `${who} ${p.length?"can "+listJoin(p):"can't do anything with it"}.`};
+ return type==="l"?`${name} is a symbolic link (a shortcut). Links always show rwxrwxrwx; the real permissions are on the file it points to.`:`${name} is ${what}. ${s("Its owner, "+own+",",u)} ${s("Members of group "+grp,g)} ${s("Everyone else",o)} Permission number: ${octOf(u)}${octOf(g)}${octOf(o)}.`}
+const LSRE=/^([-dlcbps])([r-][w-][xsS-])([r-][w-][xsS-])([r-][w-][xtT-])(\s+)(\d+)(\s+)(\S+)(\s+)(\S+)(\s+)(\S+)(\s+)([A-Z][a-z]{2} [ \d]\d (?: \d{4}|\d\d:\d\d))(\s)(.*)$/;
+function hiLs(t,h){const m=t.match(LSRE);if(!m)return null;const [,ty,u,g,o,s1,ln,s2,own,s3,grp,s4,sz,s5,dt,s6,name]=m,isDir=ty==="d";
+ let nameHTML=esc(name);if(h){const pre=esc(t.slice(0,t.length-name.length));if(h.startsWith(pre))nameHTML=h.slice(pre.length)}
+ const TY={"-":"A regular file: text, a script, a program, a picture.",d:"A directory (a folder).",l:"A symbolic link: a shortcut to another path (shown after ->).",c:"A character device (like a terminal).",b:"A block device (like a disk)."};
+ return sg(ty,"hx-ty",`File type: ${ty==="-"?"- (dash)":ty}`,TY[ty]+"\nThe very first character of the line always tells you the type.")+
+  sg(u,"hx-u",...triExplain(u,"Owner",own,isDir))+sg(g,"hx-g",...triExplain(g,"Group",grp,isDir))+sg(o,"hx-o",...triExplain(o,"Others","",isDir))+
+  esc(s1)+sg(ln,"hx-n",`Link count: ${ln}`,isDir?`For a folder: 2 (its own name, plus the . entry inside it) + 1 for each subfolder (each one's .. points back here). ${ln} = 2 + ${+ln-2} subfolder${+ln-2===1?"":"s"}.`:`How many names (hard links) point to this file's data. Almost always 1. You can mostly ignore it.`)+
+  esc(s2)+sg(own,"hx-own",`Owner (user): ${own}`,`The user who owns it. The owner's rights are the first rwx set (${u}). Only the owner or root can chmod it; only root can change the owner (sudo chown).`)+
+  esc(s3)+sg(grp,"hx-grp",`Group: ${grp}`,`Members of group ${grp} get the middle rwx set (${g}).${grp===own?" On Ubuntu every user has a private group with the same name, so this group usually holds only "+own+".":""}`)+
+  esc(s4)+sg(sz,"hx-sz",`Size: ${sz}${/\d$/.test(sz)?" bytes":""}`,isDir?`For a folder, ${sz} is the size of its own list of names (one disk block), NOT the size of what's inside. To see how much space the contents use: du -sh ${name}`:ty==="l"?`A link's size is the length of the path it points to (${sz} characters).`:/[KMG]$/.test(sz)?`Human-readable (from -h): K = kibibytes (1024 bytes), M = mebibytes, G = gibibytes.`:`The file holds ${sz} bytes (characters, for a plain text file). Add -h to see sizes as K, M and G.`)+
+  esc(s5)+sg(dt,"hx-dt",`Last modified: ${dt}`,`When the contents last changed. Files changed more than 6 months ago show the year instead of the time.`)+
+  esc(s6)+sgH(nameHTML,"hx-nm",`Name: ${name.replace(/ -> .*/,"")}`,lsSummary(ty,u,g,o,own,grp,name.replace(/ -> .*/,""))+(isDir?"\nBlue bold means a folder.":/x/.test(u+g+o)&&ty==="-"?"\nGreen bold means it's executable (it has an x).":""))}
+const ERRX={"Permission denied":"Your user doesn't have the permission bit this needs. Check who owns it and its rwx with ls -l. System files usually need sudo.","No such file or directory":"Nothing exists at that path. Check the spelling (names are case-sensitive) and where you are: pwd, then ls.","Is a directory":"You gave a folder where a file was expected. Use ls to look inside a folder, or cd to go in.","Not a directory":"A part of the path is a file, not a folder.","Operation not permitted":"Only the owner (or root) can do this. Changing the owner always needs root: sudo chown.","Directory not empty":"rmdir only removes empty folders. rm -r removes a folder and everything inside (there is no recycle bin).","File exists":"Something with that name is already there.","command not found":"Bash found no program with that name: a typo, a Windows command, not installed, or a script in this folder (run it as ./name)."};
+const HIR=[
+ [/^total (\S+)$/,m=>sg("total","hx-k","total",`Disk space used by the items listed below, in 1 KiB blocks (${m[1]} = ${/[KMG]/.test(m[1])?m[1]:m[1]+" KiB"}). Not a file count.`)+" "+sg(m[1],"hx-sz","Blocks",`Small files still take a whole 4 KiB block each, so this is usually 4 × the number of non-empty items.`)],
+ [/^(.*?: )(?:(cannot [^:]+: |failed to remove [^:]+: |changing [^:]+: ))?(Permission denied|No such file or directory|Is a directory|Not a directory|Operation not permitted|Directory not empty|File exists|command not found)$/,m=>sg(m[1]+(m[2]||""),"hx-k","Who is complaining",`The program (and the file) that hit the error. "-bash:" means the shell itself.`)+sg(m[3],"hx-err",m[3],ERRX[m[3]])],
+ [/^(uid=)(\d+)\((\w+)\)( gid=)(\d+)\((\w+)\)( groups=)(.*)$/,m=>sg(m[1]+m[2]+"("+m[3]+")","hx-own","uid: user ID",`Linux tracks users by number. ${m[2]==="0"?"0 is root, the all-powerful admin.":"Regular users start at 1000."}`)+" "+sg(m[4].trim()+m[5]+"("+m[6]+")","hx-grp","gid: primary group","New files you create get this group.")+" "+sg(m[7].trim()+m[8],"hx-g","Every group you're in",(/\(sudo\)/.test(m[8])?"sudo: allowed to run commands as root with sudo. ":"")+(/\(adm\)/.test(m[8])?"adm: can read logs in /var/log. ":"")+"Group membership decides which middle rwx set applies to you.")],
+ [/^([a-z_][\w-]*):(x):(\d+):(\d+):([^:]*):([^:]*):([^:]*)$/,m=>[["hx-own","1 username",m[1]],["hx-k","2 password","x means the password hash is kept in /etc/shadow, which only root can read."],["hx-n","3 UID",`User ID. ${m[3]==="0"?"0 = root.":+m[3]>=1000&&m[3]!=="65534"?"1000+ = a real person's account.":"Below 1000 = a system account for a service."}`],["hx-grp","4 GID","Primary group ID."],["hx-dt","5 comment","Full name or description (often empty)."],["hx-sz","6 home folder",m[6]],["hx-u","7 login shell",m[7].endsWith("nologin")?"nologin: this account can't log in. Normal for services.":"The shell started when this user logs in."]].map(([c,t,b],i)=>sg(m[i+1],c,"/etc/passwd field "+t,b)).join(":")],
+ [/^([a-z_][\w-]*):([^:]+):(\d+):(\d*):(\d*):(\d*):(\d*):(\d*):(\d*)$/,m=>sg(m[1],"hx-own","/etc/shadow: username","")+":"+sg(m[2],"hx-err","Password hash",m[2]==="*"||m[2]==="!"?"* or ! = no password login (locked).":m[2].startsWith("$y$")?"$y$ = yescrypt, Ubuntu's hashing method. The real password is never stored, only this one-way hash.":"A one-way hash of the password.")+":"+sg(m[3],"hx-dt","Last password change","Days since 1 Jan 1970.")+":"+esc(m.slice(4).join(":"))],
+ [/^(\d{4}-\d\d-\d\dT[\d:.]+[+-]\d\d:\d\d) (\S+) ([\w-]+)(?:\[(\d+)\])?: (.*)$/,m=>sg(m[1],"hx-dt","Timestamp",`When it happened (date T time, then the offset from UTC). Ubuntu 24.04 logs use this precise format.`)+" "+sg(m[2],"hx-grp","Host","The machine that logged it.")+" "+sg(m[3]+(m[4]?"["+m[4]+"]":""),"hx-k",m[4]?"Program [process ID]":"Program",m[3]==="sshd"?"sshd = the SSH server.":m[3]==="sudo"?"sudo records every admin command.":"The program that wrote the line.")+": "+hiMsg(m[5])],
+ [/^(\S+): +(.*)$/,m=>null],
+ [/^(Filesystem|\S+)(\s+)(\S+)(\s+)(\S+)(\s+)(\S+)(\s+)(\d+%|Use%)(\s+)(Mounted on|\S+)$/,m=>m[1]==="Filesystem"?[["hx-k","Filesystem","The disk or partition (tmpfs = in memory)."],["",m[2]],["hx-sz",m[3],"Total size."],["",m[4]],["hx-u",m[5],"Space used."],["",m[6]],["hx-g",m[7],"Space still free."],["",m[8]],["hx-err",m[9],"Percent full. Over about 85-90% needs attention."],["",m[10]],["hx-own",m[11],"Mount point: where it appears in the folder tree."]].map(x=>x[0]?sg(x[1],x[0],x[1],x[2]):esc(x[1])).join(""):
+   sg(m[1],"hx-k","Filesystem: "+m[1],/mapper/.test(m[1])?"An LVM volume: Ubuntu's main disk.":/tmpfs/.test(m[1])?"tmpfs lives in RAM and is empty after a reboot.":"A disk partition.")+esc(m[2])+sg(m[3],"hx-sz","Size",m[3])+esc(m[4])+sg(m[5],"hx-u","Used",m[5])+esc(m[6])+sg(m[7],"hx-g","Available",m[7])+esc(m[8])+sg(m[9],+m[9].replace("%","")>=80?"hx-err":"hx-ok","Use%",+m[9].replace("%","")>=80?"Getting full: find what's big with du -sh and find -size.":"Plenty of room.")+esc(m[10])+sg(m[11],"hx-own","Mounted on",`Files under ${m[11]} are stored here.`)],
+ [/^(USER|\S+)(\s+)(PID|\d+)(\s+)(%CPU|[\d.]+)(\s+)(%MEM|[\d.]+)(\s+\S+\s+\S+\s+\S+\s+)(STAT|\S+)(\s+\S+\s+\S+\s+)(COMMAND|.*)$/,m=>sg(m[1],"hx-own","USER","Who runs the process.")+esc(m[2])+sg(m[3],"hx-n","PID","Process ID: the number kill uses.")+esc(m[4])+sg(m[5],m[5]!=="%CPU"&&+m[5]>50?"hx-err":"hx-u","%CPU",m[5]!=="%CPU"&&+m[5]>50?"This process is using almost a whole CPU core.":"Share of CPU time.")+esc(m[6])+sg(m[7],"hx-g","%MEM","Share of RAM.")+esc(m[8])+sg(m[9],"hx-k","STAT","State: R = running, S = sleeping (waiting), s = session leader, + = in the foreground of a terminal.")+esc(m[10])+sg(m[11],"hx-nm","COMMAND","The program and its arguments."+(/grep/.test(m[11])?" This is your own grep: it shows up because it was running at the same moment.":""))],
+ [/^(\s*)(\d+)( )(\S.*)?$/,m=>m[4]&&/^\S+$/.test(m[4])?esc(m[1])+sg(m[2],"hx-n","Count",`wc counted ${m[2]} (with -l: lines).`)+" "+sg(m[4],"hx-nm","File",m[4]):null],
+ [/^(\d[\d.]*[KMG]?)(\t)(.+)$/,m=>sg(m[1],"hx-sz","Space used (du)",`${m[3]} and everything inside it use ${m[1]} on disk.`)+esc(m[2])+sg(m[3],"hx-nm","Path",m[3])],
+ [/^(\S+)(:)(\d+:)?(.*)$/,m=>/\.(txt|csv|log|sh)$|\//.test(m[1])&&!/^(-bash|cat|ls|rm|cp|mv|grep|find|chmod|chown|mkdir|rmdir|touch|du|tar|E|W|Hit|Get)$/.test(m[1])?sg(m[1],"hx-mg","File the match is in","grep -r (or several files) shows the file name before each match.")+":"+(m[3]?sg(m[3].slice(0,-1),"hx-ok","Line number","From grep -n.")+":":"")+esc(m[4]):null],
+ [/^(\d+ bytes from )([\d.]+|\S+ \([\d.]+\))(: icmp_seq=)(\d+)( ttl=)(\d+)( time=)([\d.]+ ms)$/,m=>esc(m[1])+sg(m[2],"hx-own","Who replied","")+esc(m[3])+sg(m[4],"hx-n","Sequence number","Counts up; a gap means a lost packet.")+esc(m[5])+sg(m[6],"hx-g","TTL","Hops left before the packet is dropped.")+esc(m[7])+sg(m[8],"hx-ok","Round-trip time","Lower is better. Under 1 ms is normal on a local network.")],
+ [/^(\d+\.\d+\.\d+\.\d+|::1|ff0\S+|fe00\S+)(\s+)(.+)$/,m=>sg(m[1],"hx-own","IP address","/etc/hosts: this address...")+esc(m[2])+sg(m[3],"hx-nm","Name(s)","...is used for these names before DNS is asked.")],
+ [/^(E: )(.*)$/,m=>sg(m[1]+m[2],"hx-err","apt error",/Permission denied|are you root/.test(m[2])?"apt needs root to change the system: put sudo in front.":"apt couldn't finish.")],
+ [/^(tar: Removing leading `\/' from member names)$/,m=>sg(m[1],"hx-k","Normal tar notice","Not an error: tar stores paths without the leading / so the backup can be restored anywhere.")],
+ [/^(Command '[^']+' not found, but can be installed with:)$/,m=>sg(m[1],"hx-err","Not installed","Ubuntu knows a package that provides it. Install with sudo apt install NAME.")]];
+function hiMsg(s){if(/^Failed password/.test(s)||/^Invalid user/.test(s))return s.replace(/(\d+\.\d+\.\d+\.\d+)/,"\u0001$1\u0001").split("\u0001").map((x,i)=>i===1?sg(x,"hx-err","Source IP",`Where the attempt came from. Many failures from one IP = someone guessing passwords (brute force).`):i===0?sg(x,"hx-err",/Invalid/.test(s)?"Invalid user":"Failed password",/Invalid/.test(s)?"Someone tried a username that doesn't exist here: typical of automated attacks.":"A wrong password for this user."):esc(x)).join("");
+ if(/^Accepted/.test(s))return s.replace(/(\d+\.\d+\.\d+\.\d+)/,"\u0001$1\u0001").split("\u0001").map((x,i)=>i===1?sg(x,"hx-own","Source IP","Where the successful login came from. Is it a device you know?"):i===0?sg(x,"hx-ok","Successful login",/publickey/.test(s)?"Logged in with an SSH key: the safe way.":"Logged in with a PASSWORD. If you only use keys, this is suspicious."):esc(x)).join("");return esc(s)}
+function hiPrompt(t){const m=t.match(/^(\w[\w-]*)@([\w-]+):([^$#]*)([$#]) ?(.*)$/);if(!m)return null;
+ return sg(m[1],"hx-own","User",`You are logged in as ${m[1]}.`)+"@"+sg(m[2],"hx-grp","Host",`The machine you're typing on: ${m[2]}.`)+":"+sg(m[3],"hx-sz","Current folder",m[3]==="~"?"~ = your home folder.":m[3].startsWith("~")?`~ stands for your home folder, so this is ${m[3]}.`:m[3])+sg(m[4],m[4]==="#"?"hx-err":"hx-k",m[4]==="#"?"# = root":"$ = normal user",m[4]==="#"?"You are root: every command has full power. Be careful, and exit when done.":"A normal user. Use sudo for admin tasks.")+" "+esc(m[5])}
+function hiHTML(t,h,cls){if(!hiOn())return h||esc(t);if(cls==="echo")return hiPrompt(t)||h||esc(t);if(cls==="hint"||cls==="dim")return h||esc(t);
+ const ls=hiLs(t,h);if(ls)return ls;for(const [re,fn] of HIR){const m=t.match(re);if(m){const r=fn(m);if(r)return r}}return h||esc(t)}
+/* popover */
+function hiPop(el){let p=$("#hlPop");if(!p){p=document.createElement("div");p.id="hlPop";p.className="hl-pop";p.setAttribute("role","dialog");$("#hl").appendChild(p)}
+ $$(".hx.sel",$("#hl")).forEach(x=>x.classList.remove("sel"));el.classList.add("sel");
+ p.innerHTML=`<button class="hl-px" aria-label="Close">✕</button><b>${esc(el.dataset.xt)}</b>${el.dataset.x.split("\n").filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join("")}`;p.hidden=false;
+ const r=el.getBoundingClientRect(),vw=innerWidth,vh=innerHeight,w=Math.min(340,vw-24);p.style.width=w+"px";p.style.left=Math.max(12,Math.min(vw-w-12,r.left))+"px";
+ const below=r.bottom+8;p.style.top=(below+180<vh?below:Math.max(12,r.top-8-p.offsetHeight))+"px";$(".hl-px",p).onclick=()=>{p.hidden=true;el.classList.remove("sel")};if(W)W.f.add("tap_"+(el.className.match(/hx-(\w+)/)||[])[1])}
+document.addEventListener("click",e=>{const x=e.target.closest&&e.target.closest("#hl .hx");if(x){hiPop(x);return}const p=$("#hlPop");if(p&&!e.target.closest("#hlPop"))p.hidden=true;const t=e.target.closest&&e.target.closest("[data-hi]");if(t){st.set("hi",!hiOn());redrawStation()}});
+document.addEventListener("keydown",e=>{const x=e.target.closest&&e.target.closest("#hl .hx");if(x&&(e.key==="Enter"||e.key===" ")){e.preventDefault();hiPop(x)}});
+
+/* ---- 2. Stations ---- */
+PLAT.shell="🐧 Linux · bash shell · server srv01 (Ubuntu 24.04)";PLAT.decode="📖 Reading practice: an ls -l listing (nothing to type)";PLAT.perm="🔢 Permission calculator (nothing to type)";
+SLABEL.shell="Terminal";SLABEL.decode="ls -l decoder";SLABEL.perm="Permission calculator";
+function lxPanel(){const box=$("#lxFiles");if(!box||!W||!W.lx)return;const r=lxWalk(W.lx.cwd);const n=r.node;
+ const ic=x=>x.ln?"🔗":x.d?"📁":(x.m&0o111)?"⚙️":"📄";
+ box.innerHTML=`<span class="muted">📂 ${esc(W.lx.cwd)}</span> `+(n&&n.d&&lxCan(n,"r")?Object.keys(n.ch).filter(k=>!k.startsWith(".")).sort().map(k=>`<button type="button" class="lx-f" data-ins="${esc(k)}" title="${esc(lxModeStr(n.ch[k])+" "+n.ch[k].u+" "+n.ch[k].g)}">${ic(n.ch[k])} ${esc(k)}</button>`).join("")||'<span class="muted">(empty)</span>':'<span class="muted">(can\'t list)</span>');
+ $$("[data-ins]",box).forEach(b=>{b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{const i=$("#hlCmd");if(!i)return;i.value=(i.value&&!i.value.endsWith(" ")?i.value+" ":i.value)+b.dataset.ins;i.focus();drawChips()}})}
+STN.shell={render(W){const L=W.lx;if(L.ed){const e=L.ed;return `<div class="lx-nano"><div class="lx-nh"><span>GNU nano 7.2</span><span>${esc(e.p)}</span><span>${e.text!==e.orig?"Modified":""}</span></div><textarea id="lxEd" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="nano editor">${esc(e.text)}</textarea><div class="lx-nmsg">${esc(e.msg||"")}</div>
+  ${e.ask?`<div class="lx-nask">Save modified buffer? <button data-ed="y">Y Yes</button><button data-ed="n">N No</button><button data-ed="c">^C Cancel</button></div>`:`<div class="lx-nf"><button data-ed="save"><b>^O</b> Write Out</button><button data-ed="exit"><b>^X</b> Exit</button><span class="muted">Type straight into the file. Ctrl+O saves, Ctrl+X exits.</span></div>`}</div>`}
+ return `<div class="lx-bar"><div class="lx-files" id="lxFiles"></div><button type="button" class="btn small" data-hi aria-pressed="${hiOn()}">🎨 Colors ${hiOn()?"on":"off"}</button></div>`+termHTML("shell")+(hiOn()?`<p class="lx-tip">Tap any colored part of a result to see what it means.</p>`:"")},
+ bind(W){const L=W.lx;if(L.ed){const e=L.ed,ta=$("#lxEd");ta.oninput=()=>{e.text=ta.value;const h=$(".lx-nh span:last-child");if(h)h.textContent=e.text!==e.orig?"Modified":""};
+  const save=()=>{const r=lxWalk(e.abs);const was=L.root;L.root=e.root;const ok=r.node?lxCan(r.node,"w"):r.parent&&lxCan(r.parent,"w");L.root=was;
+   if(!ok){e.msg=`[ Error writing ${e.p}: Permission denied ]`;W.f.add("nanodenied");tick();redrawStation();return false}
+   if(r.node){r.node.c=e.text;r.node.sz=undefined;r.node.t=lxNow()}else r.parent.ch[r.name]=fF(e.text,0o664,{u:e.root?"root":"tech",t:lxNow()});e.orig=e.text;e.msg=`[ Wrote ${lines(e.text).length} line${lines(e.text).length===1?"":"s"} ]`;hit("nanosaved");redrawStation();return true};
+  const exit=()=>{if(e.text!==e.orig){e.ask=true;redrawStation();return}L.ed=null;tout("shell","");redrawStation();tick()};
+  ta.onkeydown=ev=>{if(ev.ctrlKey&&(ev.key==="o"||ev.key==="O")){ev.preventDefault();save()}if(ev.ctrlKey&&(ev.key==="x"||ev.key==="X")){ev.preventDefault();exit()}};
+  $$("[data-ed]").forEach(b=>b.onclick=()=>{const a=b.dataset.ed;if(a==="save")save();if(a==="exit")exit();if(a==="y"){e.ask=false;if(save()){L.ed=null;redrawStation();tick()}}if(a==="n"){L.ed=null;redrawStation();tick()}if(a==="c"){e.ask=false;redrawStation()}});
+  setTimeout(()=>ta.focus(),0);return}
+  termBind("shell");lxPanel();
+  const i=$("#hlCmd");i.addEventListener("keydown",ev=>{if(ev.key!=="Tab")return;ev.preventDefault();const v=i.value,sp=v.lastIndexOf(" "),word=v.slice(sp+1),dir=word.includes("/")?word.slice(0,word.lastIndexOf("/")+1):"",base=word.slice(dir.length);
+   if(sp<0&&!word.includes("/")){const cmds=["cat","cd","chmod","chown","clear","cp","df","du","echo","file","find","free","grep","groups","head","history","hostname","id","ip","kill","less","ls","lsblk","man","mkdir","mount","mv","nano","ping","ps","pwd","rm","rmdir","sort","sudo","systemctl","tail","top","touch","tree","uname","wc","whoami"].filter(c=>c.startsWith(word));if(cmds.length===1)i.value=cmds[0]+" ";else if(cmds.length>1)tout("shell",cmds.join("  "),"dim");return}
+   const r=lxWalk(dir||".");if(!r.node||!r.node.d)return;const m=Object.keys(r.node.ch).filter(k=>k.startsWith(base)&&(base.startsWith(".")||!k.startsWith("."))).sort();
+   if(m.length===1){const n=r.node.ch[m[0]];i.value=v.slice(0,sp+1)+dir+m[0]+(n.d?"/":" ");W.f.add("tab")}else if(m.length>1){let p=m[0];m.forEach(x=>{while(!x.startsWith(p))p=p.slice(0,-1)});if(p.length>base.length)i.value=v.slice(0,sp+1)+dir+p;else tout("shell",m.join("  "),"dim")}drawChips()})}};
+const DXL=["-rwxr--r-- 1 tech tech  128 Nov 30 09:14 backup.sh","-rw-rw-r-- 1 tech tech   79 Nov 30 09:14 notes.txt","drwxrwxr-x 2 tech tech 4096 Nov 30 09:14 reports"];
+const DXQ=[{q:"Can members of group tech RUN backup.sh?",a:["Yes","No"],ok:1,why:"The group set is r-- : read only. Only the owner set (rwx) has x."},{q:"What is backup.sh's permission number?",a:["755","744","644"],ok:1,why:"rwx r-- r-- = 4+2+1, 4, 4 = 744."},{q:"Can everyone else (others) change notes.txt?",a:["Yes","No"],ok:1,why:"Others get r-- : they can read it but not change it. Owner and group get rw-."}];
+STN.decode={render(W){const d=W.dx||(W.dx={q:0});
+ return `<div class="lx-dec"><p class="muted">This is real <code>ls -l</code> output from an Ubuntu 24.04 server. Every colored part means something: tap one to see what.</p>
+ <div class="lx-dlines hl-term">${DXL.map(l=>`<div>${hiLs(l,l.endsWith("reports")?esc(l.slice(0,-7))+'<b class="lc-dir">reports</b>':l.endsWith("backup.sh")?esc(l.slice(0,-9))+'<b class="lc-exe">backup.sh</b>':null)}</div>`).join("")}</div>
+ <div class="lx-key"><span class="hx hx-ty">type</span><span class="hx hx-u">owner rwx</span><span class="hx hx-g">group rwx</span><span class="hx hx-o">others rwx</span><span class="hx hx-n">links</span><span class="hx hx-own">owner</span><span class="hx hx-grp">group</span><span class="hx hx-sz">size</span><span class="hx hx-dt">date</span><span class="hx hx-nm">name</span></div>
+ <div class="lx-anat"><pre>${esc("d rwx r-x r-x\n│ └┬┘ └┬┘ └┬┘\n│  │   │   └─ others (everyone else)\n│  │   └───── group\n│  └───────── owner (user)\n└──────────── type: - file, d folder, l link")}</pre></div>
+ ${W.f.has("dxtasks")&&d.q<DXQ.length?`<div class="lx-quiz"><b>${esc(DXQ[d.q].q)}</b> ${DXQ[d.q].a.map((a,i)=>`<button class="btn small" data-qa="${i}">${a}</button>`).join("")}</div>`:""}
+ <p class="lx-note">📝 The old Linux terminal lab showed <code>drwxr-xr-x 1 tech tech 679 reports</code>. That line was made up: on Ubuntu's normal ext4 disk a folder shows <b>2 or more links</b> and <b>4096</b> bytes. (Some other filesystems, such as btrfs, do show 1 link and other sizes.)</p></div>`},
+ bind(W,root){$$(".lx-dlines .hx",root).forEach((el,k)=>{const li=[...el.parentNode.parentNode.children].indexOf(el.parentNode);el.addEventListener("click",()=>{const c=(el.className.match(/hx-(\w+)/)||[])[1];W.f.add(`dx:${li}:${c}`);tick()})});
+  $$("[data-qa]",root).forEach(b=>b.onclick=()=>{const q=DXQ[W.dx.q];if(+b.dataset.qa===q.ok){note("Right. "+q.why,"ok");W.f.add("dxq"+W.dx.q);W.dx.q++}else mistake("dxq"+W.dx.q,"Not quite. "+q.why);tick();redrawStation()})}};
+STN.perm={render(W){const p=W.pc||(W.pc={u:[0,0,0],g:[0,0,0],o:[0,0,0]}),who=[["u","Owner"],["g","Group"],["o","Others"]],L=["r","w","x"],V=[4,2,1];
+ const num=k=>p[k].reduce((s,b,i)=>s+(b?V[i]:0),0),str="-"+who.map(([k])=>p[k].map((b,i)=>b?L[i]:"-").join("")).join("");
+ return `<div class="lx-perm"><table class="lx-pt"><thead><tr><th></th><th>r (4)<br><small>read</small></th><th>w (2)<br><small>write</small></th><th>x (1)<br><small>execute</small></th><th>=</th></tr></thead><tbody>${who.map(([k,n])=>`<tr><th class="hx-${k}">${n}</th>${p[k].map((b,i)=>`<td><button class="lx-pb ${b?"on":""}" data-pb="${k}${i}" aria-pressed="${!!b}">${b?L[i]:"-"}</button></td>`).join("")}<td class="lx-pn">${num(k)}</td></tr>`).join("")}</tbody></table>
+ <div class="lx-pres"><code class="lx-pstr">${str}</code> <span>chmod <b class="lx-pnum">${num("u")}${num("g")}${num("o")}</b> FILE</span></div>
+ <p class="muted">Each digit is one set: owner, group, others. Add 4 for r, 2 for w, 1 for x. So 7 = rwx, 6 = rw-, 5 = r-x, 4 = r--, 0 = ---.</p></div>`},
+ bind(W,root){$$("[data-pb]",root).forEach(b=>b.onclick=()=>{const [k,i]=[b.dataset.pb[0],+b.dataset.pb[1]];W.pc[k][i]=W.pc[k][i]?0:1;const v=["u","g","o"].map(k=>W.pc[k][0]*4+W.pc[k][1]*2+W.pc[k][2]).join("");W.f.add("calc"+v);tick();redrawStation()})}};
+
+/* ---- 3. Lessons ---- */
+const ran=re=>W=>W.lx.ok.some(x=>!x.endsWith("\u0000fail")&&re.test(x));
+const tried=re=>W=>W.lx.ok.some(x=>re.test(x.replace("\u0000fail","")));
+const lxInit=id=>W=>{W.lx={fs:lxFS(id),cwd:"/home/tech",ok:[],root:false,sudoOK:false,yes:id==="X11"};term("shell").lines.push({t:"(Sim) Logged in to srv01 (Ubuntu 24.04 LTS) as tech over SSH. Type a command and press Enter.",c:"dim"})};
+const Fx=k=>W=>W.f.has(k);
+const modeOf=(p,m)=>W=>{const r=lxWalk.call(null,p);return r.node&&(r.node.m&0o777)===m};
+const T=c=>"Type:  "+c;
+const LXL=[
+{id:"X1",t:"Where am I? Moving around",skill:"pwd, ls, cd, paths",at:["shell"],goal:"Find out where you are, look around, and move between folders.",init:lxInit("X1"),steps:[
+ {t:"Print where you are",at:"shell",d:"Linux has ONE tree of folders that starts at / (called 'root'). There are no drive letters like C:. pwd = print working directory.",show:T("pwd"),ok:ran(/^pwd$/)},
+ {t:"List what's here",at:"shell",d:"ls lists the current folder. Bold blue = folder, bold green = a program you can run, white = a normal file. Tap any colored result to learn what it is.",show:T("ls"),ok:ran(/^ls$/)},
+ {t:"Go into the reports folder",at:"shell",d:"cd = change directory. 'reports' is a RELATIVE path: it starts from where you are. Tip: type cd rep and press Tab, and bash finishes the name.",show:T("cd reports"),ok:W=>W.lx.cwd==="/home/tech/reports"},
+ {t:"Check where you are now",at:"shell",d:"Look at the prompt too: tech@srv01:~/reports$ already shows the folder. ~ means your home folder, /home/tech.",show:T("pwd"),ok:W=>W.lx.ok.filter(x=>x==="pwd").length>=2},
+ {t:"See what's inside",at:"shell",show:T("ls"),ok:W=>W.lx.ok.filter(x=>x==="ls").length>=2},
+ {t:"Go back up one level",at:"shell",d:".. always means 'the folder above this one'. (A single . means 'this folder'.)",show:T("cd .."),ok:W=>W.lx.cwd==="/home/tech"&&W.lx.ok.includes("cd ..")},
+ {t:"Jump to the settings folder with a full path",at:"shell",d:"/etc is an ABSOLUTE path: it starts with /, so it works from anywhere. /etc holds the system's settings files.",show:T("cd /etc"),ok:W=>W.lx.cwd==="/etc"},
+ {t:"Look at the system's settings files",at:"shell",d:"hosts, passwd, fstab: you'll open some of these in later lessons. resolv.conf is cyan: a link (shortcut).",show:T("ls"),ok:W=>W.lx.ok.filter(x=>x==="ls").length>=3},
+ {t:"Go home",at:"shell",d:"cd with nothing after it (or cd ~) always takes you to your home folder.",show:T("cd"),ok:W=>W.lx.cwd==="/home/tech"&&ran(/^cd( ~)?$/)(W)}],
+ learn:["/ is the top of the one folder tree. No drive letters.","pwd shows where you are, ls lists, cd moves.","Relative paths start where you are (reports); absolute paths start with / (/etc).",".. is the folder above, ~ is your home folder, and cd alone takes you home.","Names are case-sensitive: Reports and reports are different.","Press Tab to finish names. It also catches typos."]},
+{id:"X2",t:"Read a long listing (ls -l)",skill:"Permissions, owner, group, size, date",at:["decode","shell"],goal:"Learn to read every part of an ls -l line, then do it on the live server.",init:W=>{lxInit("X2")(W);W.f.add("dxtasks")},steps:[
+ {t:"Tap the letter that says reports is a folder",at:"decode",d:"The very first character of each line is the TYPE: - file, d directory (folder), l link.",show:"Tap the d at the start of the reports line",ok:Fx("dx:2:ty")},
+ {t:"Tap the OWNER's permissions on backup.sh",at:"decode",d:"After the type come three sets of three: owner, group, others. Each set is r (read), w (write), x (execute), or - when that one is off.",show:"Tap rwx on the backup.sh line (characters 2-4)",ok:Fx("dx:0:u")},
+ {t:"Tap what everyone else can do with notes.txt",at:"decode",d:"The LAST set of three is 'others': every user who isn't the owner and isn't in the group.",show:"Tap the last r-- on the notes.txt line",ok:Fx("dx:1:o")},
+ {t:"Tap the owner of reports",at:"decode",d:"After the link count come two names: the owner (user), then the group.",show:"Tap the first 'tech' on the reports line",ok:Fx("dx:2:own")},
+ {t:"Tap the size of notes.txt",at:"decode",d:"Size in bytes. For a folder, 4096 is the size of its list of names, not of what's inside.",show:"Tap 79 on the notes.txt line",ok:Fx("dx:1:sz")},
+ {t:"Answer: can the group run backup.sh?",at:"decode",show:"Look at the middle set of backup.sh: r--",ok:Fx("dxq0")},
+ {t:"Answer: backup.sh's permission number",at:"decode",show:"r=4 w=2 x=1, added per set",ok:Fx("dxq1")},
+ {t:"Answer: can others change notes.txt?",at:"decode",show:"Look at the last set of notes.txt",ok:Fx("dxq2")},
+ {t:"Now on the real server: long listing",at:"shell",d:"-l = long format. The same lines appear, live. Tap the colored parts of the RESULT to check yourself.",show:T("ls -l"),ok:ran(/^ls -l$/)},
+ {t:"Show hidden files too",at:"shell",d:"-a = all. Names starting with a dot are hidden (settings like .bashrc). . is this folder, .. is the one above.",show:T("ls -la"),ok:ran(/^ls -(la|al)$/)},
+ {t:"Show the folder itself, not what's in it",at:"shell",d:"-d = the directory itself. Without it, ls -l reports shows what's INSIDE reports.",show:T("ls -ld reports"),ok:ran(/^ls -(ld|dl) reports\/?$/)},
+ {t:"Human-readable sizes",at:"shell",d:"-h shows K, M and G instead of bytes. Options combine: -lh = -l -h.",show:T("ls -lh"),ok:ran(/^ls -(lh|hl)$/)}],
+ learn:["Read a line left to right: type, owner rwx, group rwx, others rwx, links, owner, group, size, date, name.","r = 4, w = 2, x = 1. Add them per set: rwxr--r-- = 744.","On a folder: r = list names, w = add/delete inside, x = enter it.","A folder's 4096 size is NOT what's inside. Use du -sh for that.","-a shows hidden dot files; -d shows a folder itself; -h makes sizes readable."]},
+{id:"X3",t:"Look inside files",skill:"cat, head, tail, wc, file, man",at:["shell"],goal:"Read files safely, and use the built-in manual when you forget an option.",init:lxInit("X3"),steps:[
+ {t:"Print a whole file",at:"shell",d:"cat prints a file to the screen. Good for short files.",show:T("cat notes.txt"),ok:ran(/^cat notes\.txt$/)},
+ {t:"Try to cat a folder",at:"shell",d:"Do it on purpose to learn the error. Tap the red part of the result.",show:T("cat reports"),ok:tried(/^cat reports\/?$/)},
+ {t:"Only the first 2 lines",at:"shell",d:"head shows the start of a file (10 lines unless you say -n).",show:T("head -n 2 notes.txt"),ok:ran(/^head -n ?2 notes\.txt$|^head -2 notes\.txt$/)},
+ {t:"Only the last line",at:"shell",d:"tail shows the end. On a server you'll use tail on logs, where the newest lines are at the bottom.",show:T("tail -n 1 notes.txt"),ok:ran(/^tail -n ?1 notes\.txt$|^tail -1 notes\.txt$/)},
+ {t:"Count the lines",at:"shell",d:"wc = word count. -l counts lines only.",show:T("wc -l notes.txt"),ok:ran(/^wc -l notes\.txt$/)},
+ {t:"What kind of file is it?",at:"shell",d:"Linux doesn't trust file extensions. file looks at the contents.",show:T("file backup.sh notes.txt reports"),ok:ran(/^file .*backup\.sh/)},
+ {t:"Open the manual for cat",at:"shell",d:"man = manual. Every command has one. In a real terminal, press q to quit it.",show:T("man cat"),ok:ran(/^man cat$/)}],
+ learn:["cat prints a whole file; head the start; tail the end (-n chooses how many lines).","wc -l counts lines, which is handy with grep later.","file tells you what a file really is, whatever its name.","man COMMAND is the built-in manual. q quits.","Errors name the problem: 'Is a directory' means you gave a folder."]},
+{id:"X4",t:"Make, copy, move and delete",skill:"mkdir, touch, cp, mv, rm, rmdir",at:["shell"],goal:"Organize files the way you will on a server, and learn why rm is dangerous.",init:lxInit("X4"),steps:[
+ {t:"Make a folder",at:"shell",show:T("mkdir old"),ok:W=>!!(lxWalk("/home/tech/old").node||{}).d},
+ {t:"Make an empty file inside it",at:"shell",d:"touch creates an empty file (or updates the date on an existing one).",show:T("touch old/todo.txt"),ok:W=>!!lxWalk("/home/tech/old/todo.txt").node||W.f.has("rmold")},
+ {t:"Copy a file",at:"shell",d:"cp SOURCE DESTINATION. The copy belongs to you, with a new date.",show:T("cp notes.txt notes.bak"),ok:ran(/^cp notes\.txt notes\.bak$/)},
+ {t:"Move it into the folder",at:"shell",d:"mv moves. If the destination is a folder, the file goes inside it. mv is also how you RENAME: mv a.txt b.txt.",show:T("mv notes.bak old/"),ok:W=>!!lxWalk("/home/tech/old/notes.bak").node||W.f.has("rmold")},
+ {t:"Check",at:"shell",show:T("ls old"),ok:ran(/^ls old\/?$/)},
+ {t:"Try rmdir on it",at:"shell",d:"rmdir only removes EMPTY folders. That's a safety feature.",show:T("rmdir old"),ok:tried(/^rmdir old\/?$/)},
+ {t:"Remove the folder and everything inside",at:"shell",d:"rm -r = remove recursively. There is NO recycle bin: it's gone. Always check the path first.",show:T("rm -r old"),ok:W=>{const g=!lxWalk("/home/tech/old").node;if(g)W.f.add("rmold");return g&&W.lx.ok.some(x=>/^rm -(r|rf|fr|R) old\/?$/.test(x))}},
+ {t:"Confirm it's gone",at:"shell",show:T("ls"),ok:W=>W.lx.ok.slice(-3).includes("ls")&&!lxWalk("/home/tech/old").node}],
+ learn:["mkdir makes folders (mkdir -p a/b/c makes the whole chain).","touch makes an empty file.","cp copies, mv moves AND renames.","rmdir removes only empty folders; rm -r removes everything inside.","No recycle bin. Never run rm -rf with a path you haven't double-checked, and never with sudo unless you must."]},
+{id:"X5",t:"Make a script runnable",skill:"The x permission, chmod u+x, ./",at:["shell"],goal:"backup.sh won't run. Find out why from ls -l, fix it, and run it.",init:lxInit("X5"),steps:[
+ {t:"Try to run the script",at:"shell",d:"./ means 'in this folder'. Bash doesn't look in the current folder for programs (it isn't in $PATH), so you must say ./",show:T("./backup.sh"),ok:tried(/^\.\/backup\.sh$/)},
+ {t:"Look at its permissions",at:"shell",d:"Tap the colored permission sets in the result. Is there an x anywhere?",show:T("ls -l backup.sh"),ok:ran(/^ls -l backup\.sh$/)},
+ {t:"Give the owner execute permission",at:"shell",d:"Symbolic chmod: u = user (owner), g = group, o = others, a = all. + adds, - removes, = sets exactly.",show:T("chmod u+x backup.sh"),ok:W=>(lxWalk("/home/tech/backup.sh").node.m&0o100)!==0},
+ {t:"Check the change",at:"shell",d:"rw-rw-r-- became rwxrw-r--, and the name turned bold green.",show:T("ls -l backup.sh"),ok:W=>W.lx.ok.filter(x=>x==="ls -l backup.sh").length>=2},
+ {t:"Run it",at:"shell",d:"The tar line is a normal notice, not an error. Tap it to see why.",show:T("./backup.sh"),ok:Fx("ranbackup")},
+ {t:"Find the backup it made",at:"shell",d:"The script wrote a .tar.gz archive into /tmp.",show:T("ls -l /tmp"),ok:ran(/^ls -l \/tmp\/?$/)},
+ {t:"Look at /tmp itself",at:"shell",d:"-d shows the folder itself. /tmp is drwxrwxrwt: everyone can write there, and the t (sticky bit) means you can only delete your own files.",show:T("ls -ld /tmp"),ok:ran(/^ls -(ld|dl) \/tmp\/?$/)}],
+ learn:["To run a file you need x permission AND to say where it is: ./backup.sh","chmod u+x adds execute for the owner. g, o and a are group, others and all.","+ adds, - removes, = sets exactly (chmod o= file removes everything for others).","A t at the end of the permissions (drwxrwxrwt) is the sticky bit, used on /tmp."]},
+{id:"X6",t:"Permission numbers (chmod 755)",skill:"Octal permissions",at:["perm","shell"],goal:"Turn rwx into numbers and back, then set them on the server.",init:lxInit("X6"),steps:[
+ {t:"Build 755",at:"perm",d:"Scripts and folders everyone may use: owner rwx (7), group r-x (5), others r-x (5).",show:"Tick: owner r w x · group r x · others r x",ok:Fx("calc755")},
+ {t:"Build 644",at:"perm",d:"Normal files: owner can change, everyone else can only read.",show:"Tick: owner r w · group r · others r",ok:Fx("calc644")},
+ {t:"Build 600",at:"perm",d:"Private files (like SSH keys): owner only.",show:"Tick: owner r w only",ok:Fx("calc600")},
+ {t:"Make notes.txt private",at:"shell",show:T("chmod 600 notes.txt"),ok:W=>(lxWalk("/home/tech/notes.txt").node.m&0o777)===0o600},
+ {t:"Make backup.sh runnable by everyone",at:"shell",show:T("chmod 755 backup.sh"),ok:W=>(lxWalk("/home/tech/backup.sh").node.m&0o777)===0o755},
+ {t:"Check both",at:"shell",d:"Tap each permission set in the result: the popup shows its number.",show:T("ls -l"),ok:W=>ran(/^ls -l$/)(W)&&(lxWalk("/home/tech/backup.sh").node.m&0o777)===0o755},
+ {t:"Lock others out of reports",at:"shell",d:"750 on a folder: owner everything, group can list and enter, others nothing at all.",show:T("chmod 750 reports"),ok:W=>(lxWalk("/home/tech/reports").node.m&0o777)===0o750}],
+ learn:["r=4, w=2, x=1. One digit each for owner, group, others.","755 = rwxr-xr-x (programs, folders). 644 = rw-r--r-- (normal files). 600 = rw------- (private). 700/750 for private folders.","chmod 777 lets anyone change it. Almost always the wrong fix.","On the exam: know how to turn a string like rwxr-x--- into 750."]},
+{id:"X7",t:"Users, groups and sudo",skill:"whoami, id, sudo, chown, root",at:["shell"],goal:"The night shift left a note you can't open. Use sudo to fix ownership, then see what root looks like.",init:lxInit("X7"),steps:[
+ {t:"Who are you?",at:"shell",show:T("whoami"),ok:ran(/^whoami$/)},
+ {t:"Your user ID and groups",at:"shell",d:"Tap the parts of the result. Being in group 'sudo' is what lets you use sudo.",show:T("id"),ok:ran(/^id$/)},
+ {t:"Look at the handover note",at:"shell",d:"Who owns it, and who may read it? (Tap the owner and the permission sets.)",show:T("ls -l handover.txt"),ok:ran(/^ls -l handover\.txt$/)},
+ {t:"Try to read it",at:"shell",show:T("cat handover.txt"),ok:tried(/^cat handover\.txt$/)},
+ {t:"Give it to yourself with sudo",at:"shell",d:"sudo runs ONE command as root. It asks for YOUR password (type anything here). chown USER:GROUP FILE changes the owner and group.",show:T("sudo chown tech:tech handover.txt"),ok:W=>lxWalk("/home/tech/handover.txt").node.u==="tech"},
+ {t:"Read it now",at:"shell",show:T("cat handover.txt"),ok:ran(/^cat handover\.txt$/)},
+ {t:"Start a root shell",at:"shell",d:"sudo -i gives you a shell as root. Watch the prompt: $ becomes #. Ubuntu locks root's own password, so su doesn't work; use sudo.",show:T("sudo -i"),ok:W=>W.lx.root||W.f.has("wasroot")},
+ {t:"Check who you are",at:"shell",show:T("whoami"),ok:W=>{if(W.lx.root&&W.lx.ok.slice(-1)[0]==="whoami")W.f.add("wasroot");return W.f.has("wasroot")}},
+ {t:"Leave root",at:"shell",d:"Don't stay root. One wrong command as root can break the server.",show:T("exit"),ok:W=>W.f.has("wasroot")&&!W.lx.root}],
+ learn:["whoami and id show who you are; root is uid 0.","sudo COMMAND runs one command as root and logs it in /var/log/auth.log.","chown needs root: sudo chown user:group file.","# in the prompt = root, $ = normal user. Exit root as soon as you're done.","Ubuntu locks the root password: use sudo -i, not su."]},
+{id:"X8",t:"Find text and files",skill:"grep, find",at:["shell"],goal:"Search inside files with grep and find files by name or size with find.",init:lxInit("X8"),steps:[
+ {t:"Find a word in a file",at:"shell",d:"grep PATTERN FILE prints every line that contains the pattern.",show:T("grep PSU notes.txt"),ok:ran(/^grep PSU notes\.txt$/)},
+ {t:"Ignore upper/lower case",at:"shell",d:"Without -i, grep rack finds nothing, because the file says Rack.",show:T("grep -i rack notes.txt"),ok:ran(/^grep -i rack notes\.txt$/)},
+ {t:"Show line numbers",at:"shell",show:T("grep -n SSL notes.txt"),ok:ran(/^grep -n SSL notes\.txt$/)},
+ {t:"Search a whole folder",at:"shell",d:"-r = recursive. The result starts with the file name (magenta), then the matching line.",show:T("grep -r uptime reports"),ok:ran(/^grep -r uptime reports\/?$/)},
+ {t:"Find all .txt files under your home",at:"shell",d:"Quote the pattern so bash passes the * to find instead of expanding it itself.",show:T('find ~ -name "*.txt"'),ok:ran(/^find (~|\/home\/tech) -name ["']\*\.txt["']$/)},
+ {t:"Find huge files in the logs",at:"shell",d:"-size +100M = bigger than 100 MiB. This is how you hunt down what's filling a disk.",show:T("find /var/log -size +100M"),ok:ran(/^find \/var\/log\/? -size \+100M$/)}],
+ learn:["grep searches INSIDE files: -i ignore case, -n line numbers, -r whole folders, -v lines that DON'T match, -c count.","find searches for FILES: -name \"*.log\", -type f or d, -size +100M.","Quote patterns that contain * so the shell doesn't expand them first."]},
+{id:"X9",t:"Pipes and redirection",skill:"|, >, >>, sort, wc",at:["shell"],goal:"Chain commands together and save output to files.",init:lxInit("X9"),steps:[
+ {t:"Save a listing into a file",at:"shell",d:"> sends the output into a file instead of the screen. It REPLACES the file's contents.",show:T("ls -l > list.txt"),ok:W=>!!lxWalk("/home/tech/list.txt").node},
+ {t:"Read the file",at:"shell",d:"Notice list.txt itself shows size 0: the shell created it empty before ls ran. That's real Linux behavior.",show:T("cat list.txt"),ok:ran(/^cat list\.txt$/)},
+ {t:"Add a line to the end of notes",at:"shell",d:">> APPENDS. One > would have wiped notes.txt and left only this line.",show:T('echo "Rack 9: check fan" >> notes.txt'),ok:W=>/Rack 9/.test(lxWalk("/home/tech/notes.txt").node.c)},
+ {t:"Check the last two lines",at:"shell",show:T("tail -n 2 notes.txt"),ok:ran(/^tail -n ?2 notes\.txt$/)},
+ {t:"Pipe into wc",at:"shell",d:"| (pipe) sends one command's output into the next command's input.",show:T("cat notes.txt | wc -l"),ok:ran(/^cat notes\.txt \| wc -l$/)},
+ {t:"Sort the lines",at:"shell",show:T("sort notes.txt"),ok:ran(/^sort notes\.txt$/)},
+ {t:"Count matching lines",at:"shell",d:"grep finds the lines, wc -l counts them.",show:T("grep -i rack notes.txt | wc -l"),ok:ran(/^grep -i rack notes\.txt \| wc -l$/)}],
+ learn:["> writes to a file (replacing it); >> appends.","| pipes output from one command into another.","grep ... | wc -l is the classic way to count matches.","sudo doesn't apply to a > redirect. Use: echo text | sudo tee -a FILE"]},
+{id:"X10",t:"Logs: is someone guessing passwords?",skill:"Reading /var/log/auth.log",at:["shell"],goal:"Security asked you to check the SSH logins on srv01.",init:lxInit("X10"),steps:[
+ {t:"Go to the log folder",at:"shell",show:T("cd /var/log"),ok:W=>W.lx.cwd==="/var/log"},
+ {t:"List the logs",at:"shell",d:"auth.log belongs to syslog, group adm, rw-r-----. You can read it because tech is in group adm (check with id).",show:T("ls -l"),ok:W=>W.lx.cwd==="/var/log"&&ran(/^ls -l$/)(W)},
+ {t:"The newest 3 lines",at:"shell",d:"Tap the parts of a log line: time, host, program[PID], message.",show:T("tail -n 3 auth.log"),ok:ran(/^tail -n ?3 auth\.log$/)},
+ {t:"Pull out the failed logins",at:"shell",d:"Quote the pattern because it has a space in it.",show:T('grep "Failed password" auth.log'),ok:ran(/^grep ["']Failed password["'] auth\.log$/)},
+ {t:"Count them",at:"shell",show:T('grep "Failed password" auth.log | wc -l'),ok:ran(/^grep ["']Failed password["'] auth\.log \| wc -l$/)},
+ {t:"Who logged in successfully?",at:"shell",d:"Tap the IP addresses. One login used a PASSWORD from an address you don't recognize, right after a failure. That's what you report.",show:T("grep Accepted auth.log"),ok:ran(/^grep ["']?Accepted["']? auth\.log$/)}],
+ learn:["/var/log/auth.log records logins and sudo. Group adm can read it.","Many 'Failed password' lines from one IP = brute-force guessing.","An 'Accepted password' from an unknown IP after failures: escalate to security right away.","On systemd systems, journalctl -u ssh shows the same events."]},
+{id:"X11",t:"Processes: something is eating the CPU",skill:"top, ps, kill, systemctl",at:["shell"],goal:"Monitoring says srv01's CPU is pegged. Find the process and stop it.",init:lxInit("X11"),steps:[
+ {t:"Take a look with top",at:"shell",d:"top shows the busiest processes first. Tap the %CPU and PID in the result.",show:T("top"),ok:ran(/^top$/)},
+ {t:"List every process",at:"shell",d:"ps aux = all processes from all users, with details.",show:T("ps aux"),ok:ran(/^ps aux$/)},
+ {t:"Filter for it",at:"shell",d:"Your own grep appears in the list too, because it was running at that moment.",show:T("ps aux | grep yes"),ok:ran(/^ps aux \| grep yes$/)},
+ {t:"Stop it",at:"shell",d:"kill PID asks the process to stop (signal TERM). If it ignores you: kill -9 PID forces it.",show:T("kill 2412"),ok:Fx("killed")},
+ {t:"Confirm it's gone",at:"shell",show:T("ps aux | grep yes"),ok:W=>W.f.has("killed")&&W.lx.ok.filter(x=>x==="ps aux | grep yes").length>=2},
+ {t:"Check a service is healthy",at:"shell",d:"Services are managed by systemd. 'active (running)' in green is what you want.",show:T("systemctl status ssh"),ok:ran(/^systemctl status ssh(d)?(\.service)?$/)}],
+ learn:["top = live view (q quits); ps aux = a snapshot of everything.","PID is the process ID; kill PID stops it, kill -9 PID forces it.","You can only kill your own processes unless you use sudo.","systemctl status/start/stop/restart/enable SERVICE manages services."]},
+{id:"X12",t:"Disk space is running out",skill:"df, du, find -size, lsblk, free",at:["shell"],goal:"An alert says / is 83% full. Find out why and fix it safely.",init:lxInit("X12"),steps:[
+ {t:"Check free space",at:"shell",d:"df = disk free, per filesystem. -h = human-readable. Tap the Use% column.",show:T("df -h"),ok:ran(/^df -h$/)},
+ {t:"How big is the log folder?",at:"shell",d:"du = disk usage of a folder and everything in it. -s = one total, -h = readable.",show:T("du -sh /var/log"),ok:ran(/^du -(sh|hs) \/var\/log\/?$/)},
+ {t:"Find the huge file",at:"shell",show:T("find /var/log -size +100M"),ok:ran(/^find \/var\/log\/? -size \+100M$/)},
+ {t:"Look at it",at:"shell",d:"Owned by root and 2.0G. Someone left debug logging on.",show:T("ls -lh /var/log/big-debug.log"),ok:ran(/^ls -(lh|hl) \/var\/log\/big-debug\.log$/)},
+ {t:"Delete it (it's root's, so sudo)",at:"shell",d:"Only delete logs you're sure about. In a real job, check the ticket or ask first.",show:T("sudo rm /var/log/big-debug.log"),ok:W=>!lxWalk("/var/log/big-debug.log").node},
+ {t:"Check the disks and memory",at:"shell",d:"lsblk shows the disks and partitions; free -h shows RAM.",show:T("lsblk"),ok:ran(/^lsblk$/)}],
+ learn:["df -h = how full each filesystem is. du -sh = how big a folder is.","find / -size +100M finds the space hogs.","lsblk lists disks and partitions; mount shows what's mounted where; /etc/fstab mounts things at boot.","fsck checks and repairs a filesystem. Only run it on an UNMOUNTED one."]},
+{id:"X13",t:"Install software",skill:"apt, sudo apt update, dnf",at:["shell"],goal:"Install the 'tree' tool the Ubuntu way, and learn what dnf is.",init:lxInit("X13"),steps:[
+ {t:"Try the command",at:"shell",d:"Ubuntu tells you which package provides it.",show:T("tree"),ok:tried(/^tree$/)},
+ {t:"Try installing without sudo",at:"shell",d:"Installing changes the whole system, so it needs root. Tap the red E: lines.",show:T("apt install tree"),ok:tried(/^apt install tree$/)},
+ {t:"Refresh the package list",at:"shell",d:"apt update downloads the latest LIST of packages. It doesn't install anything.",show:T("sudo apt update"),ok:W=>W.lx.updated},
+ {t:"Install it",at:"shell",show:T("sudo apt install tree"),ok:W=>W.lx.tree},
+ {t:"Use it",at:"shell",show:T("tree reports"),ok:ran(/^tree reports\/?$/)},
+ {t:"What about dnf?",at:"shell",d:"The A+ exam also asks about dnf. Try it to see.",show:T("dnf install tree"),ok:tried(/^dnf /)}],
+ learn:["sudo apt update refreshes the list; sudo apt install NAME installs; sudo apt upgrade installs updates.","apt = Debian/Ubuntu. dnf (older: yum) = Red Hat, Fedora, Rocky.","Software comes from trusted repositories, not random downloads."]},
+{id:"X14",t:"Edit a config file with nano",skill:"nano, /etc/hosts, sudo",at:["shell"],goal:"Make the name web01 point to 192.168.1.60 on this server.",init:lxInit("X14"),steps:[
+ {t:"Look at /etc/hosts",at:"shell",d:"/etc/hosts maps names to addresses on this machine only. It's checked before DNS. Tap a line of the result.",show:T("cat /etc/hosts"),ok:ran(/^cat \/etc\/hosts$/)},
+ {t:"Try the name",at:"shell",show:T("ping -c 2 web01"),ok:tried(/^ping -c ?2 web01$/)},
+ {t:"Open it in nano as yourself",at:"shell",d:"Add a line, then press Ctrl+O (Write Out). Watch what happens.",show:T("nano /etc/hosts"),ok:Fx("nanodenied")},
+ {t:"Open it again with sudo",at:"shell",d:"Exit without saving (Ctrl+X, then N) first. Then add this line at the end:  192.168.1.60 web01   then Ctrl+O to save and Ctrl+X to exit.",show:T("sudo nano /etc/hosts"),ok:W=>/^\s*192\.168\.1\.60\s+(.*\s)?web01(\s|$)/m.test(lxWalk("/etc/hosts").node.c)},
+ {t:"Test the name",at:"shell",show:T("ping -c 2 web01"),ok:ran(/^ping -c ?2 web01$/)}],
+ learn:["nano FILE edits text. Ctrl+O saves, Ctrl+X exits; the bottom bar lists the keys (^ means Ctrl).","System files in /etc need sudo to change.","/etc/hosts: IP then names. Checked before DNS. /etc/resolv.conf lists the DNS servers.","Other key files: /etc/passwd (users), /etc/shadow (password hashes, root only), /etc/fstab (mounts at boot)."]},
+{id:"X15",t:"Final: on-call ticket",skill:"Everything together",at:["shell"],goal:"Ticket: 'The nightly backup didn't run. Night shift left a handover note. Security wants the failed login count. And / is filling up.' Fix all four.",init:lxInit("X15"),steps:[
+ {t:"Find out why backup.sh doesn't run",at:"shell",show:"Run it, then look at its permissions",ok:W=>tried(/^\.\/backup\.sh$/)(W)&&tried(/^ls -l/)(W)},
+ {t:"Owner may run it; group and others only read",at:"shell",show:T("chmod 744 backup.sh"),ok:W=>(lxWalk("/home/tech/backup.sh").node.m&0o777)===0o744},
+ {t:"Run the backup",at:"shell",show:T("./backup.sh"),ok:Fx("ranbackup")},
+ {t:"Read the handover note",at:"shell",show:"It's owned by root with 600: use sudo (cat or chown)",ok:W=>ran(/^sudo cat (~\/|\/home\/tech\/)?handover\.txt$/)(W)||lxWalk("/home/tech/handover.txt").node.u==="tech"&&ran(/^cat handover\.txt$/)(W)},
+ {t:"Count the failed password lines",at:"shell",show:T('grep "Failed password" /var/log/auth.log | wc -l'),ok:ran(/grep ["']Failed password["'] \/var\/log\/auth\.log \| wc -l|grep -c ["']Failed password["'] \/var\/log\/auth\.log/)},
+ {t:"Find and remove the file filling the disk",at:"shell",show:"find /var/log -size +100M, then sudo rm it",ok:W=>!lxWalk("/var/log/big-debug.log").node}],
+ learn:["Read the error, then check ls -l: most 'won't run' problems are permissions.","sudo for root-owned files, but only for the one command that needs it.","grep | wc -l to count; find -size to hunt space.","Write down what you changed in the ticket."]}];
+
+/* ---- 4. Coach explanations for Linux school commands ---- */
+HLX.unshift(
+ [/^pwd$/,"Prints the full path of the folder you're in (print working directory).","You always need to know where you are before you change anything.","A path starting with /."],
+ [/^ls -[a-z]*d/,"Lists the folder ITSELF (its own permissions), not what's inside it.","",""],
+ [/^ls -[a-z]*l/,"Long listing: type, permissions, links, owner, group, size, date and name for each item.","This is how you check who may read, change or run something.","Tap the colored parts of the result: each one explains itself."],
+ [/^ls\b/,"Lists the files and folders in a folder (here if none is given).","See what's there before you act.","Blue = folder, green = executable, cyan = link."],
+ [/^cd\b/,"Changes your current folder.","Relative (reports), absolute (/etc), up (..), home (cd or cd ~), back (cd -).","The prompt shows the new folder."],
+ [/^(cat|less|more)\b/,"Prints a file's contents.","",""],[/^head\b/,"Prints the first lines of a file (10 unless -n says otherwise).","",""],[/^tail\b/,"Prints the last lines of a file. tail -f keeps watching a log for new lines.","",""],
+ [/^wc\b/,"Counts lines, words and bytes. -l = lines only.","",""],[/^file\b/,"Looks at a file's contents to say what kind of file it really is.","",""],[/^man\b/,"Opens the manual page for a command.","Faster than guessing options.","NAME, SYNOPSIS (how to type it), DESCRIPTION (the options)."],
+ [/^mkdir\b/,"Makes a folder. -p makes missing parent folders too.","",""],[/^touch\b/,"Creates an empty file, or updates the date of an existing one.","",""],[/^cp\b/,"Copies files. -r copies folders and everything inside.","",""],[/^mv\b/,"Moves or renames.","",""],
+ [/^rmdir\b/,"Removes an EMPTY folder.","",""],[/^rm\b/,"Deletes files. -r deletes folders and their contents; -f never asks. No recycle bin.","Double-check the path before pressing Enter.",""],
+ [/^chmod\b/,"Changes permissions. Numbers (755) or letters (u+x, g-w, o=r).","Only the owner or root can change them.","No output means it worked. Check with ls -l."],
+ [/^chown\b/,"Changes a file's owner and group: chown user:group file.","Always needs root (sudo).",""],
+ [/^sudo -i$/,"Starts a shell as root. The prompt ends in # instead of $.","For several admin commands in a row. Exit as soon as you're done.",""],
+ [/^sudo\b/,"Runs one command as root, after checking your password.","Admin tasks without logging in as root, and every use is logged.",""],
+ [/^(whoami|id|groups)$/,"Shows who you are: your username, user ID and groups.","Groups decide which permission set applies to you.",""],
+ [/^grep\b/,"Prints the lines that match a pattern. -i ignore case, -n line numbers, -r folders, -v non-matches, -c count.","",""],
+ [/^find\b/,"Searches a folder tree for files by name, type or size.","",""],
+ [/^echo\b/,"Prints text. With > or >> it writes text into a file.","",""],[/^sort\b/,"Sorts lines alphabetically (-r reverses, -n by number).","",""],
+ [/^ps\b/,"Lists processes. aux = all users, with details.","",""],[/^top$/,"Live view of the busiest processes (q quits).","",""],[/^kill\b/,"Sends a signal to a process: by default 'please stop' (TERM). -9 forces it.","",""],
+ [/^du\b/,"Shows how much disk space a folder and its contents use. -s total, -h readable.","",""],[/^df\b/,"Shows how full each filesystem is.","",""],[/^lsblk$/,"Lists disks and partitions as a tree.","",""],[/^free\b/,"Shows RAM and swap use.","",""],[/^mount$/,"Lists mounted filesystems.","",""],
+ [/^(sudo )?apt update/,"Refreshes the list of available packages.","",""],[/^(sudo )?apt install/,"Downloads and installs a package.","",""],[/^dnf\b/,"The package manager on Red Hat, Fedora and Rocky Linux (Ubuntu uses apt).","",""],
+ [/^tree\b/,"Draws a folder and its contents as a tree.","",""],[/^(sudo )?nano\b/,"A simple text editor in the terminal. Ctrl+O saves, Ctrl+X exits.","",""],[/^\.\//,"Runs a program or script from the current folder.","Needs x permission.",""],[/^history$/,"Lists the commands you've typed.","",""],[/^su\b/,"Switches user (to root by default). On Ubuntu root has no password, so use sudo -i.","",""]);
+Object.assign(TOKS,{"-l":"long format","-a":"all, including hidden dot files","-la":"long + all","-al":"long + all","-h":"human-readable sizes","-lh":"long + human sizes","-ld":"long, the folder itself","-d":"the directory itself","-r":"recursive (into folders)","-i":"ignore upper/lower case","-n":"line numbers (grep) / how many lines (head, tail)","-c":"count (grep) / how many (ping)","-v":"lines that DON'T match","-p":"make parent folders too","-sh":"summary total, human sizes","-name":"match this file name","-size":"match by size","+100M":"bigger than 100 MiB","-type":"f = files, d = folders","|":"pipe: send output to the next command",">":"write output to a file (replaces it)",">>":"add output to the end of a file","~":"your home folder","..":"the folder above",".":"this folder","/":"the top of the tree","aux":"all processes, with user and details","-i ":"","2412":"the process ID"});
+function TOKFN(t,c){if(/^\d{3}$/.test(t)&&/^(sudo )?chmod/.test(c)){const d=[...t].map(Number),s=d.map(v=>(v&4?"r":"-")+(v&2?"w":"-")+(v&1?"x":"-"));return `owner ${d[0]}=${s[0]}, group ${d[1]}=${s[1]}, others ${d[2]}=${s[2]}`}
+ const m=t.match(/^([ugoa]+)([-+=])([rwx]+)$/);if(m)return `${[...m[1]].map(x=>({u:"owner",g:"group",o:"others",a:"everyone"})[x]).join(" + ")} ${({"+":"gets",'-':"loses","=":"gets exactly"})[m[2]]} ${[...m[3]].map(x=>({r:"read",w:"write",x:"execute"})[x]).join(" + ")}`;
+ if(/^\w+:\w+$/.test(t)&&/chown/.test(c))return "new owner : new group";if(/^".*"$|^'.*'$/.test(t))return "quoted: passed as one piece";if(/\*/.test(t))return "* matches any characters";if(/\.(txt|sh|log|csv)$/.test(t))return "a file name";return ""}
+
+/* ---- 5. Coach rows, guide, styles ---- */
+function lxRows(lines,rows){let n=0;lines.forEach(l=>{if(n>=6)return;const m=l.match(LSRE);if(m){rows.push([m[16].replace(/ -> .*/,""),lsSummary(m[1],m[2],m[3],m[4],m[8],m[10],m[16].replace(/ -> .*/,""))]);n++;return}
+ const e=l.match(/(Permission denied|No such file or directory|Is a directory|Not a directory|Operation not permitted|Directory not empty|File exists|command not found)$/);if(e&&!rows.some(r=>r[1]===ERRX[e[1]])){rows.push([l.slice(0,70),ERRX[e[1]]]);n++}});
+ if(lines.some(l=>LSRE.test(l)))rows.push(["Tap a colored part","Each colored piece of the result in the terminal explains itself."])}
+const LXG=[["-bash: ./script.sh: Permission denied","The file has no execute (x) bit. ls -l to check, chmod u+x script.sh to fix."],["script.sh: command not found","Bash doesn't look in the current folder. Run it as ./script.sh, or give the full path."],["cat: FILE: Permission denied","You aren't allowed to read it. ls -l shows the owner and the rwx bits. If it's a system file, sudo cat FILE."],["No such file or directory","Wrong name, wrong case or wrong folder. pwd, then ls. Press Tab to finish names."],["cat: NAME: Is a directory","It's a folder. Use ls NAME to see inside or cd NAME to go in."],["rm: cannot remove 'DIR': Is a directory","rm needs -r for folders (rm -r DIR). rmdir removes only empty ones."],["rmdir: failed to remove: Directory not empty","Empty it first, or rm -r DIR (no recycle bin: check the path)."],["chown: Operation not permitted","Only root can change owners: sudo chown user:group FILE."],["chmod: invalid mode","Each digit must be 0-7 (r=4, w=2, x=1), or use letters: u+x, g-w, o=r."],["cp: -r not specified; omitting directory","Copying a folder needs -r: cp -r SRC DEST."],["-bash: FILE: Permission denied (with sudo echo ... > FILE)","The > is opened by your own shell, not by sudo. Use: echo text | sudo tee -a FILE"],["E: Could not open lock file ... are you root?","apt needs root: sudo apt install NAME. If it says 'held by process', updates are running: wait."],["Command 'X' not found, but can be installed with","It's not installed. sudo apt update, then sudo apt install the package it names."],["[ Error writing FILE: Permission denied ] (nano)","Exit without saving (Ctrl+X, N), then sudo nano FILE."],["sudo: a password is required / tech is not in the sudoers file","Your account isn't allowed to use sudo. Ask an admin to add you to group sudo (Ubuntu) or wheel (Red Hat)."],["su: Authentication failure","Ubuntu locks the root password. Use sudo -i instead."],["Disk full: No space left on device","df -h to see which filesystem; du -sh /var/* and find / -size +100M to find what's big. Clear old logs or apt caches (sudo apt clean)."],["kill: Operation not permitted","It's another user's process: sudo kill PID."],["ping: NAME: Temporary failure in name resolution","DNS can't find the name. Check the spelling, /etc/hosts and /etc/resolv.conf, or ping an IP to test the network itself."]];
+const LXBP=["Look before you change: pwd, ls -l, then act.","Press Tab to finish names: it saves typing and catches typos.","Use the least power you need: sudo for one command, not a root shell for everything. Exit root right away.","Never chmod 777 to 'fix' a permission problem. Find the right owner and bits instead.","rm has no recycle bin. Double-check paths, and be extra careful with -r, -f and sudo.","Back up a config file before editing: sudo cp /etc/hosts /etc/hosts.bak","Read error messages slowly: they name the program, the file and the problem.","Use man COMMAND or COMMAND --help instead of guessing options.","Prefer SSH keys over passwords, and watch /var/log/auth.log for failed logins."];
+const CHEAT=[["Where am I / move","pwd · ls · ls -la · cd DIR · cd .. · cd ~ · cd -"],["Read files","cat · head -n 5 · tail -n 5 · tail -f LOG · less · wc -l · file"],["Make / copy / move / delete","mkdir -p · touch · cp (-r) · mv (also renames) · rm (-r) · rmdir"],["Permissions","ls -l · chmod 755 FILE · chmod u+x FILE · chown user:group FILE"],["Users","whoami · id · groups · sudo CMD · sudo -i · passwd · useradd · usermod -aG"],["Search","grep (-i -n -r -v -c) PATTERN FILE · find DIR -name \"*.log\" -size +100M"],["Combine","CMD | CMD · > (replace) · >> (append) · && (if it worked) · ; (then)"],["Processes & services","ps aux · top · kill PID · kill -9 PID · systemctl status|start|stop|restart|enable NAME"],["Disks","df -h · du -sh DIR · lsblk · mount · /etc/fstab · fsck (unmounted only)"],["Network","ip a · ip route · ping -c 4 · dig NAME · ss -tln · /etc/hosts · /etc/resolv.conf"],["Software","sudo apt update · sudo apt install NAME · sudo apt upgrade · (Red Hat: dnf install)"],["Help","man CMD · CMD --help · history · Tab · ↑ (last command) · Ctrl+C (stop)"],["Key files","/etc/passwd (users) · /etc/shadow (password hashes, root only) · /etc/group · /etc/hosts · /etc/fstab · /var/log/auth.log"]];
+function lxCheat(){return `<table class="hl-tbl"><tbody>${CHEAT.map(([a,b])=>`<tr><th>${esc(a)}</th><td><code>${esc(b)}</code></td></tr>`).join("")}</tbody></table><h4>Read ls -l</h4><pre class="lx-anat">${esc("-rwxr--r-- 1 tech tech 128 Nov 30 09:14 backup.sh\n│└┬┘└┬┘└┬┘ │  │    │    │        │          └ name\n│ │  │  │  │  │    │    │        └ last modified\n│ │  │  │  │  │    │    └ size (bytes)\n│ │  │  │  │  │    └ group\n│ │  │  │  │  └ owner\n│ │  │  │  └ links\n│ │  │  └ others: r--  = 4\n│ │  └ group:  r--  = 4\n│ └ owner:   rwx  = 7   →  chmod 744\n└ type: - file  d folder  l link")}</pre>`}
+(function(){const c=document.createElement("style");c.textContent=`
+#hl .hl-tout div:empty::before{content:"\\200b"}
+#hl .hx{border-bottom:1px dotted currentColor;cursor:pointer;border-radius:2px}#hl .hx:hover,#hl .hx:focus,#hl .hx.sel{outline:1px solid currentColor;outline-offset:1px}
+#hl .hx-ty{color:#ffd166;font-weight:700}#hl .hx-u,#hl .hx-own{color:#7ee787}#hl .hx-g,#hl .hx-grp{color:#79c0ff}#hl .hx-o{color:#ff9bce}
+#hl .hx-u,#hl .hx-g,#hl .hx-o{background:rgba(255,255,255,.07);padding:0 1px}
+#hl .hx-n{color:#a8b3bd}#hl .hx-sz{color:#ffa657}#hl .hx-dt{color:#d2a8ff}#hl .hx-nm{color:#fff}#hl .hx-err{color:#ff7b72}#hl .hx-ok{color:#7ee787}#hl .hx-k{color:#c9d1d9}#hl .hx-mg{color:#f778ba}
+#hl .lc-dir{color:#6cb6ff}#hl .lc-exe{color:#56d364}#hl .lc-ln{color:#39c5cf}#hl .lc-sow{background:#2ea043;color:#000}#hl .lc-ow{background:#2ea043;color:#0b3d91}
+.hl-pop{position:fixed;z-index:540;background:#161b22;color:#e6edf3;border:1px solid #3d444d;border-radius:10px;padding:10px 30px 10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.45);font-size:13.5px;line-height:1.45;max-height:60vh;overflow:auto}
+.hl-pop b{display:block;margin-bottom:4px;color:#fff}.hl-pop p{margin:4px 0}.hl-px{position:absolute;top:6px;right:6px;background:none;border:0;color:#aaa;font-size:15px;cursor:pointer}
+.lx-bar{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px}.lx-files{flex:1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12.5px}
+.lx-f{font:inherit;font-size:12px;border:1px solid var(--line,#ccc);background:var(--card,#fff);color:inherit;border-radius:6px;padding:2px 6px;cursor:pointer}
+.lx-tip{font-size:12px;color:var(--muted,#888);margin:4px 0 0}
+.lx-dlines{padding:10px;white-space:pre;overflow-x:auto;font-size:14px;line-height:1.9}
+.lx-key{display:flex;flex-wrap:wrap;gap:6px;background:#0c0f12;border-radius:8px;padding:8px;margin:8px 0;font-family:var(--mono);font-size:12px}
+.lx-anat{background:#0c0f12;color:#d7e0e8;border-radius:8px;padding:8px 10px;font-size:12.5px;overflow-x:auto;margin:6px 0}.lx-anat pre{margin:0}
+.lx-quiz{margin:10px 0;padding:10px;border:1px solid var(--line,#ccc);border-radius:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lx-note{font-size:12.5px;color:var(--muted,#888)}
+.lx-pt{border-collapse:collapse;margin:6px 0}.lx-pt th,.lx-pt td{padding:6px 8px;text-align:center}.lx-pt th.hx-u{color:#2f9e44}.lx-pt th.hx-g{color:#1c7ed6}.lx-pt th.hx-o{color:#d6336c}
+.lx-pb{font-family:var(--mono);font-size:18px;width:44px;height:44px;border-radius:8px;border:1px solid var(--line,#ccc);background:var(--card,#fff);color:inherit;cursor:pointer}.lx-pb.on{background:#2f9e44;color:#fff;border-color:#2f9e44}
+.lx-pn{font-family:var(--mono);font-size:20px;font-weight:700}.lx-pres{font-size:16px;margin:8px 0}.lx-pstr{font-size:18px}.lx-pnum{font-size:20px}
+.lx-nano{background:#0c0f12;color:#d7e0e8;border-radius:10px;padding:6px;font-family:var(--mono)}.lx-nh{display:flex;justify-content:space-between;background:#d7e0e8;color:#0c0f12;padding:2px 8px;font-size:13px}
+.lx-nano textarea{width:100%;box-sizing:border-box;height:min(46vh,380px);background:#0c0f12;color:#e6edf3;border:0;font-family:var(--mono);font-size:13.5px;padding:6px;resize:vertical}
+.lx-nmsg{text-align:center;min-height:1.3em;font-size:13px;color:#0c0f12;background:#d7e0e8;display:inline-block;padding:0 6px;margin:2px auto}.lx-nmsg:empty{background:none}
+.lx-nf,.lx-nask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;padding:4px}.lx-nf button,.lx-nask button{font:inherit;background:#21262d;color:#e6edf3;border:1px solid #3d444d;border-radius:6px;padding:4px 8px;cursor:pointer}
+@media (max-width:899px){.lx-dlines{font-size:12px}.lx-bar{flex-wrap:wrap}}`;document.head.appendChild(c)})();
 
 build();})();</script><!--/hl-->
 </body></html>
