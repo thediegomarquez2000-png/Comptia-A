@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Say It Back</title>
-<meta name="claude:search" content="A spoken recall trainer for CompTIA A+ Core 1 (220-1201) and data center interviews. Each term gets three tests: fill the gaps, use it in a scenario, then say it back from a blank page while key points light up. Includes spaced review, hands-free audio episodes for driving, and an interview practice tab. Bold coral screen with large type, like a flashcard or language app.">
-<meta name="description" content="Say A+ Core 1 terms back out loud: three tests per term, spaced review and hands-free audio.">
+<meta name="claude:search" content="A spoken recall trainer for CompTIA A+ Core 1 (220-1201), Core 2 (220-1202) and data center interviews. Each term gets three tests: fill the gaps, use it in a scenario, then say it back from a blank page while key points light up. Includes spaced review, hands-free audio episodes for driving, and an interview practice tab. Bold coral screen with large type, like a flashcard or language app.">
+<meta name="description" content="Say A+ Core 1 and Core 2 terms back out loud: three tests per term, spaced review and hands-free audio.">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ff6a45"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;800&display=swap">
@@ -132,7 +132,10 @@ audio{width:100%;height:44px;margin-top:10px;display:block}
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const app=$("#app"),RS="../index.html";
-const DOM=[["Interview",0],["Mobile devices",13],["Networking",23],["Hardware",25],["Virtualization and cloud",11],["Hardware and network troubleshooting",28]];
+const DOM=[["Interview",0],["Mobile devices",13],["Networking",23],["Hardware",25],["Virtualization and cloud",11],["Hardware and network troubleshooting",28],["Operating systems",28],["Security",28],["Software troubleshooting",23],["Operational procedures",21]];
+const coreOf=c=>c.d>5?2:1,inCore=c=>coreOf(c)===S.core,epIn=e=>!e.d||(e.c||1)===S.core;
+const coreSeg=()=>`<div class="seg" role="group" aria-label="Exam">${[1,2].map(c=>`<button data-core="${c}" class="${c===S.core?"on":""}" aria-pressed="${c===S.core}">Core ${c}</button>`).join("")}</div>`;
+const wireCore=f=>$$("[data-core]").forEach(b=>b.onclick=()=>{S.core=+b.dataset.core;save();const y=scrollY;f();scrollTo(0,y)});
 const DAYS=[1,3,7,16,35,70],KNOWN=3,PASS=.8;
 const pad=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
@@ -145,11 +148,11 @@ const hit=(alts,n)=>alts.some(a=>{a=norm(a).trim();if(!a)return false;const e=a.
   return new RegExp(/^[\d. ]+$/.test(a)?`(?<![\\d.])${e}(?!\\d)`:a.length<=3?`(?<![a-z0-9])${e}(s|es|ed|ing|[a-z](ed|ing))?(?![a-z0-9])`:`(?<![a-z0-9])${e}`).test(n)});
 const grade=(c,t)=>{const n=norm(t);return c.k.map(k=>hit(k[1],n))};
 /* ---- progress ---- */
-const LS="sayitback-v1",blank=()=>({v:1,cards:{},days:{},pace:6,ep:{},iv:{},t:0});
+const LS="sayitback-v1",blank=()=>({v:1,cards:{},days:{},pace:6,core:1,ep:{},iv:{},t:0});
 let S=blank(),ref=null,C=[],IV=[],EP=[],FIG={},by={},sample=null,tts=null,dict=null,dl=null,ses=null;
 try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(LS)||"{}"))}catch(e){}
 const mergeMap=(a={},b={})=>{const o={...a};for(const k in b)if(!o[k]||(b[k].t||0)>(o[k].t||0))o[k]=b[k];return o};
-function merge(r){const newer=(r.t||0)>S.t;S.cards=mergeMap(S.cards,r.cards);S.iv=mergeMap(S.iv,r.iv);S.ep=mergeMap(S.ep,r.ep);for(const d in r.days||{})S.days[d]=Math.max(S.days[d]||0,r.days[d]);if(newer)S.pace=r.pace||S.pace;S.t=Math.max(S.t,r.t||0)}
+function merge(r){const newer=(r.t||0)>S.t;S.cards=mergeMap(S.cards,r.cards);S.iv=mergeMap(S.iv,r.iv);S.ep=mergeMap(S.ep,r.ep);for(const d in r.days||{})S.days[d]=Math.max(S.days[d]||0,r.days[d]);if(newer){S.pace=r.pace||S.pace;S.core=r.core||S.core}S.t=Math.max(S.t,r.t||0)}
 let sv,busy=false,again=false;
 function save(){S.t=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(ref){clearTimeout(sv);sv=setTimeout(push,900)}}
 async function push(){if(busy){again=true;return}busy=true;try{await ref.set(JSON.parse(JSON.stringify(S)))}catch(e){}busy=false;if(again){again=false;push()}}
@@ -166,9 +169,9 @@ const tx=async(m,fn)=>{const d=await idb;return new Promise((ok,no)=>{const t=d.
 const kept=new Set();tx("readonly",s=>s.getAllKeys()).then(k=>{k.forEach(x=>kept.add(x));if(view()==="listen"&&$("#off"))offline()}).catch(()=>{});
 async function keep(e){if(kept.has(e.n))return;const r=await fetch(e.f);if(!r.ok)throw 0;const b=await r.blob();await tx("readwrite",s=>s.put(b,e.n));kept.add(e.n)}
 let saving=false;
-function offline(m){const el=$("#off");if(!el)return;const n=EP.filter(e=>kept.has(e.n)).length,all=n===EP.length;
-  el.innerHTML=`<p>${esc(m||(all?"All episodes are saved on this phone. They play with no signal.":n?`${n} of ${EP.length} episodes saved for offline.`:"Save the episodes on Wi-Fi and they play with no signal. About 54 MB."))}</p>${all?"":`<button class="btn sm" id="sv" style="margin-top:10px" ${saving?"disabled":""}>${saving?"Saving…":"Save all for offline"}</button>`}`;
-  if($("#sv"))$("#sv").onclick=async()=>{saving=true;let err="";navigator.storage?.persist?.().catch(()=>{});try{for(const e of EP){offline();await keep(e)}}catch(x){err="Saving stopped. Check your connection or free up space, then press it again."}saving=false;offline(err)}}
+function offline(m){const el=$("#off");if(!el)return;const L=EP.filter(epIn),n=L.filter(e=>kept.has(e.n)).length,all=n===L.length,mb=Math.round(L.filter(e=>!kept.has(e.n)).reduce((s,e)=>s+e.sec,0)*.005);
+  el.innerHTML=`<p>${esc(m||(all?`All Core ${S.core} episodes are saved on this phone. They play with no signal.`:n?`${n} of ${L.length} Core ${S.core} episodes saved for offline. About ${mb} MB to go.`:`Save the Core ${S.core} episodes on Wi-Fi and they play with no signal. About ${mb} MB.`))}</p>${all?"":`<button class="btn sm" id="sv" style="margin-top:10px" ${saving?"disabled":""}>${saving?"Saving…":`Save Core ${S.core} for offline`}</button>`}`;
+  if($("#sv"))$("#sv").onclick=async()=>{saving=true;let err="";navigator.storage?.persist?.().catch(()=>{});try{for(const e of L){offline();await keep(e)}}catch(x){err="Saving stopped. Check your connection or free up space, then press it again."}saving=false;offline(err)}}
 async function link(){const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
   use("sample").then(x=>{sample=x;$$(".ai").forEach(e=>e.hidden=!x)});
   use("tts").then(x=>tts=x);use("dictation").then(x=>{x=x||webDict();if(x)wireDict(x)});
@@ -179,7 +182,7 @@ async function link(){const use=n=>window.claude?.use?window.claude.use(n).catch
 const count=()=>{S.days[day()]=(S.days[day()]||0)+1};
 const st=c=>{const p=S.cards[c.i];return !p?"":p.b>=KNOWN?"k":"l"};
 const due=()=>C.filter(c=>S.cards[c.i]&&S.cards[c.i].due<=day()).sort((a,b)=>S.cards[a.i].b-S.cards[b.i].b);
-const fresh=()=>C.filter(c=>!S.cards[c.i]);
+const fresh=()=>C.filter(c=>inCore(c)&&!S.cards[c.i]);
 const newToday=()=>C.filter(c=>S.cards[c.i]?.first===day()).length;
 /* ---- views ---- */
 const view=()=>(location.hash||"#today").slice(1);
@@ -193,14 +196,15 @@ function today(){
   const mins=Math.max(1,Math.round(d.length*.8+f.length*2.5));
   app.innerHTML=`<header class="hero"><div class="in"><div class="top"><span>Say It Back</span><span class="stamp" role="img" aria-label="${wk.filter(Boolean).length} of the last 7 days studied">${wk.map(x=>`<i class="${x?"on":""}"></i>`).join("")}</span></div>
   <h1>${n?esc(next.t):"Done for today"}</h1>
-  <p class="sub">${n?`${d.length?"Say it from memory":"Your first term"}${n>1?`, then ${n-1} more`:""}. About ${mins} minutes, and you can stop after any card.`:F?"Come back tomorrow, or keep going while it feels easy.":"Every term has been through its three tests. Now it is reviews and practice exams."}</p>
+  <p class="sub">${n?`${d.length?"Say it from memory":"Your first term"}${n>1?`, then ${n-1} more`:""}. About ${mins} minutes, and you can stop after any card.`:F?"Come back tomorrow, or keep going while it feels easy.":`Every Core ${S.core} term has been through its three tests. Now it is reviews and practice exams.`}</p>
   <div class="row"><button class="btn go" id="go">${n?(started?"Continue":"Start"):"Do 3 more"}</button><a class="btn" href="#listen" style="text-decoration:none;display:inline-flex;align-items:center">Driving? Listen</a></div></div></header>
-  <section class="in"><h2>Core 1, by exam weight</h2><div class="dom">${DOM.map(([nm,w],i)=>{if(!i)return"";const a=C.filter(c=>c.d===i),k=a.filter(c=>st(c)==="k").length,l=a.filter(c=>st(c)==="l").length;return `<div><b>${nm}</b><span class="mut">${k+l} of ${a.length} · ${w}% of exam</span><span class="bar"><i style="width:${k/a.length*100}%"></i><u style="width:${l/a.length*100}%"></u></span></div>`}).join("")}</div>
+  <section class="in"><h2>Your exam</h2>${coreSeg()}<div class="dom" style="margin-top:20px">${DOM.map(([nm,w],i)=>{if(!i||(i>5?2:1)!==S.core)return"";const a=C.filter(c=>c.d===i),k=a.filter(c=>st(c)==="k").length,l=a.filter(c=>st(c)==="l").length;return `<div><b>${nm}</b><span class="mut">${k+l} of ${a.length} · ${w}% of exam</span><span class="bar"><i style="width:${k/a.length*100}%"></i><u style="width:${l/a.length*100}%"></u></span></div>`}).join("")}</div>
   <p class="mut small" style="margin-top:14px">Solid means you have said it back correctly on three separate reviews. Lighter means it is still settling in.</p></section>
-  <section class="pace"><div class="in"><h2>${F?`${F} new terms left. You finish them ${days?nice(days):"today"}.`:"All terms started"}</h2><p>New terms each day:</p><div class="seg">${[3,6,9,12].map(p=>`<button data-p="${p}" class="${p===S.pace?"on":""}" aria-pressed="${p===S.pace}">${p}</button>`).join("")}</div>
-  <p class="mut">Core 1 needs 675 on a 100 to 900 scale. Once most bars are solid, take a full practice exam in <a href="${RS}#exam">Rack &amp; Stack A+</a>.</p></div></section>`;
-  $("#go").onclick=()=>{const q=[...d.map(c=>({i:c.i,m:"review"})),...(n?f:fresh().slice(0,3)).map(c=>({i:c.i,m:"learn"}))];if(!q.length)q.push(...shuffle(C).slice(0,3).map(c=>({i:c.i,m:"extra"})));start(q)};
+  <section class="pace"><div class="in"><h2>${F?`${F} new Core ${S.core} terms left. You finish them ${days?nice(days):"today"}.`:`All Core ${S.core} terms started`}</h2><p>New terms each day:</p><div class="seg">${[3,6,9,12].map(p=>`<button data-p="${p}" class="${p===S.pace?"on":""}" aria-pressed="${p===S.pace}">${p}</button>`).join("")}</div>
+  <p class="mut">Core ${S.core} needs ${S.core===2?700:675} on a 100 to 900 scale. Reviews that are due come first, from both exams. Once most bars are solid, take a full practice exam in <a href="${RS}#exam">Rack &amp; Stack A+</a>.</p></div></section>`;
+  $("#go").onclick=()=>{const q=[...d.map(c=>({i:c.i,m:"review"})),...(n?f:fresh().slice(0,3)).map(c=>({i:c.i,m:"learn"}))];if(!q.length)q.push(...shuffle(C.filter(inCore)).slice(0,3).map(c=>({i:c.i,m:"extra"})));start(q)};
   $$("[data-p]").forEach(b=>b.onclick=()=>{S.pace=+b.dataset.p;save();const y=scrollY;today();scrollTo(0,y)});
+  wireCore(today);
 }
 /* ---- session ---- */
 function start(q,back){ses={q,n:0,p:q[0].m==="learn"?"learn":"say",tries:0,draft:"",back:back||"today",good:0};draw()}
@@ -223,7 +227,7 @@ function info(c){return `${pic(c)}<h3 style="font-size:20px;margin-top:26px">The
 function pLearn(c,el){
   el.innerHTML=`<p class="step">Learn it. Objective ${c.o}</p><h1>${esc(c.t)}</h1><p class="def">${esc(c.s)}</p><div class="acts"><button class="btn sm" id="hear">Hear it</button><a class="btn sm" href="${RS}#lesson--${c.l}" style="text-decoration:none;display:inline-flex;align-items:center">Full lesson</a></div>${info(c)}<div class="acts"><button class="btn go" id="n">I'm ready, test me</button></div><div id="chat"></div>`;
   $("#hear").onclick=()=>talk(c.s);$("#n").onclick=()=>go("gap");
-  chat($("#chat"),"Ask about this",`You are a sharp, friendly tutor helping someone new to IT pass CompTIA A+ Core 1 (220-1201). The current term is "${c.t}". Definition being memorized: "${c.s}" Answer in plain words, under 90 words, no markdown, no filler. End with one short question that makes them explain it back.`,"What part is fuzzy?");
+  chat($("#chat"),"Ask about this",`You are a sharp, friendly tutor helping someone new to IT pass CompTIA A+ Core ${coreOf(c)} (220-120${coreOf(c)}). The current term is "${c.t}". Definition being memorized: "${c.s}" Answer in plain words, under 90 words, no markdown, no filler. End with one short question that makes them explain it back.`,"What part is fuzzy?");
 }
 function gaps(c){const w=c.s.split(" "),used=new Set(),out=[];
   for(const [,al] of c.k){let f=-1;for(const a of al){f=w.findIndex((x,i)=>!used.has(i)&&norm(x).trim()&&hit([a],norm(x)));if(f>=0)break}if(f>=0){used.add(f);out.push(f)}if(out.length===5)break}
@@ -277,7 +281,7 @@ function mark(c,ok,n,it){const p=S.cards[c.i]||{b:-1,first:day(),n:0};
 async function ask(el,input,tag){el.innerHTML=`<p class="msg">Thinking…</p>`;const m=$(".msg",el);
   try{const r=await sample(input,{onText:({text})=>m.textContent=text});m.textContent=r.text;return r.text}
   catch(e){m.textContent=e?.code==="rate_limited"?"Claude is busy. Try again in a minute.":e?.code==="not_granted"?"Claude feedback is off for this page. The scoring above still works.":"That did not go through. Press it again.";return null}}
-function review(c,t){ask($("#fb"),`Someone new to IT is memorizing terms for CompTIA A+ Core 1 (220-1201) and wants to speak clearly and precisely.\nTerm: ${c.t}\nReference: ${c.s}\nWhat they said, possibly through speech to text, so ignore spelling and punctuation: """${t}"""\nReply in plain text, under 90 words, no markdown, no praise padding. First: is anything they said factually wrong? Name it, or say nothing was wrong. Second: their own sentence, tightened so it sounds confident out loud. Third: one speaking note, such as a filler word, a hedge or a vague word to replace.`)}
+function review(c,t){ask($("#fb"),`Someone new to IT is memorizing terms for CompTIA A+ Core ${coreOf(c)} (220-120${coreOf(c)}) and wants to speak clearly and precisely.\nTerm: ${c.t}\nReference: ${c.s}\nWhat they said, possibly through speech to text, so ignore spelling and punctuation: """${t}"""\nReply in plain text, under 90 words, no markdown, no praise padding. First: is anything they said factually wrong? Name it, or say nothing was wrong. Second: their own sentence, tightened so it sounds confident out loud. Third: one speaking note, such as a filler word, a hedge or a vague word to replace.`)}
 function finish(){const g=ses.good,n=ses.q.length,b=ses.back;ses=null;const t=due().length;
   app.innerHTML=`<header class="hero" style="min-height:70vh;display:grid;align-items:center"><div class="in" style="width:100%"><h1>${g} of ${n} said back</h1><p class="sub">${t?`${t} more due today.`:"The ones you missed return tomorrow. The ones you nailed wait longer each time."}</p><div class="row"><button class="btn go" id="b">${b==="deck"?"Back to the deck":"Done"}</button></div></div></header>`;
   $("#b").onclick=()=>{if(view()===b)route();else location.hash=b}}
@@ -293,14 +297,14 @@ function chat(el,title,sys,ph,seed){let h=[];el.className="chat ai";el.hidden=!s
 /* ---- listen ---- */
 const mmss=s=>Math.floor(s/60)+":"+pad(Math.floor(s%60));let au=null,cur=null,lastSave=0;
 function listen(){
-  const first=EP.find(e=>!S.ep[e.n]?.done)||EP[0];cur=cur||first;
+  const L=EP.filter(epIn).sort((a,b)=>!a.d-!b.d),first=L.find(e=>!S.ep[e.n]?.done)||L[0];if(!cur)cur=first;else if(!epIn(cur)&&au?.paused){wantPlay=false;load(first)}
   app.innerHTML=`<div class="player"><div class="in"><p class="small mut" id="pn"></p><h2 id="pt" style="font-size:24px"></h2><div id="slot"></div><div class="chap" id="chap"></div></div></div>
-  <section class="in"><h2>Hands-free episodes</h2><p>You hear a term, a tone, then silence. Say it out loud before the voice does. Press play before you pull out. It needs no taps after that.</p><div class="note" id="off"></div><ul class="lst">${EP.map(e=>{const p=S.ep[e.n];return `<li><button data-n="${e.n}"><span class="dot ${p?.done?"k":p?.s>20?"l":""}"></span><span><b>${e.n}. ${esc(e.t)}</b><br><span class="mut small">${p?.done?"Finished":p?.s>20?"Stopped at "+mmss(p.s):e.d?DOM[e.d][0]:"14 practice questions"}</span></span><span class="mut">${Math.round(e.sec/60)} min</span></button></li>`}).join("")}</ul></section>`;
+  <section class="in"><h2>Hands-free episodes</h2><p>You hear a term, a tone, then silence. Say it out loud before the voice does. Press play before you pull out. It needs no taps after that.</p>${coreSeg()}<div class="note" id="off"></div><ul class="lst">${L.map(e=>{const p=S.ep[e.n];return `<li><button data-n="${e.n}"><span class="dot ${p?.done?"k":p?.s>20?"l":""}"></span><span><b>${e.d?e.k+". ":""}${esc(e.t)}</b><br><span class="mut small">${p?.done?"Finished":p?.s>20?"Stopped at "+mmss(p.s):e.d?DOM[e.d][0]:"14 practice questions"}</span></span><span class="mut">${Math.round(e.sec/60)} min</span></button></li>`}).join("")}</ul></section>`;
   if(!au){au=new Audio();au.controls=true;au.preload="metadata";
     au.ontimeupdate=()=>{if(!cur||Date.now()-lastSave<5000||au.currentTime<3)return;lastSave=Date.now();S.ep[cur.n]={...S.ep[cur.n],s:Math.floor(au.currentTime),t:Date.now()};if(!S.days[day()])count();save()};
-    au.onended=()=>{S.ep[cur.n]={s:0,done:1,t:Date.now()};save();const n=EP.find(e=>e.n===cur.n+1);if(n&&n.d){wantPlay=true;load(n);au.play().catch(()=>{})}if(view()==="listen")listen()};
+    au.onended=()=>{S.ep[cur.n]={s:0,done:1,t:Date.now()};save();const n=EP.find(e=>e.n===cur.n+1);if(n&&n.d&&cur.d&&n.c===cur.c){wantPlay=true;load(n);au.play().catch(()=>{})}if(view()==="listen")listen()};
     au.onerror=()=>{const p=$("#pn");if(p)p.textContent="This episode did not load. Check your connection and tap it again."};load(cur)}
-  $("#slot").append(au);show();offline();
+  $("#slot").append(au);show();wireCore(listen);offline();
   $$("[data-n]").forEach(b=>b.onclick=()=>{wantPlay=true;load(EP.find(e=>e.n==b.dataset.n));show();au.play().catch(()=>{});scrollTo(0,0)});
 }
 async function seek(s){ /* some hosts can't seek a stream, so fall back to the whole file in memory */
@@ -311,20 +315,20 @@ function load(e){cur=e;const r=au.playbackRate;if(au.src.startsWith("blob:"))URL
   if(!kept.has(e.n)){au.src=e.f;go();return}
   tx("readonly",x=>x.get(e.n)).then(b=>{if(cur!==e)return;au.src=b?URL.createObjectURL(b):e.f;go();if(wantPlay)au.play().catch(()=>{})}).catch(()=>{if(cur===e){au.src=e.f;go()}})}
 let wantPlay=false;
-function show(){if("mediaSession" in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:cur.t,artist:"Say It Back",album:"A+ Core 1",artwork:[{src:"icon-512.png",sizes:"512x512",type:"image/png"}]});for(const [k,d] of [["seekbackward",-15],["seekforward",15]])try{navigator.mediaSession.setActionHandler(k,()=>seek(Math.min(au.duration||1e9,au.currentTime+d)).catch(()=>{}))}catch(e){}}if(!$("#pt"))return;$("#pt").textContent=cur.t;$("#pn").textContent=`Episode ${cur.n}, ${Math.round(cur.sec/60)} minutes`;
+function show(){if("mediaSession" in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:cur.t,artist:"Say It Back",album:cur.d?"A+ Core "+cur.c:"Interview",artwork:[{src:"icon-512.png",sizes:"512x512",type:"image/png"}]});for(const [k,d] of [["seekbackward",-15],["seekforward",15]])try{navigator.mediaSession.setActionHandler(k,()=>seek(Math.min(au.duration||1e9,au.currentTime+d)).catch(()=>{}))}catch(e){}}if(!$("#pt"))return;$("#pt").textContent=cur.t;$("#pn").textContent=`${cur.d?`Core ${cur.c}, episode ${cur.k}`:"Interview practice"}, ${Math.round(cur.sec/60)} minutes`;
   $$("[data-n]").forEach(b=>b.classList.toggle("cur",b.dataset.n==cur.n));
   $("#chap").innerHTML=`<button class="btn sm" id="bk">Back 15 s</button><button class="btn sm" id="sp">Speed ${au.playbackRate}×</button><button class="btn sm dl" id="dl" ${dl?"":"hidden"}>Save to phone</button>`+cur.m.map(([i,s])=>`<button class="btn sm" data-s="${s}">${esc(i==="_final"?"Final round":(by[i]||IV.find(x=>x.i===i)).t)}</button>`).join("");
   $("#bk").onclick=()=>seek(au.currentTime-15).catch(()=>{});
   $("#sp").onclick=e=>{const r=[1,1.15,1.3,.9];au.playbackRate=r[(r.indexOf(au.playbackRate)+1)%4];e.target.textContent=`Speed ${au.playbackRate}×`};
-  $("#dl").onclick=async e=>{const b=e.target;b.textContent="Getting it…";try{const x=await(await fetch(cur.f)).blob();await dl.save({filename:`Say It Back ${pad(cur.n)} ${cur.t.replace(/[^\w ]/g,"")}.mp3`,data:x});b.textContent="Saved"}catch(_){b.textContent="Not saved, try again"}};
+  $("#dl").onclick=async e=>{const b=e.target;b.textContent="Getting it…";try{const x=await(await fetch(cur.f)).blob();await dl.save({filename:`Say It Back ${cur.d?`Core ${cur.c} ${pad(cur.k)}`:"Extra"} ${cur.t.replace(/[^\w ]/g,"")}.mp3`,data:x});b.textContent="Saved"}catch(_){b.textContent="Not saved, try again"}};
   $$("[data-s]").forEach(b=>b.onclick=()=>{au.play().catch(()=>{});seek(+b.dataset.s).then(()=>au.play()).catch(()=>{})})}
 /* ---- deck ---- */
 let find="";
 function deck(){
-  app.innerHTML=`<section class="in" style="padding-top:calc(26px + env(safe-area-inset-top,0px))"><h1 style="font-size:38px;margin-bottom:16px">${C.length} terms</h1><input type="search" id="q" placeholder="Search a term, port or symptom" aria-label="Search the deck"><div id="dl2"></div></section>`;
-  const list=()=>{const n=find.toLowerCase().trim();$("#dl2").innerHTML=DOM.map(([nm],i)=>{const a=C.filter(c=>c.d===i&&i&&(!n||(c.t+" "+c.s+" "+c.q+" "+c.a).toLowerCase().includes(n)));return a.length?`<h2 style="margin:28px 0 0;font-size:22px">${nm}</h2><ul class="lst">${a.map(c=>`<li><button data-c="${c.i}"><span class="dot ${st(c)}"></span><b>${esc(c.t)}</b><span class="mut small">${S.cards[c.i]?S.cards[c.i].due<=day()?"due":"in "+Math.round((new Date(S.cards[c.i].due+"T12:00")-new Date(day()+"T12:00"))/864e5)+" d":c.o}</span></button></li>`).join("")}</ul>`:""}).join("")||`<p class="note">Nothing matches “${esc(find)}”. Try a shorter word.</p>`;
+  app.innerHTML=`<section class="in" style="padding-top:calc(26px + env(safe-area-inset-top,0px))"><h1 style="font-size:38px;margin-bottom:16px">${C.filter(inCore).length} terms</h1>${coreSeg()}<input type="search" id="q" placeholder="Search a term, port or symptom" aria-label="Search the deck"><div id="dl2"></div></section>`;
+  const list=()=>{const n=find.toLowerCase().trim();$("#dl2").innerHTML=DOM.map(([nm],i)=>{const a=C.filter(c=>c.d===i&&i&&(n||inCore(c))&&(!n||(c.t+" "+c.s+" "+c.q+" "+c.a).toLowerCase().includes(n)));return a.length?`<h2 style="margin:28px 0 0;font-size:22px">${nm}${n?` <span class="mut small">Core ${i>5?2:1}</span>`:""}</h2><ul class="lst">${a.map(c=>`<li><button data-c="${c.i}"><span class="dot ${st(c)}"></span><b>${esc(c.t)}</b><span class="mut small">${S.cards[c.i]?S.cards[c.i].due<=day()?"due":"in "+Math.round((new Date(S.cards[c.i].due+"T12:00")-new Date(day()+"T12:00"))/864e5)+" d":c.o}</span></button></li>`).join("")}</ul>`:""}).join("")||`<p class="note">Nothing matches “${esc(find)}”. Try a shorter word.</p>`;
     $$("[data-c]").forEach(b=>b.onclick=()=>start([{i:b.dataset.c,m:"learn"}],"deck"))};
-  $("#q").value=find;$("#q").oninput=e=>{find=e.target.value;list()};list();
+  $("#q").value=find;$("#q").oninput=e=>{find=e.target.value;list()};list();wireCore(deck);
 }
 /* ---- interview ---- */
 function interview(){
