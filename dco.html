@@ -2055,6 +2055,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("#nbOpen,#nbShow,
 const COMPLETE=h=>[`ssh ${h}`,"exit","ticket","help","uptime","ip link","ip -br link","ip a","ip -s link","ethtool eth0","ethtool eth1","ethtool -S eth0","sudo ethtool -m eth1","sudo lldpctl","ping -c 20 10.7.0.1",
  "cat /proc/mdstat","lsblk -o NAME,SIZE,SERIAL","sudo smartctl -H /dev/sda","sudo smartctl -H /dev/sdb","sudo mdadm --detail /dev/md0","sudo mdadm --manage /dev/md0 --remove /dev/sdb","sudo mdadm --manage /dev/md0 --add /dev/sdb",
  "sudo ledctl locate=/dev/sdb","sudo ledctl locate_off=/dev/sdb","sudo ipmitool sel list","sudo ipmitool sdr type 'Power Supply'","sudo ipmitool sensor","edac-util -v","free -h","sudo dmesg | tail","sudo shutdown -h now"];
+window.__l3={lines,out,drawTerm,prompt:()=>prompt(),cands:()=>COMPLETE(T?T.h:"r07-u18"),setTab:t=>setTab(t),setLW:w=>setLW(w)};
 function drawChips(){const box=$("#chips"),i=$("#cmd");if(!box||!i)return;const v=i.value.trim().toLowerCase();const out=[];const add=(c,k)=>{if(c&&!out.some(o=>o.c===c))out.push({c,k})};
   if(!v){if(mode==="noob"&&T&&nb.cmd)add(nb.cmd.replace(/\s{3,}.*$/,""),"next");[...new Set(hist.slice().reverse())].filter(Boolean).slice(0,4).forEach(c=>add(c,"recent"))}
   else if(v.length>=2){const all=COMPLETE(T?T.h:"r07-u18");all.filter(c=>c.toLowerCase().startsWith(v)||c.toLowerCase().replace(/^sudo /,"").startsWith(v)).slice(0,6).forEach(c=>add(c,"match"))}
@@ -2943,7 +2944,8 @@ function termBind(n){const f=$("#hlTin"),i=$("#hlCmd"),box=$("#hlTout");if(box)b
  f.onsubmit=e=>{e.preventDefault();const v=i.value;i.value="";submit(n,v);drawChips()};
  i.onkeydown=e=>{const T=term(n);if(T.ask)return;if(e.key==="ArrowUp"&&T.hist.length){e.preventDefault();T.hi=T.hi<0?T.hist.length-1:Math.max(0,T.hi-1);i.value=T.hist[T.hi]}
   if(e.key==="ArrowDown"&&T.hi>=0){e.preventDefault();T.hi++;if(T.hi>=T.hist.length){T.hi=-1;i.value=""}else i.value=T.hist[T.hi]}
-  if(e.key==="c"&&e.ctrlKey){e.preventDefault();tout(n,promptFor(n)+i.value+"^C");i.value=""}};
+  if(e.key==="c"&&e.ctrlKey){e.preventDefault();tout(n,promptFor(n)+i.value+"^C");i.value=""}
+  if(e.key==="l"&&e.ctrlKey){e.preventDefault();const v=i.value;T.lines=[];redrawStation();const j=$("#hlCmd");if(j){j.value=v;j.focus()}}};
  i.oninput=drawChips;
  $(".hl-term").onclick=e=>{if(!e.target.closest("button"))i.focus({preventScroll:true})}}
 function submit(n,v){const T=term(n);
@@ -4102,5 +4104,86 @@ const L4BP=["Measure twice: check the elevation, asset tag and serial before you
 .l4-drv{display:flex;flex-direction:column;gap:4px;margin-top:6px}.l4-cf label{display:block;margin:6px 0;font-size:13.5px}.l4-cf input{font-family:var(--mono);font-size:16px;padding:4px 6px;width:min(260px,100%)}
 @media (max-width:899px){.l4-el{grid-template-columns:minmax(0,1fr)}.l4-bar{grid-template-columns:minmax(0,1fr)}}`;document.head.appendChild(c)})();
 
-build();})();</script><!--/hl-->
+build();})();</script><!--/hl--><script id="kb-js">/* ===== Bluetooth keyboard + trackpad support ===== */
+(function(){"use strict";const d=document,b=d.body,q=s=>d.querySelector(s);
+const vv=window.visualViewport,fine=matchMedia("(any-pointer:fine)"),phone=matchMedia("(max-width:899px)");
+let hw=false,focusAt=0,told=false;try{hw=localStorage.getItem("kb:hw")==="1"}catch(e){}
+const isField=t=>!!t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
+const softUp=()=>!!vv&&vv.height<innerHeight*0.78;
+const hlOn=()=>b.classList.contains("hl-on");
+function setHW(v){if(v===hw&&b.classList.contains("hwkb")===v)return;hw=v;b.classList.toggle("hwkb",v);try{localStorage.setItem("kb:hw",v?"1":"0")}catch(e){}
+ if(v){b.classList.remove("typing","hl-typing");if(!told&&phone.matches){told=true;say("⌨️ Keyboard connected. Press ? for shortcuts.")}}
+ else{const a=d.activeElement;if(a&&a.id==="cmd")b.classList.add("typing");if(a&&a.id==="hlCmd")b.classList.add("hl-typing")}}
+b.classList.toggle("hwkb",hw);const pt=()=>b.classList.toggle("finept",fine.matches);pt();if(fine.addEventListener)fine.addEventListener("change",pt);
+/* the "phone keyboard" full-screen terminal stays off when a real keyboard is in use */
+d.addEventListener("focusin",e=>{if(e.target.id==="cmd"||e.target.id==="hlCmd"){focusAt=performance.now();if(hw)setTimeout(()=>{if(hw)b.classList.remove("typing","hl-typing")},0)}});
+if(vv)vv.addEventListener("resize",()=>{const a=d.activeElement;if(isField(a)&&softUp())setHW(false)});
+function say(m){let t=q("#kbToast");if(!t){t=d.createElement("div");t.id="kbToast";t.setAttribute("role","status");b.appendChild(t)}t.textContent=m;t.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>t.hidden=true,3500)}
+/* ---- word-by-word Tab completion for the DCO L3 terminal (like bash-completion) ---- */
+let lastTab={v:null,n:0};
+function l3Complete(i){const L=window.__l3;if(!L)return;const v=i.value,words=v.split(" "),cur=words.pop(),pre=words.filter(Boolean);
+ const all=L.cands().map(c=>c.split(" "));
+ const cand=[...new Set(all.filter(w=>w.length>pre.length&&pre.every((p,k)=>w[k]===p)&&w[pre.length].startsWith(cur)).map(w=>w[pre.length]))];
+ if(!cand.length)return;
+ if(cand.length===1){i.value=[...pre,cand[0]].join(" ")+" ";lastTab={v:null,n:0};return}
+ let lcp=cand[0];cand.forEach(c=>{while(!c.startsWith(lcp))lcp=lcp.slice(0,-1)});
+ if(lcp.length>cur.length){i.value=[...pre,lcp].join(" ");lastTab={v:i.value,n:1};return}
+ if(lastTab.v===v&&lastTab.n>=1){L.out(L.prompt()+" "+v);L.out(cand.join("  "));L.drawTerm();const n=q("#cmd");if(n){n.value=v;n.focus()}lastTab={v:null,n:0};return}
+ lastTab={v,n:1}}
+function fire(i){i.dispatchEvent(new Event("input",{bubbles:true}))}
+function focusTerm(){if(hlOn()){const i=q("#hlCmd");if(i){i.focus({preventScroll:false});return true}return false}
+ const L=window.__l3;if(phone.matches&&L){L.setTab("term");L.setLW("term")}const i=q("#cmd");if(i){i.focus();return true}return false}
+function visibleModal(){return [...d.querySelectorAll(".hl-modal,.modal")].find(m=>m.offsetParent!==null)}
+window.addEventListener("keydown",e=>{
+ /* detect: real key names with no on-screen keyboard = hardware keyboard */
+ if(e.isTrusted&&e.key&&e.key!=="Unidentified"&&e.keyCode!==229&&!/^(Shift|Control|Alt|Meta)$/.test(e.key)){const t=e.target;
+  if(!isField(t))setHW(true);else if(performance.now()-focusAt>500&&!softUp())setHW(true)}
+ else if(e.key==="Unidentified"||e.keyCode===229){if(softUp())setHW(false)}
+ const t=e.target;
+ if(t&&(t.id==="cmd"||t.id==="hlCmd")&&!e.altKey&&!e.metaKey){const i=t;
+  if(e.key==="Escape"){i.blur();return}
+  if(e.ctrlKey&&!e.shiftKey){const k=e.key.toLowerCase();
+   if(k==="a"){e.preventDefault();i.setSelectionRange(0,0);return}
+   if(k==="e"){e.preventDefault();const n=i.value.length;i.setSelectionRange(n,n);return}
+   if(k==="u"){e.preventDefault();const p=i.selectionStart;i.value=i.value.slice(p);i.setSelectionRange(0,0);fire(i);return}
+   const L=window.__l3;
+   if(k==="l"&&i.id==="cmd"&&L){e.preventDefault();e.stopPropagation();const v=i.value;L.lines.length=0;L.drawTerm();const n=q("#cmd");if(n){n.value=v;n.focus()}return}
+   if(k==="c"&&i.id==="cmd"&&i.selectionStart===i.selectionEnd&&L){e.preventDefault();e.stopPropagation();L.out(L.prompt()+" "+i.value+"^C");L.drawTerm();const n=q("#cmd");if(n){n.value="";n.focus()}return}}
+  if(e.key==="Tab"&&!e.shiftKey&&!e.ctrlKey&&i.id==="cmd"){e.preventDefault();e.stopPropagation();l3Complete(i);fire(i);return}
+  if(e.key!=="Tab")lastTab={v:null,n:0};return}
+ if(isField(t)||e.ctrlKey||e.metaKey||e.altKey)return;
+ const ov=q("#kbHelp");if(ov&&!ov.hidden){if(e.key==="Escape"||e.key==="?"){e.preventDefault();ov.hidden=true}return}
+ const m=visibleModal();
+ if(e.key==="Enter"&&m&&(t===b||t===d.documentElement||!t.closest||!t.closest("button,a"))){const g=m.querySelector(".btn.go,button.go");if(g){e.preventDefault();g.click()}return}
+ if(m)return;
+ if(e.key==="/"){e.preventDefault();if(hlOn()?q("#hlCmd"):q("#cmd"))setTimeout(focusTerm,0);else say("No terminal on this screen.");return}
+ if(e.key==="?"){e.preventDefault();help();return}
+ if(e.key==="g"){const gb=hlOn()?q("#hlGuideBtn"):q("#guideBtn"),g=q("#guide");if(!hlOn()&&g&&!g.hidden){const c=q("#gClose");if(c)c.click()}else if(gb)gb.click();e.preventDefault();return}
+ if(hlOn()&&/^(ArrowLeft|ArrowRight|\[|\])$/.test(e.key)){const bs=[...d.querySelectorAll("#hlStabs [data-st]")];if(bs.length>1){const i=bs.findIndex(x=>x.classList.contains("on")),n=i+(/Left|\[/.test(e.key)?-1:1);if(n>=0&&n<bs.length){e.preventDefault();e.stopPropagation();bs[n].click()}}else e.stopPropagation();return}
+ if(!hlOn()&&(e.key==="["||e.key==="]")){d.dispatchEvent(new KeyboardEvent("keydown",{key:e.key==="["?"ArrowLeft":"ArrowRight",bubbles:true}))}
+},true);
+/* with a real keyboard, opening a terminal screen puts the cursor in it */
+d.addEventListener("click",e=>{if(!hw)return;const x=e.target.closest&&e.target.closest("[data-tabbtn],[data-st],[data-lw],[data-lv],#turnL,#turnR");if(!x)return;
+ setTimeout(()=>{if(isField(d.activeElement))return;const i=hlOn()?q("#hlCmd"):(!phone.matches||b.dataset.st==="term")?null:q("#cmd");if(i&&i.getClientRects().length)i.focus({preventScroll:true})},80)});
+function help(){let o=q("#kbHelp");if(!o){o=d.createElement("div");o.id="kbHelp";o.setAttribute("role","dialog");o.setAttribute("aria-label","Keyboard shortcuts");b.appendChild(o);o.addEventListener("click",e=>{if(e.target===o||e.target.closest(".kbx"))o.hidden=true})}
+ const r=(k,t)=>`<tr><td>${k.split(" / ").map(x=>x.split("+").map(y=>`<kbd>${y}</kbd>`).join("+")).join(" / ")}</td><td>${t}</td></tr>`;
+ o.innerHTML=`<div class="kbp"><div class="kbh"><b>⌨️ Keyboard and trackpad</b><button class="btn small kbx" aria-label="Close">✕</button></div>
+ <h4>In the terminal: real bash keys</h4><p class="kbn">These work the same on a real Linux server.</p><table>${r("Enter","Run the command")}${r("↑ / ↓","Go back and forward through earlier commands")}${r("Tab","Finish the word you're typing. Press it twice to list the choices")}${r("Ctrl+C","Cancel the line you're typing")}${r("Ctrl+L","Clear the screen")}${r("Ctrl+U","Delete everything before the cursor")}${r("Ctrl+A / Ctrl+E","Jump to the start / end of the line")}</table>
+ <h4>In this app only</h4><p class="kbn">Not Linux shortcuts: they only work in this sim.</p><table>${r("/","Jump to the terminal")}${r("Esc","Leave the terminal, or close a window")}${r("← / →","Switch screen (Pager, Laptop, Rack…)")}${r("g","Open or close the guide")}${r("Enter","On a results screen: go to the next level")}${r("?","Show this list")}</table>
+ <h4>Trackpad</h4><table><tr><td>Click</td><td>Same as a tap</td></tr><tr><td>Click and hold, then move</td><td>Drag cables and parts</td></tr><tr><td>Two-finger swipe</td><td>Scroll the panel under the pointer</td></tr><tr><td>Point at colored output</td><td>Underlines the part; click it for the explanation</td></tr></table></div>`;
+ o.hidden=false;const x=o.querySelector(".kbx");if(x)x.focus()}
+const css=d.createElement("style");css.textContent=`
+body.hwkb #kbHide{display:none!important}
+#kbToast{position:fixed;left:50%;transform:translateX(-50%);top:12px;z-index:200;background:#111827;color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#kbHelp{position:fixed;inset:0;z-index:210;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}#kbHelp[hidden]{display:none}
+#kbHelp .kbp{background:var(--panel,#fff);color:var(--ink,#111);border-radius:14px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:14px 16px;font-size:14px}
+#kbHelp .kbh{display:flex;justify-content:space-between;align-items:center;font-size:16px}#kbHelp h4{margin:14px 0 2px;font-size:14.5px}#kbHelp .kbn{margin:0 0 4px;color:var(--muted,#666);font-size:13px}
+#kbHelp table{border-collapse:collapse;width:100%}#kbHelp td{padding:5px 6px;border-bottom:1px solid var(--line,#ddd);vertical-align:top}#kbHelp td:first-child{white-space:nowrap;width:1%}
+#kbHelp kbd{font-family:var(--mono,monospace);font-size:12px;border:1px solid var(--line,#bbb);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--sunk,#f4f4f4)}
+body.finept button,body.finept [data-u],body.finept [data-act],body.finept .hx,body.finept [data-p],body.finept .chip,body.finept .hl-chip{cursor:pointer}
+body.finept button:not(:disabled):hover{filter:brightness(1.06)}body.finept .hx:hover{text-decoration:underline;text-underline-offset:3px}
+body.finept .l4-u:hover{background:#1f2937}body.finept .chip:hover,body.finept .hl-chip:hover{outline:2px solid var(--green,#16a34a);outline-offset:1px}
+body.hwkb button:focus-visible,body.hwkb [tabindex]:focus-visible{outline:3px solid #2563eb;outline-offset:2px}`;d.head.appendChild(css);
+})();
+</script><!--/kb-->
 </body></html>
