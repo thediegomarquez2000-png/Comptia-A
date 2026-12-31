@@ -6,7 +6,10 @@ for f in ["index.html", "dco.html"]:
     s = open(f).read()
     if 'rel="manifest"' not in s:
         s = s.replace("</head>", HEAD + "</head>", 1)
-    if "serviceWorker" not in s:
-        s = s.replace("</body>", REG + "</body>", 1)
+    # Insert before the LAST </body>: page code can contain "</body>" inside strings
+    # (e.g. a simulated web page), and a <script> tag there would cut the code off.
+    if REG not in s:
+        i = s.rfind("</body>")
+        s = s[:i] + REG + s[i:]
     open(f, "w").write(s)
 print("pwa ok")
