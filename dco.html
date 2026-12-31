@@ -4104,7 +4104,66 @@ const L4BP=["Measure twice: check the elevation, asset tag and serial before you
 .l4-drv{display:flex;flex-direction:column;gap:4px;margin-top:6px}.l4-cf label{display:block;margin:6px 0;font-size:13.5px}.l4-cf input{font-family:var(--mono);font-size:16px;padding:4px 6px;width:min(260px,100%)}
 @media (max-width:899px){.l4-el{grid-template-columns:minmax(0,1fr)}.l4-bar{grid-template-columns:minmax(0,1fr)}}`;document.head.appendChild(c)})();
 
-build();})();</script><!--/hl--><script id="kb-js">/* ===== Bluetooth keyboard + trackpad support ===== */
+build();})();</script><!--/hl--><script id="nx-js">/* ===== Next-step bar + landscape layout for the career tiers (Linux school, Home lab, DCO L4) ===== */
+(function(){"use strict";const d=document,q=(s,r=d)=>r.querySelector(s),qa=(s,r=d)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let lastKey="",open=false;
+function bar(){let b=q("#nxBar");if(b)return b;const g=q("#hlGoal");if(!g)return null;b=d.createElement("div");b.id="nxBar";b.setAttribute("role","status");b.setAttribute("aria-live","polite");g.after(b);
+ b.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.nx==="show"){const s=q("#hlShow");if(s)s.click()}
+  else if(t.dataset.nx==="go"){const n=q("#hlStabs button.next");if(n)n.click()}
+  else if(t.dataset.nx==="more"){open=!open;upd()}});return b}
+function upd(){const b=bar(),c=q("#hlCoach");if(!b||!c)return;
+ const next=q("#hlStabs button.next"),show=q("#hlShow"),step=q(".hl-step",c),list=q(".hl-list",c);
+ let k="",t="",p="",cls="";
+ if(step){k=(q(".hl-k",step)||{}).textContent||"";t=(q(".hl-t",step)||{}).textContent||"";p=(q("p",step)||{}).textContent||"";if(step.classList.contains("done")||!t){cls="done";t=t||step.textContent.trim()}}
+ else if(list){const li=qa("li",list),i=li.findIndex(x=>x.classList.contains("c"));if(i<0){cls="done";t="All steps done."}else{k=`Step ${i+1} of ${li.length}`;t=li[i].textContent}}
+ else{cls="solo";k="Solo";t="No step list: read the goal above and work it out.";}
+ if(/all steps done/i.test(t))cls="done";
+ const where=next&&cls!=="done"?`<button class="nx-go" data-nx="go">Go to ${esc(next.textContent.trim())} ▸</button>`:"";
+ const label=cls==="done"?"✓ Level complete":cls==="solo"?"🎯 Solo":"▶ Next";
+ b.className=cls;
+ b.innerHTML=`<div class="nx-row"><span class="nx-lab">${label}</span>${k&&cls!=="solo"?`<span class="nx-k">${esc(k)}</span>`:""}</div>
+ <div class="nx-t">${esc(t)}</div>
+ ${where?`<div class="nx-where">This step happens on another screen. ${where}</div>`:""}
+ ${p&&cls!=="done"?`<div class="nx-p ${open?"open":""}">${esc(p)}</div>${p.length>0?`<button class="nx-more" data-nx="more" aria-expanded="${open}">${open?"Less":"More"}</button>`:""}`:""}
+ ${show&&cls!=="done"?`<div class="nx-acts"><button class="btn small ${cls===""?"go":""}" data-nx="show">${esc(show.textContent.trim())}</button></div>`:""}`;
+ const key=k+"|"+t;if(key!==lastKey){if(lastKey){b.classList.remove("flash");void b.offsetWidth;b.classList.add("flash")}lastKey=key;open=false}}
+let mo=null;function watch(){const c=q("#hlCoach"),s=q("#hlStabs");if(!c||!s)return setTimeout(watch,300);
+ mo=new MutationObserver(()=>requestAnimationFrame(upd));mo.observe(c,{childList:true,subtree:true,characterData:true});mo.observe(s,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});upd()}
+watch();
+const css=d.createElement("style");css.textContent=`
+#nxBar{position:sticky;top:0;z-index:30;margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--panel,#fff);border:2px solid var(--green,#16a34a);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+#nxBar .nx-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em}
+#nxBar .nx-lab{white-space:nowrap;font-weight:800;color:var(--green,#16a34a)}#nxBar .nx-k{color:var(--muted,#666)}
+#nxBar .nx-t{font-size:17px;font-weight:700;line-height:1.3;margin-top:2px}
+#nxBar .nx-where{margin-top:6px;font-size:13.5px;background:var(--sunk,#f3f4f6);border-radius:8px;padding:6px 8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#nxBar .nx-go{font:inherit;font-weight:700;border:0;border-radius:8px;padding:7px 12px;background:var(--green,#16a34a);color:#06140b;cursor:pointer;animation:nxpulse 1.4s infinite}
+@keyframes nxpulse{50%{box-shadow:0 0 0 5px rgba(22,163,74,.25)}}
+#nxBar .nx-p{margin-top:4px;font-size:13.5px;color:var(--muted,#555);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#nxBar .nx-p.open{display:block}
+#nxBar .nx-more{font:inherit;font-size:12.5px;background:none;border:0;color:var(--cyan,#0891b2);padding:2px 0;cursor:pointer}
+#nxBar .nx-acts{margin-top:6px}
+#nxBar.done{border-color:var(--line,#ccc)}#nxBar.done .nx-lab{color:var(--muted,#666)}
+#nxBar.solo{border-color:var(--amber,#d97706)}#nxBar.solo .nx-lab{color:var(--amber,#d97706)}#nxBar.solo .nx-t{font-size:14.5px;font-weight:600}
+#nxBar.flash{animation:nxflash .9s}@keyframes nxflash{0%{background:rgba(22,163,74,.28)}100%{background:var(--panel,#fff)}}
+#hlStabs button.next{border-color:var(--green,#16a34a);box-shadow:0 0 0 2px rgba(22,163,74,.35)}
+body.hl-typing #nxBar{margin:4px 0;padding:6px 10px}body.hl-typing #nxBar .nx-p,body.hl-typing #nxBar .nx-more,body.hl-typing #nxBar .nx-row{display:none}body.hl-typing #nxBar .nx-t{font-size:14.5px}
+/* ---- phone turned sideways ---- */
+@media (max-width:999px) and (orientation:landscape) and (max-height:560px){
+ #hl .hl-wrap{padding:4px 10px 46px}
+ #hl .hl-head{margin-bottom:4px}
+ #hl .career{flex-wrap:nowrap;overflow-x:auto;font-size:12px;gap:3px;padding-bottom:2px;scrollbar-width:none}#hl .career::-webkit-scrollbar{display:none}
+ #hl .career button{white-space:nowrap;padding:3px 8px}
+ #hl .hl-tr{gap:8px;flex-wrap:nowrap}#hl .hl-tr h2{font-size:16px;margin:0;white-space:nowrap}#hl .hl-tr span.muted{display:none}
+ #hl .hl-tr .seg button,#hl #hlGuideBtn{padding:4px 8px;font-size:12.5px}
+ #hl .hl-goal p{display:none}#hl .hl-goal h3{margin:0;font-size:15px}
+ #hl .hl-mtabs button{padding:6px 4px;font-size:13px}
+ #nxBar{padding:7px 10px;margin:6px 0}#nxBar .nx-t{font-size:15px}
+ #nxBar .nx-p:not(.open){display:none}#nxBar .nx-more{display:inline}#nxBar .nx-acts{display:inline-block;margin:4px 0 0 8px}
+ #hl .hl-tout{max-height:calc(100dvh - 200px)}
+}`;d.head.appendChild(css);
+})();
+</script><!--/nx--><script id="kb-js">/* ===== Bluetooth keyboard + trackpad support ===== */
 (function(){"use strict";const d=document,b=d.body,q=s=>d.querySelector(s);
 const vv=window.visualViewport,fine=matchMedia("(any-pointer:fine)"),phone=matchMedia("(max-width:899px)");
 let hw=false,focusAt=0,told=false;try{hw=localStorage.getItem("kb:hw")==="1"}catch(e){}
