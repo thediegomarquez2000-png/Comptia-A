@@ -30,7 +30,7 @@ jobs:
       - name: Copy the web app into the Android project
         run: |
           rm -rf www && mkdir www
-          cp ../index.html ../dco.html ../content.dat ../glossary.pdf ../manifest.webmanifest www/
+          cp ../index.html ../dco.html ../linux.html ../content.dat ../glossary.pdf ../manifest.webmanifest www/
           cp -r ../img ../icons www/
 
       - name: Install Capacitor

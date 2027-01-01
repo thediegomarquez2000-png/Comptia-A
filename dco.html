@@ -3339,7 +3339,7 @@ function openGuide(){const m=document.createElement("div");m.className="hl-modal
  draw();m.onclick=e=>{if(e.target===m)m.remove()};$("#hl").appendChild(m)}
 
 /* ---------- shell, career ladder, open/close ---------- */
-const CAREER=[["linux","🐧 Linux school"],["home","🏠 Home lab"],["dco","🏢 DCO L3"],["l4","🏗️ DCO L4"],["net","🔒 Network engineer"]];
+const CAREER=[["home","🏠 Home lab"],["dco","🏢 DCO L3"],["l4","🏗️ DCO L4"],["net","🔒 Network engineer"]];
 const careerHTML=a=>`<nav class="career" aria-label="Career ladder"><span class="muted">Career:</span>${CAREER.map(([k,n],i)=>`${i?'<span class="arr">→</span>':""}<button class="${k===a?"on":""} ${k==="net"?"lock":""}" data-career="${k}">${n}</button>`).join("")}</nav>`;
 function setCareer(k){if(k==="net"){const t=document.getElementById("hlToast");if(t&&!$("#hl").hidden)toast("Network engineer tier: coming later.");return}
  st.set("career",k);const hl=$("#hl");if(k==="home"||k==="linux"||k==="l4"){hl.hidden=false;document.body.classList.add("hl-on");if(tier!==k||!W){setTier(k);const l=st.get("last:"+k,k==="home"?st.get("last",null):null);startLevel(l&&LEVELS.some(x=>x.id===l)?l:firstUndone())}else{renderAll();tick()}}else{hl.hidden=true;document.body.classList.remove("hl-on")}}
@@ -3362,7 +3362,7 @@ function build(){
  d.addEventListener("keydown",e=>{if(e.key==="Escape"){const m=$(".hl-modal",d);if(m)m.remove()}e.stopPropagation()});
  d.addEventListener("focusin",e=>{if(e.target.id==="hlCmd"){document.body.classList.add("hl-typing");setVV()}});d.addEventListener("focusout",e=>{if(e.target.id==="hlCmd")document.body.classList.remove("hl-typing")});
  const vv=window.visualViewport;function setVV(){if(vv)document.documentElement.style.setProperty("--hlvh",vv.height+"px");const b=$("#hlTout");if(b)b.scrollTop=b.scrollHeight}if(vv){vv.addEventListener("resize",setVV)}setVV();
- const hs=location.hash.replace("#","");if(hs==="linux"||hs==="homelab"||hs==="l4")setCareer(hs==="homelab"?"home":hs);else if(["home","linux","l4"].includes(st.get("career","dco")))setCareer(st.get("career"))}
+ const hs=location.hash.replace("#","");if(hs==="linux"||hs==="homelab"||hs==="l4")setCareer(hs==="homelab"?"home":hs);else st.set("career","dco")}
 
 /* ===== Linux school: a small, accurate Ubuntu 24.04 shell (bash) ===== */
 const LXM=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];

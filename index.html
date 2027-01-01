@@ -294,6 +294,7 @@ svg.board{width:100%;max-width:640px;display:block;margin:0 auto}
       <a href="#glossary" data-v="glossary">Glossary</a>
       <a href="#labs" data-v="labs">Labs</a>
       <a href="dco.html" class="dcotab">DCO Sim</a>
+      <a href="linux.html" class="dcotab">Linux school</a>
       <a href="#exam" data-v="exam">Practice exam</a>
       <a href="#plan" data-v="plan">8-week plan</a>
     </nav>
@@ -788,7 +789,7 @@ const TERM_GUIDE={
   {cmd:"hostname",why:"Shows the computer's name, which you need for the ticket.",h:"Record this computer's name in the ticket."}
  ]};
 function labTerm(kind,mode){
-  if(!mode){const r=$("#lab");r.innerHTML=`${kind==="linux"?`<div class="card" style="margin-bottom:14px;border-color:var(--green)"><h3>🐧 New: Linux school</h3><p class="muted">15 lessons from zero, with every line of output color-coded: tap any part of an <code>ls -l</code> line to see what it means. Opens in DCO Sim.</p><a class="btn primary" href="${($(".dcotab")||{}).href||"#"}#linux" target="_blank" rel="noopener">Open Linux school ↗</a></div>`:""}<div class="grid2"><div class="card"><h3>Easy: guided</h3><p class="muted">Each step tells you the goal, the exact command to type and what it does. Best the first time through.</p><button class="btn primary" id="em">Start guided lab</button></div><div class="card"><h3>Hard: on your own</h3><p class="muted">You get only the ticket, like on the job. Work out the command yourself. Hints are there if you're stuck, but they're counted.</p><button class="btn orange" id="hm">Start hard mode</button></div></div>`;$("#em").onclick=()=>labTerm(kind,"easy");$("#hm").onclick=()=>labTerm(kind,"hard");return}
+  if(!mode){const r=$("#lab");r.innerHTML=`${kind==="linux"?`<div class="card" style="margin-bottom:14px;border-color:var(--green)"><h3>🐧 New: Linux school</h3><p class="muted">15 lessons from zero, with every line of output color-coded: tap any part of an <code>ls -l</code> line to see what it means. Opens in DCO Sim.</p><a class="btn primary" href="linux.html" target="_blank" rel="noopener">Open Linux school ↗</a></div>`:""}<div class="grid2"><div class="card"><h3>Easy: guided</h3><p class="muted">Each step tells you the goal, the exact command to type and what it does. Best the first time through.</p><button class="btn primary" id="em">Start guided lab</button></div><div class="card"><h3>Hard: on your own</h3><p class="muted">You get only the ticket, like on the job. Work out the command yourself. Hints are there if you're stuck, but they're counted.</p><button class="btn orange" id="hm">Start hard mode</button></div></div>`;$("#em").onclick=()=>labTerm(kind,"easy");$("#hm").onclick=()=>labTerm(kind,"hard");return}
   const G=TERM_GUIDE[kind];let hintsUsed=0;const shown={};
   const root=$("#lab");
   const W={ip:"169.254.88.12",mask:"255.255.0.0",gw:"",admin:true,renewed:false,mapped:false};
