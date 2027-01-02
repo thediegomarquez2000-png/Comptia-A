@@ -291,6 +291,7 @@ svg.board{width:100%;max-width:640px;display:block;margin:0 auto}
       <a href="#watch" data-v="watch">Follow along</a>
       <a href="#review" data-v="review">Review</a>
       <a href="#say" data-v="say">Say It Back</a>
+      <a href="#mem" data-v="mem">Memorize</a>
       <a href="#glossary" data-v="glossary">Glossary</a>
       <a href="#labs" data-v="labs">Labs</a>
       <a href="dco.html" class="dcotab">DCO Sim</a>
@@ -372,7 +373,8 @@ function route(){
   $$("#tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===v||(v==="lesson"&&a.dataset.v==="home")||(v==="lab"&&a.dataset.v==="labs")||(v==="read"&&a.dataset.v==="watch")));
   stopTimers();
   window.scrollTo(0,0);
-  ({home:viewHome,lesson:()=>viewLesson(arg),review:viewReview,watch:()=>viewWatch(arg),read:()=>viewWatch(arg,true),glossary:viewGlossary,labs:viewLabs,lab:()=>viewLab(arg),exam:viewExam,plan:viewPlan,say:viewSay}[v]||viewHome)();
+  ({home:viewHome,lesson:()=>viewLesson(arg),review:viewReview,watch:()=>viewWatch(arg),read:()=>viewWatch(arg,true),glossary:viewGlossary,labs:viewLabs,lab:()=>viewLab(arg),exam:viewExam,plan:viewPlan,say:viewSay,mem:()=>viewMem(arg)}[v]||viewHome)();
+  if(v===""||v==="home"||!v)setTimeout(memHomeCard,0);
 }
 let timers=[];function stopTimers(){timers.forEach(clearInterval);timers=[];document.onkeydown=null;const f=$(".feedback");if(f)f.remove()}
 window.addEventListener("hashchange",route);
@@ -509,6 +511,7 @@ function figHTML(id,cls){const f=C&&C.figs&&C.figs[id];return f?`<figure class="
 function viewLesson(id){
   const l=LESSONS[id]; if(!l){location.hash="#home";return}
   const all=C.units.filter(u=>u.core===l.unit.core).flatMap(u=>u.lessons); const nx=all[all.indexOf(l)+1];
+  setTimeout(()=>memBanner(l),0);
   runSession({title:`${l.obj} ${l.title}`,tag:`Core ${l.unit.core} · ${l.obj}`,steps:l.steps,hearts:true,xpBase:10,exitHref:"#home",nextHref:nx?"#lesson--"+nx.id:null,
     onWrong:s=>{S.miss[s.id]=(S.miss[s.id]||0)+1},
     onRight:s=>{},
@@ -1093,6 +1096,214 @@ function viewPlan(){
   $$("[data-k]").forEach(c=>c.onchange=()=>{S.plan.checks[c.dataset.k]=c.checked;if(c.checked)addXp(2);save()});
 }
 
+/* ===== MEM-BEGIN ===== */
+/* ---------- MEMORIZE: ports and the other numbers A+ expects you to know cold ----------
+   Facts match Professor Messer's 220-1201 course notes v1.70 (2.1 port table, 2.2, 2.6, 3.2, 3.4).
+   Hooks, scenarios and wording are original. */
+const MEMD=[
+{id:"ports",icon:"🔌",name:"Ports",why:"The A+ port table (objective 2.1). Know the port number, TCP or UDP, and what each protocol is used for.",obj:"2.1",
+ cols:[["name","Protocol"],["port","Port"],["full","Full name"],["what","What it's for"]],key:"port",
+ items:[
+ {id:"ftp",name:"FTP",full:"File Transfer Protocol",nums:[20,21],tr:"TCP",what:"Sends and receives files between systems",hook:"Two ports, one job: 21 is the control conversation, 20 carries the data (active mode). It sends passwords in plain text; SFTP runs over SSH on 22 instead.",scen:"A vendor uploads files to your server with a classic file-transfer client that logs in with a username and password. Which ports must the firewall allow?"},
+ {id:"ssh",name:"SSH",full:"Secure Shell",nums:[22],tr:"TCP",what:"Encrypted console access",hook:"22 sits one below Telnet's 23: the secure replacement came first on the list. SFTP and SCP also ride on 22.",scen:"You need an encrypted command-line session to a Linux server in the rack. Which port?"},
+ {id:"telnet",name:"Telnet",full:"Telecommunication Network",nums:[23],tr:"TCP",what:"Insecure console access",hook:"23, one above SSH. Everything, passwords included, crosses the network in the clear: replace it with SSH.",scen:"An old switch only offers a plain-text, unencrypted remote console. Which port is it listening on?"},
+ {id:"smtp",name:"SMTP",full:"Simple Mail Transfer Protocol",nums:[25],tr:"TCP",what:"Transfer email between mail servers",hook:"SMTP = Sending Mail: 25. Server-to-server, and also how a phone or mail app sends outgoing mail. Receiving uses POP3 or IMAP.",scen:"Mail leaves your company's mail server for another company's mail server. Which port?"},
+ {id:"dns",name:"DNS",full:"Domain Name System",nums:[53],tr:"TCP and UDP",what:"Convert domain names to IP addresses",hook:"53 is the internet's phone book. The table lists udp/53 and tcp/53: UDP for quick lookups, TCP for large answers and zone transfers.",scen:"Websites open by IP address but fail by name. Which port does the name-lookup service use?"},
+ {id:"dhcp",name:"DHCP",full:"Dynamic Host Configuration Protocol",nums:[67,68],tr:"UDP",what:"Automate the IP address configuration process",hook:"UDP 67 and 68: the server listens on 67, the client on 68. A PC that gets no answer gives itself a 169.254.x.x (APIPA) address.",scen:"New laptops come up with 169.254.x.x addresses. Which ports does the service that hands out addresses use?"},
+ {id:"http",name:"HTTP",full:"Hypertext Transfer Protocol",nums:[80],tr:"TCP",what:"Web server communication",hook:"80 = plain web, no padlock. Add the S for secure and you jump to 443.",scen:"An internal web page loads, but with no padlock: the traffic isn't encrypted. Which port?"},
+ {id:"https",name:"HTTPS",full:"Hypertext Transfer Protocol Secure",nums:[443],tr:"TCP",what:"Web server communication with encryption",hook:"443 = the padlock. Almost every website today.",scen:"Users reach an online store with the padlock showing in the browser. Which port?"},
+ {id:"pop3",name:"POP3",full:"Post Office Protocol version 3",nums:[110],tr:"TCP",what:"Receive email into an email client",hook:"110 = basic mail pickup: download it to one device. The smaller number has fewer features than IMAP's 143.",scen:"An email app downloads messages from the server using the basic Post Office protocol. Which port?"},
+ {id:"imap",name:"IMAP4",full:"Internet Message Access Protocol v4",nums:[143],tr:"TCP",what:"A newer email client protocol",hook:"143: bigger number, more features. Mail stays on the server, so the inbox and folders match on every device.",scen:"A user reads the same inbox, folders included, from a phone and a laptop. Which port?"},
+ {id:"nbname",name:"NetBIOS name",full:"NetBIOS name service",nums:[137],tr:"UDP",what:"Register, remove, and find Windows services by name",hook:"NetBIOS pair: 137 = names (UDP), 139 = sessions (TCP). Older Windows networking.",scen:"An older Windows network finds computers by their NetBIOS names. Which port does the name service use?"},
+ {id:"nbsess",name:"NetBIOS session",full:"NetBIOS session service",nums:[139],tr:"TCP",what:"Windows connection-oriented data transfer",hook:"139 = NetBIOS sessions, over TCP. 137 is the name service.",scen:"Two older Windows PCs open a NetBIOS session to move data. Which port?"},
+ {id:"smb",name:"SMB",full:"Server Message Block",nums:[445],tr:"TCP",what:"Windows file transfers and printer sharing",hook:"445 = SMB directly over TCP, no NetBIOS needed. Also called CIFS. Mapped drives and shared printers.",scen:"Users map a drive letter to a shared folder on a Windows server. Which port?"},
+ {id:"ldap",name:"LDAP",full:"Lightweight Directory Access Protocol",nums:[389],tr:"TCP",what:"Directory services",hook:"389 = looking things up in the directory, like Active Directory users and groups.",scen:"An application checks a user's group membership in Active Directory. Which port?"},
+ {id:"rdp",name:"RDP",full:"Remote Desktop Protocol",nums:[3389],tr:"TCP",what:"Graphical display of remote devices",hook:"The only 4-digit port on the list: 3389 = the whole remote screen.",scen:"You take over a Windows server's full desktop from home. Which port?"},
+ {id:"ntp",name:"NTP",full:"Network Time Protocol",nums:[123],tr:"UDP",what:"Keep every device's clock in sync",hook:"1-2-3, like counting seconds. Not in the 2.1 table, but the notes list it under network services (2.4).",scen:"Log timestamps drift between servers until they sync with a time server. Which port does that server listen on?",bonus:true}
+ ]},
+{id:"ip",icon:"🧮",name:"IP address ranges",why:"RFC 1918 private ranges, APIPA and loopback (objective 2.6). The classic trap is 172.16 to 172.31.",obj:"2.6",
+ cols:[["name","Range"],["cidr","CIDR block (mask)"],["count","Addresses"],["what","Notes"]],key:"name",
+ items:[
+ {id:"p10",name:"10.0.0.0 – 10.255.255.255",cidr:"10.0.0.0/8 (255.0.0.0)",count:"16,777,216",what:"Private (RFC 1918), a single class A",hook:"Anything starting with 10. is private."},
+ {id:"p172",name:"172.16.0.0 – 172.31.255.255",cidr:"172.16.0.0/12 (255.240.0.0)",count:"1,048,576",what:"Private (RFC 1918), 16 contiguous class Bs",hook:"Only 172.16 through 172.31. 172.15 and 172.32 are public."},
+ {id:"p192",name:"192.168.0.0 – 192.168.255.255",cidr:"192.168.0.0/16 (255.255.0.0)",count:"65,536",what:"Private (RFC 1918), 256 contiguous class Cs",hook:"The home-router range. 192.169 is public."},
+ {id:"apipa",name:"169.254.0.0 – 169.254.255.255",cidr:"169.254.0.0/16 (usable 169.254.1.0 – 169.254.254.255)",count:"65,536",what:"APIPA: self-assigned link-local address when no DHCP server answers; not routed",hook:"169.254 means 'I asked for an address and nobody answered': check DHCP."},
+ {id:"loop",name:"127.0.0.1",cidr:"127.0.0.1 (loopback)",count:"1 (the local machine)",what:"Loopback: ping it to test the computer's own TCP/IP stack",hook:"127.0.0.1 is 'me'. If pinging it fails, the problem is this computer."}
+ ]},
+{id:"cable",icon:"🧵",name:"Cable categories",why:"Copper Ethernet categories and distances from the notes' table, plus coax and plenum (objective 3.2).",obj:"3.2",
+ cols:[["name","Cable"],["std","Ethernet standard"],["dist","Max distance"],["what","Notes"]],key:"dist",
+ items:[
+ {id:"c5",name:"Category 5",std:"1000BASE-T",dist:"100 meters",what:"The minimum category for 1000BASE-T",hook:"Cat 5 is the floor for gigabit."},
+ {id:"c5e",name:"Category 5e (enhanced)",std:"1000BASE-T",dist:"100 meters",what:"Gigabit, the full 100 m",hook:"The e is for enhanced: still gigabit."},
+ {id:"c6",name:"Category 6",std:"10GBASE-T",dist:"55 m unshielded, 100 m shielded",what:"10 gigabit, but only 55 m without shielding",hook:"Cat 6 does 10 gig, but 55 m unshielded. 6 and 5: fifty-five."},
+ {id:"c6a",name:"Category 6A (augmented)",std:"10GBASE-T",dist:"100 meters",what:"10 gigabit the full 100 m",hook:"A for augmented: 10 gig all the way to 100 m."},
+ {id:"rg6",name:"RG-6 coax",std:"Coaxial",dist:"n/a",what:"Cable TV and high-speed internet over cable",hook:"RG-6 is the round coax on the cable modem."},
+ {id:"plen",name:"Plenum-rated",std:"Fire-rated jacket",dist:"n/a",what:"Fire-rated jacket (FEP or low-smoke PVC) for air-handling spaces",hook:"Plenum = the air space above the ceiling: low smoke if it burns."}
+ ]},
+{id:"wifi",icon:"📶",name:"Wi-Fi and short-range wireless",why:"802.11 names, Wi-Fi generation numbers and bands (objective 2.2).",obj:"2.2",
+ cols:[["name","Standard"],["gen","Generation"],["band","Bands"],["what","Notes"]],key:"gen",
+ items:[
+ {id:"n",name:"802.11n",gen:"Wi-Fi 4",band:"2.4 GHz and 5 GHz",what:"The first generation to use both bands",hook:"n = Wi-Fi 4."},
+ {id:"ac",name:"802.11ac",gen:"Wi-Fi 5",band:"5 GHz",what:"5 GHz only",hook:"ac = Wi-Fi 5 = 5 GHz only. Five, five."},
+ {id:"ax",name:"802.11ax",gen:"Wi-Fi 6",band:"2.4 GHz and 5 GHz",what:"Back to both bands",hook:"ax = Wi-Fi 6."},
+ {id:"ax6e",name:"802.11ax (extended)",gen:"Wi-Fi 6E",band:"2.4, 5 and 6 GHz",what:"Wi-Fi 6 extended into the 6 GHz band",hook:"E for extended: adds 6 GHz."},
+ {id:"be",name:"802.11be",gen:"Wi-Fi 7",band:"2.4, 5 and 6 GHz",what:"The newest generation on the exam",hook:"be = Wi-Fi 7."},
+ {id:"bt",name:"Bluetooth",gen:"PAN",band:"2.4 GHz",what:"Short range, about 10 meters for most consumer devices",hook:"Bluetooth: 2.4 GHz, about 10 m."},
+ {id:"nfc",name:"NFC",gen:"Near field",band:"Very short range",what:"4 centimeters or less: payments, pairing, access badges",hook:"NFC: tap range, 4 cm or less."}
+ ]},
+{id:"raid",icon:"💽",name:"RAID levels",why:"Minimum drives and how many drive failures each level survives (objective 3.4). RAID is not a backup.",obj:"3.4",
+ cols:[["name","Level"],["desc","How it works"],["min","Minimum drives"],["fail","Drive failures it survives"]],key:"min",
+ items:[
+ {id:"r0",name:"RAID 0",desc:"Striping",min:"2",fail:"0 (one failure breaks the array)",what:"Fast, zero redundancy",hook:"RAID 0 = zero redundancy."},
+ {id:"r1",name:"RAID 1",desc:"Mirroring",min:"2",fail:"1 (every block is duplicated)",what:"Needs double the disk space",hook:"RAID 1 = one exact copy."},
+ {id:"r5",name:"RAID 5",desc:"Striping with parity",min:"3",fail:"1",what:"Efficient: parity instead of full copies",hook:"RAID 5: 3 drives minimum, survives 1."},
+ {id:"r6",name:"RAID 6",desc:"Striping with two parity blocks",min:"4",fail:"2",what:"Adds a second parity block, not more capacity",hook:"RAID 6: 4 drives minimum, survives 2."},
+ {id:"r10",name:"RAID 10 (1+0)",desc:"A stripe of mirrors",min:"4",fail:"1 per mirror pair",what:"Speed of striping, redundancy of mirrors",hook:"RAID 10 = 1 + 0: mirrors, then striped. 4 drives minimum."}
+ ]},
+{id:"usb",icon:"🔗",name:"USB and SATA speeds",why:"Peripheral and storage interface speeds and cable lengths from the notes (objective 3.2).",obj:"3.2",
+ cols:[["name","Interface"],["speed","Speed"],["len","Max cable length"]],key:"speed",
+ items:[
+ {id:"u11l",name:"USB 1.1 low speed",speed:"1.5 Mbit/s",len:"3 meters",hook:"USB 1.1 low: 1.5 Mbit/s."},
+ {id:"u11f",name:"USB 1.1 full speed",speed:"12 Mbit/s",len:"5 meters",hook:"USB 1.1 full: 12 Mbit/s."},
+ {id:"u2",name:"USB 2.0",speed:"480 Mbit/s",len:"5 meters",hook:"USB 2.0 = 480 Mbit/s, 5 m."},
+ {id:"u30",name:"USB 3.0 (SuperSpeed)",speed:"5 Gbit/s",len:"About 3 meters (not set by the standard)",hook:"USB 3.0 = 5 gig."},
+ {id:"u31",name:"USB 3.1",speed:"10 Gbit/s",len:"Not listed",hook:"3.1 = 10 gig."},
+ {id:"u32",name:"USB 3.2",speed:"20 Gbit/s",len:"Not listed",hook:"3.2 = 20 gig."},
+ {id:"s1",name:"SATA revision 1.0",speed:"1.5 Gbit/s",len:"1 meter",hook:"SATA doubles each revision: 1.5, 3, 6."},
+ {id:"s2",name:"SATA revision 2.0",speed:"3.0 Gbit/s",len:"1 meter",hook:"SATA 2.0 = 3 gig."},
+ {id:"s3",name:"SATA revision 3.0",speed:"6.0 Gbit/s",len:"1 meter",hook:"SATA 3.0 = 6 gig, the common one today."},
+ {id:"s32",name:"SATA revision 3.2",speed:"16 Gbit/s",len:"1 meter",hook:"SATA 3.2 = 16 gig."},
+ {id:"esata",name:"eSATA (external)",speed:"Matches the SATA version",len:"2 meters",hook:"eSATA: external, 2 m."}
+ ]}
+];
+const MEMBY={};MEMD.forEach(d=>{MEMBY[d.id]=d;d.items.forEach(i=>{i.deck=d;if(i.nums)i.port=i.nums.map(n=>(i.tr==="UDP"?"udp/":i.tr==="TCP"?"tcp/":"")+n).join(", ")+(i.tr==="TCP and UDP"?" (TCP and UDP)":"")})});
+const portLabel=i=>i.nums.join(" and ");
+function memSt(d,i){S.mem=S.mem||{};const m=S.mem[d]=S.mem[d]||{};return m[i]=m[i]||{b:0,n:0,ok:0,t:0}}
+const memMast=d=>MEMBY[d].items.filter(i=>(((S.mem||{})[d]||{})[i.id]||{}).b>=3).length;
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function mcOpts(ans,pool,n=4){const o=[ans];shuf(pool.filter(x=>x&&x!==ans)).forEach(x=>{if(o.length<n&&!o.includes(x))o.push(x)});return shuf(o)}
+
+/* Build one question for an item. Low boxes get recognition (multiple choice); higher boxes get recall (type it). */
+const IPQ=[["10.20.30.40","Private (RFC 1918)"],["172.20.1.5","Private (RFC 1918)"],["172.31.255.1","Private (RFC 1918)"],["172.32.0.1","Public"],["172.15.9.9","Public"],["192.168.50.2","Private (RFC 1918)"],["192.169.1.1","Public"],["169.254.12.7","APIPA (self-assigned)"],["8.8.8.8","Public"],["127.0.0.1","Loopback"],["11.0.0.1","Public"]];
+function memQ(it,forceMc){const d=it.deck,b=memSt(d.id,it.id).b,all=d.items,mc=forceMc||b<1,pick=a=>a[Math.floor(Math.random()*a.length)];
+ if(d.id==="ports"){const pool=all.filter(x=>!x.bonus||it.bonus);
+  const t=mc?pick(["rev","what","tr","fwdmc"]):pick(["fwd","fwd","scen","scen","tr"]);
+  if(t==="fwd")return{it,type:"num",q:`What port number does <b>${esc(it.name)}</b> (${esc(it.full)}) use?`,hint:it.nums.length>1?"Two numbers.":""};
+  if(t==="scen")return{it,type:"num",q:esc(it.scen),hint:it.nums.length>1?"Two numbers.":""};
+  if(t==="fwdmc")return{it,type:"mc",q:`Which port does <b>${esc(it.name)}</b> use?`,ans:portLabel(it),opts:mcOpts(portLabel(it),pool.map(portLabel))};
+  if(t==="rev")return{it,type:"mc",q:`<b>${esc(it.port)}</b> belongs to which protocol?`,ans:it.name,opts:mcOpts(it.name,pool.map(x=>x.name).filter(n=>!(it.id.startsWith("nb")&&n.startsWith("NetBIOS"))))};
+  if(t==="what")return{it,type:"mc",q:`What is <b>${esc(it.name)}</b> (port ${portLabel(it)}) used for?`,ans:it.what,opts:mcOpts(it.what,pool.map(x=>x.what))};
+  return{it,type:"mc",q:`The A+ port table lists <b>${esc(it.name)}</b> (port ${portLabel(it)}) as…`,ans:it.tr,opts:["TCP","UDP","TCP and UDP"]}}
+ if(d.id==="ip"){if(Math.random()<.4){const [a,r]=pick(IPQ);return{it,type:"mc",q:`What kind of address is <b>${a}</b>?`,ans:r,opts:["Private (RFC 1918)","Public","APIPA (self-assigned)","Loopback"],why:a}}
+  const t=pick(["what","cidr","range"]);
+  if(t==="range")return{it,type:"mc",q:`Which range is this: <b>${esc(it.what)}</b>?`,ans:it.name,opts:mcOpts(it.name,all.map(x=>x.name))};
+  if(t==="cidr")return{it,type:"mc",q:`What is the CIDR block for <b>${esc(it.name)}</b>?`,ans:it.cidr,opts:mcOpts(it.cidr,all.map(x=>x.cidr))};
+  return{it,type:"mc",q:`What is <b>${esc(it.name)}</b>?`,ans:it.what,opts:mcOpts(it.what,all.map(x=>x.what))}}
+ const fields=d.cols.slice(1).map(c=>c[0]).filter(f=>it[f]&&it[f]!=="n/a"&&it[f]!=="Not listed"&&all.filter(x=>x[f]&&x[f]!==it[f]).length>=1);
+ const f=pick(fields.length?fields:["what"]),lab=(d.cols.find(c=>c[0]===f)||[0,"Description"])[1];
+ if(Math.random()<.35&&f!=="what"){const same=all.filter(x=>x[f]===it[f]);if(same.length===1)return{it,type:"mc",q:`Which one has <b>${esc(lab.toLowerCase())}: ${esc(it[f])}</b>?`,ans:it.name,opts:mcOpts(it.name,all.map(x=>x.name))}}
+ const pool=[...new Set(all.map(x=>x[f]).filter(v=>v&&v!=="n/a"&&v!=="Not listed"))];
+ return{it,type:"mc",q:`<b>${esc(it.name)}</b>: ${esc(lab.toLowerCase())}?`,ans:it[f],opts:mcOpts(it[f],pool)}}
+
+function memPick(d,last){const its=MEMBY[d].items,sc=its.map(i=>{const s=memSt(d,i.id);return{i,w:(5-Math.min(4,s.b))**2*(i.id===last?0:1)*(i.bonus?.5:1)+(s.n?0:3)}}),tot=sc.reduce((a,x)=>a+x.w,0);let r=Math.random()*tot;for(const x of sc){r-=x.w;if(r<=0)return x.i}return sc[0].i}
+function memGrade(it,ok){const s=memSt(it.deck.id,it.id);s.n++;s.t=Date.now();if(ok){s.ok++;s.b=Math.min(4,s.b+1)}else s.b=0;save()}
+const parseNums=v=>(String(v).match(/\d+/g)||[]).map(Number);
+function memCheck(q,v){if(q.type==="num"){const g=[...new Set(parseNums(v))].sort((a,b)=>a-b),w=q.it.nums.slice().sort((a,b)=>a-b);return g.length===w.length&&g.every((x,i)=>x===w[i])}return v===q.ans}
+
+/* ---------- views ---------- */
+let memTab="study",memHide=false;
+function viewMem(arg){const app=$("#app");if(!arg||!MEMBY[arg])return memHome(app);const d=MEMBY[arg];
+ const tabs=[["study","Study table"],["drill","Drill"],["speed","60-second round"],["match","Match"]];
+ app.innerHTML=`<p class="eyebrow"><a href="#mem">Memorize</a> · Objective ${d.obj}</p><h1 style="font-size:28px;margin:4px 0 6px">${d.icon} ${esc(d.name)}</h1><p class="muted" style="margin:0 0 10px;max-width:66ch">${esc(d.why)}</p>
+ <div class="mem-prog"><span>${memMast(d.id)} of ${d.items.length} mastered</span><div class="goal"><i style="width:${memMast(d.id)/d.items.length*100}%"></i></div></div>
+ <div class="seg" role="tablist" style="margin:12px 0">${tabs.map(([k,n])=>`<button role="tab" data-mt="${k}" class="${memTab===k?"on":""}">${n}</button>`).join("")}</div><div id="memBody"></div>`;
+ $$("[data-mt]",app).forEach(b=>b.onclick=()=>{memTab=b.dataset.mt;stopTimers();viewMem(arg)});
+ ({study:memStudy,drill:memDrill,speed:memSpeed,match:memMatch}[memTab]||memStudy)(d,$("#memBody"))}
+function memHome(app){const pm=memMast("ports"),pt=MEMBY.ports.items.length;
+ app.innerHTML=`<p class="eyebrow">Memorize</p><h1 style="font-size:28px;margin:4px 0 6px">Numbers and names to know cold</h1><p class="muted" style="margin:0 0 14px;max-width:66ch">These show up as straight recall questions and inside troubleshooting scenarios. Learn each table, then drill it until every row is mastered (answered right 3 times in a row). Wrong answers come back more often.</p>
+ <div class="mem-grid">${MEMD.map(d=>{const m=memMast(d.id),t=d.items.length;return`<a class="card mem-deck ${d.id==="ports"?"star":""}" href="#mem--${d.id}"><div class="mem-dh"><span class="mem-ic">${d.icon}</span><b>${esc(d.name)}</b>${d.id==="ports"?'<span class="pill">Start here</span>':""}</div><p class="muted">${esc(d.why)}</p><div class="goal"><i style="width:${m/t*100}%"></i></div><small>${m} of ${t} mastered · objective ${d.obj}</small></a>`}).join("")}</div>`}
+function memStudy(d,el){const key=d.key;
+ el.innerHTML=`<div class="row" style="gap:8px;margin-bottom:8px;flex-wrap:wrap"><button class="btn small ${memHide?"blue":""}" id="memHide">${memHide?"Show all answers":"Cover the "+esc(d.cols.find(c=>c[0]===key)[1].toLowerCase())+" column"}</button><span class="muted" style="font-size:13px">${memHide?"Say the answer out loud, then tap the cell to check.":"Covering a column turns the table into a self-test."}</span></div>
+ <div class="mem-tw"><table class="mem-t"><thead><tr>${d.cols.map(c=>`<th>${c[1]}</th>`).join("")}<th>Memory hook</th></tr></thead><tbody>${d.items.map(i=>`<tr class="${i.bonus?"bonus":""}">${d.cols.map(c=>{const v=c[0]==="port"?i.port:i[c[0]];const cov=memHide&&c[0]===key;return`<td class="${c[0]===key?"k":""} ${cov?"cov":""}" ${cov?'tabindex="0" role="button" aria-label="Reveal"':""}>${c[0]==="name"?"<b>"+esc(v)+"</b>":esc(v||"")}${c[0]==="name"&&i.bonus?' <span class="pill">bonus</span>':""}</td>`}).join("")}<td class="hook">${esc(i.hook)}</td></tr>`).join("")}</tbody></table></div>
+ ${d.id==="ports"?`<div class="card mem-tips"><b>Patterns that make ports stick</b><ul>
+ <li><b>Insecure → secure swaps</b> the exam loves: Telnet 23 → SSH 22 · HTTP 80 → HTTPS 443 · FTP 20/21 → SFTP over SSH 22.</li>
+ <li><b>Email:</b> SMTP 25 <i>sends</i>. POP3 110 and IMAP 143 <i>receive</i>; IMAP's bigger number has more features.</li>
+ <li><b>Pairs:</b> FTP 20 and 21 · DHCP 67 and 68 · NetBIOS 137 (names, UDP) and 139 (sessions, TCP).</li>
+ <li><b>UDP on the list:</b> DHCP, the NetBIOS name service, and DNS (which uses both). Everything else in the table is TCP.</li>
+ <li><b>Windows sharing:</b> SMB 445 (direct) · NetBIOS 137/139 (older) · RDP 3389 (the only 4-digit port).</li>
+ <li><b>In order:</b> 20 21 22 23 25 53 67 68 80 110 137 139 143 389 443 445 3389. Say that list once a day.</li></ul></div>`:""}`;
+ $("#memHide").onclick=()=>{memHide=!memHide;memStudy(d,el)};
+ $$(".cov",el).forEach(c=>{const f=()=>c.classList.remove("cov");c.onclick=f;c.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}})}
+function memDrill(d,el){let n=0,right=0,last=null,q=null,done=false;const N=15;
+ const ask=()=>{if(n>=N)return finish();const it=memPick(d.id,last);last=it.id;q=memQ(it);done=false;
+  el.innerHTML=`<div class="card mem-q"><div class="mem-qh"><span class="muted">Question ${n+1} of ${N}</span><span class="pill">${["New","Learning","Learning","Almost","Mastered"][memSt(d.id,it.id).b]}</span></div><p class="mem-qt">${q.q}</p>${q.hint?`<p class="muted" style="margin:-6px 0 10px">${q.hint}</p>`:""}
+  ${q.type==="num"?`<form id="memF" class="row" style="gap:8px"><input id="memIn" type="text" inputmode="numeric" autocomplete="off" placeholder="Type the port number${q.it.nums.length>1?"s":""}" style="flex:1;font-size:20px;font-family:var(--mono)"><button class="btn primary">Check</button></form>`
+  :`<div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-o="${esc(o)}"><span class="k">${i+1}</span><span>${esc(o)}</span></button>`).join("")}</div>`}<div id="memFb"></div></div>`;
+  if(q.type==="num"){const f=$("#memF"),inp=$("#memIn");setTimeout(()=>inp.focus(),30);f.onsubmit=e=>{e.preventDefault();if(!done&&inp.value.trim())grade(inp.value)}}
+  else $$(".opt",el).forEach(b=>b.onclick=()=>{if(!done)grade(b.dataset.o,b)})};
+ const grade=(v,btn)=>{done=true;const ok=memCheck(q,v);memGrade(q.it,ok);n++;if(ok){right++;addXp(1)}
+  if(q.type==="mc")$$(".opt",el).forEach(b=>{b.disabled=true;if(b.dataset.o===q.ans)b.classList.add("right");else if(b===btn)b.classList.add("wrong")});else $("#memIn").disabled=true;
+  const it=q.it,partial=q.type==="num"&&!ok&&parseNums(v).some(x=>it.nums.includes(x));
+  const ansTxt=q.type==="num"?`${esc(it.name)} uses <b>${esc(it.port)}</b>`:q.why?`<b>${esc(q.why)}</b> is ${esc(q.ans)}`:`Answer: <b>${esc(q.ans)}</b>`;
+  $("#memFb").innerHTML=`<div class="mem-fb ${ok?"ok":"no"}"><b>${ok?"✓ Correct":partial?"Almost: it uses both":"✗ Not quite"}</b><p>${ansTxt}.</p><p class="muted">💡 ${esc(it.hook)}</p><button class="btn ${ok?"primary":"orange"}" id="memNext">${n>=N?"See results":"Next"} ↵</button></div>`;
+  $("#memNext").onclick=ask;setTimeout(()=>$("#memNext").focus(),30)};
+ const finish=()=>{addXp(5);el.innerHTML=`<div class="card mem-q" style="text-align:center"><h2>${right} / ${N} correct</h2><p class="muted">${memMast(d.id)} of ${d.items.length} ${esc(d.name.toLowerCase())} mastered. Missed rows come back sooner next round.</p><div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap"><button class="btn primary" id="memAgain">Drill again</button><a class="btn" href="#mem">All decks</a></div></div>`;$("#memAgain").onclick=()=>memDrill(d,el);setTimeout(()=>$("#memAgain").focus(),30)};
+ document.onkeydown=e=>{if(!q||e.target.tagName==="INPUT")return;if(!done&&q.type==="mc"&&/^[1-4]$/.test(e.key)){const b=$$(".opt",el)[+e.key-1];if(b)b.click()}};
+ ask()}
+function memSpeed(d,el){S.mem=S.mem||{};const best=(S.mem._best||{})[d.id]||0;
+ el.innerHTML=`<div class="card mem-q" style="text-align:center"><h2>60 seconds. How many can you get?</h2><p class="muted">Multiple choice only, as fast as you can. Keys 1 to 4 work. Best: <b>${best}</b></p><button class="btn primary" id="memGo">Start</button></div>`;
+ $("#memGo").onclick=()=>{let score=0,miss=0,left=60,q=null,last=null;const tEl=()=>$("#memT");
+  const ask=()=>{const it=memPick(d.id,last);last=it.id;q=memQ(it,true);el.innerHTML=`<div class="card mem-q"><div class="mem-qh"><b id="memT">⏱ ${left}s</b><span>Score <b>${score}</b></span></div><p class="mem-qt">${q.q}</p><div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-o="${esc(o)}"><span class="k">${i+1}</span><span>${esc(o)}</span></button>`).join("")}</div></div>`;
+   $$(".opt",el).forEach(b=>b.onclick=()=>{const ok=b.dataset.o===q.ans;memGrade(q.it,ok);if(ok)score++;else{miss++;b.classList.add("wrong");toast(`${q.why||q.it.name}: ${q.ans}`)}ask()})};
+  document.onkeydown=e=>{if(/^[1-4]$/.test(e.key)){const b=$$(".opt",el)[+e.key-1];if(b)b.click()}};
+  timers.push(setInterval(()=>{left--;if(tEl())tEl().textContent=`⏱ ${left}s`;if(left<=0){stopTimers();const nb=Math.max(best,score);S.mem._best=Object.assign(S.mem._best||{},{[d.id]:nb});addXp(Math.min(10,score));save();
+   el.innerHTML=`<div class="card mem-q" style="text-align:center"><h2>${score} right, ${miss} wrong</h2><p>${score>best?"🎉 New best!":"Best: "+nb}</p><button class="btn primary" id="memGo2">Go again</button></div>`;$("#memGo2").onclick=()=>memSpeed(d,el)}},1000));ask()}}
+function memMatch(d,el){const key=d.id==="ports"?"port":d.id==="raid"?"desc":d.id==="cable"?"what":d.key==="name"?"what":d.key;const val=i=>d.id==="ports"?portLabel(i):i[key];
+ const pool=shuf(d.items.filter(i=>val(i)&&val(i)!=="n/a"&&val(i)!=="Not listed"));const pick=[];pool.forEach(i=>{if(pick.length<6&&!pick.some(p=>val(p)===val(i)))pick.push(i)});
+ const L=shuf(pick),R=shuf(pick);let sel=null,got=0,miss=0;
+ el.innerHTML=`<p class="muted">Tap a ${d.id==="ports"?"protocol":"name"}, then its match.</p><div class="mem-m"><div class="col">${L.map(i=>`<button class="chip" data-l="${i.id}">${esc(i.name)}</button>`).join("")}</div><div class="col">${R.map(i=>`<button class="chip" data-r="${i.id}">${esc(val(i))}</button>`).join("")}</div></div><p id="memMs" class="muted"></p>`;
+ $$("[data-l]",el).forEach(b=>b.onclick=()=>{$$("[data-l]",el).forEach(x=>x.classList.remove("sel"));b.classList.add("sel");sel=b.dataset.l});
+ $$("[data-r]",el).forEach(b=>b.onclick=()=>{if(!sel)return toast("Pick one on the left first.");const it=MEMBY[d.id].items.find(x=>x.id===sel),ok=val(it)===b.textContent;memGrade(it,ok);
+  if(ok){got++;b.classList.add("gone");$(`[data-l="${sel}"]`,el).classList.add("gone");sel=null;if(got===pick.length){addXp(3);$("#memMs").innerHTML=`<b>All matched</b> with ${miss} miss${miss===1?"":"es"}. <button class="btn small primary" id="memMa">New set</button>`;$("#memMa").onclick=()=>memMatch(d,el)}}
+  else{miss++;b.classList.add("bad");setTimeout(()=>b.classList.remove("bad"),500);toast(`${it.name} is ${val(it)}`)}})}
+function memBanner(l){if(!l||!l.unit)return;const d=MEMD.filter(x=>l.unit.core===1&&x.obj===l.obj);if(!d.length)return;const a=$("#app");if(!a||$(".mem-ban",a))return;
+ a.insertAdjacentHTML("afterbegin",`<div class="mem-ban">🔑 <b>Must memorize in ${esc(l.obj)}:</b> ${d.map(x=>`<a href="#mem--${x.id}">${x.icon} ${esc(x.name)}</a>`).join(" · ")}</div>`)}
+function memHomeCard(){const a=$("#app"),h=a&&$(".hero",a);if(!h||$(".mem-home",a))return;const m=memMast("ports"),t=MEMBY.ports.items.length;
+ h.insertAdjacentHTML("afterend",`<a class="card mem-home" href="#mem--ports"><span class="mem-ic">🔑</span><div><b>Memorize: ports</b><div class="muted" style="font-size:13.5px">${m} of ${t} mastered · plus IP ranges, cables, Wi-Fi, RAID and USB speeds</div></div><span class="btn small primary">Drill</span></a>`)}
+(function(){const c=document.createElement("style");c.textContent=`
+.mem-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.mem-deck{display:block;text-decoration:none;color:inherit}.mem-deck p{font-size:13.5px;margin:6px 0 10px}.mem-deck small{color:var(--muted)}
+.mem-deck.star{border:2px solid var(--green)}.mem-dh{display:flex;align-items:center;gap:8px}.mem-dh .pill{margin-left:auto}.mem-ic{font-size:22px}
+.mem-prog{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--muted)}.mem-prog .goal{flex:1;max-width:320px}
+.mem-tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.mem-t{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}.mem-t th{text-align:left;background:var(--sunk);padding:8px 10px;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);white-space:nowrap}
+.mem-t td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}.mem-t td.k{font-family:var(--mono);font-weight:700;color:var(--blue);white-space:nowrap}
+.mem-t td.cov{color:transparent;background:repeating-linear-gradient(45deg,var(--sunk),var(--sunk) 6px,var(--line) 6px,var(--line) 12px);cursor:pointer}
+.mem-t td.hook{font-size:13px;color:var(--muted);min-width:220px}.mem-t tr.bonus td{opacity:.8}
+.mem-tips{margin-top:12px}.mem-tips ul{margin:6px 0 0;padding-left:20px}.mem-tips li{margin:4px 0}
+.mem-q{max-width:640px}.mem-qh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.mem-qt{font-size:19px;line-height:1.35;margin:6px 0 14px}
+.opt.right{border-color:var(--green);background:var(--green-soft)}.opt.wrong{border-color:var(--red);background:var(--red-soft)}
+.mem-fb{margin-top:12px;padding:12px;border-radius:12px;border:2px solid var(--line)}.mem-fb.ok{border-color:var(--green);background:var(--green-soft)}.mem-fb.no{border-color:var(--red);background:var(--red-soft)}.mem-fb p{margin:6px 0}
+.mem-m{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:560px}
+.mem-ban{background:var(--orange-soft);border:1.5px solid var(--orange);border-radius:12px;padding:9px 12px;margin:0 0 12px;font-size:14.5px}.mem-ban a{font-weight:700}
+.mem-home{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;margin:12px 0;border:2px solid var(--orange)}.mem-home .btn{margin-left:auto}
+@media print{.tabs,header,.seg,#memHide,.mem-prog{display:none!important}.mem-t td.cov{color:inherit;background:none}}`;document.head.appendChild(c)})();
+
+/* ---------- ACRONYMS: spell out the first use of each acronym in a lesson card ---------- */
+const ACR={TCP:"Transmission Control Protocol",UDP:"User Datagram Protocol",IP:"Internet Protocol",FTP:"File Transfer Protocol",SFTP:"SSH File Transfer Protocol",SSH:"Secure Shell",SMTP:"Simple Mail Transfer Protocol",DNS:"Domain Name System",DHCP:"Dynamic Host Configuration Protocol",HTTP:"Hypertext Transfer Protocol",HTTPS:"Hypertext Transfer Protocol Secure",POP3:"Post Office Protocol version 3",IMAP:"Internet Message Access Protocol",IMAP4:"Internet Message Access Protocol version 4",SMB:"Server Message Block",CIFS:"Common Internet File System",LDAP:"Lightweight Directory Access Protocol",RDP:"Remote Desktop Protocol",NTP:"Network Time Protocol",SNMP:"Simple Network Management Protocol",NAT:"Network Address Translation",APIPA:"Automatic Private IP Addressing",LAN:"Local Area Network",WAN:"Wide Area Network",WLAN:"Wireless Local Area Network",PAN:"Personal Area Network",MAN:"Metropolitan Area Network",SAN:"Storage Area Network",NAS:"Network Attached Storage",VPN:"Virtual Private Network",VLAN:"Virtual Local Area Network",MAC:"Media Access Control",ARP:"Address Resolution Protocol",ISP:"Internet Service Provider",PoE:"Power over Ethernet",NIC:"Network Interface Card",UTP:"Unshielded Twisted Pair",STP:"Shielded Twisted Pair",RFID:"Radio-Frequency Identification",NFC:"Near Field Communication",IoT:"Internet of Things",SOHO:"Small Office/Home Office",UPS:"Uninterruptible Power Supply",PSU:"Power Supply Unit",CPU:"Central Processing Unit",GPU:"Graphics Processing Unit",RAM:"Random Access Memory",ROM:"Read-Only Memory",DIMM:"Dual In-line Memory Module",SODIMM:"Small Outline Dual In-line Memory Module",ECC:"Error-Correcting Code",DDR:"Double Data Rate",SSD:"Solid-State Drive",HDD:"Hard Disk Drive",NVMe:"Non-Volatile Memory Express",SATA:"Serial ATA (Serial Advanced Technology Attachment)",eSATA:"External SATA",PCIe:"Peripheral Component Interconnect Express",RAID:"Redundant Array of Independent Disks",BIOS:"Basic Input/Output System",UEFI:"Unified Extensible Firmware Interface",CMOS:"Complementary Metal-Oxide Semiconductor",TPM:"Trusted Platform Module",HSM:"Hardware Security Module",USB:"Universal Serial Bus",HDMI:"High-Definition Multimedia Interface",DVI:"Digital Visual Interface",VGA:"Video Graphics Array",LCD:"Liquid Crystal Display",LED:"Light-Emitting Diode",OLED:"Organic Light-Emitting Diode",IPS:"In-Plane Switching",TN:"Twisted Nematic",VA:"Vertical Alignment",KVM:"Keyboard, Video and Mouse",ESD:"Electrostatic Discharge",OS:"Operating System",VM:"Virtual Machine",VDI:"Virtual Desktop Infrastructure",SaaS:"Software as a Service",PaaS:"Platform as a Service",IaaS:"Infrastructure as a Service",MDM:"Mobile Device Management",GPS:"Global Positioning System",SIM:"Subscriber Identity Module",LTE:"Long-Term Evolution",MFA:"Multifactor Authentication",AAA:"Authentication, Authorization and Accounting",RADIUS:"Remote Authentication Dial-In User Service",TACACS:"Terminal Access Controller Access-Control System",WPA:"Wi-Fi Protected Access",WPA2:"Wi-Fi Protected Access 2",WPA3:"Wi-Fi Protected Access 3",AES:"Advanced Encryption Standard",SSID:"Service Set Identifier",WPS:"Wi-Fi Protected Setup",UAC:"User Account Control",BSOD:"Blue Screen of Death",GUI:"Graphical User Interface",CLI:"Command-Line Interface",ACL:"Access Control List",DMZ:"Demilitarized Zone (screened subnet)",UTM:"Unified Threat Management",IDS:"Intrusion Detection System",EFS:"Encrypting File System",NTFS:"New Technology File System",FAT32:"File Allocation Table 32",exFAT:"Extended File Allocation Table",MBR:"Master Boot Record",GPT:"GUID Partition Table",PXE:"Preboot Execution Environment",SLA:"Service-Level Agreement",PII:"Personally Identifiable Information",DRM:"Digital Rights Management",EULA:"End-User License Agreement",MSDS:"Material Safety Data Sheet",SDS:"Safety Data Sheet",ICS:"Industrial Control System",SCADA:"Supervisory Control and Data Acquisition",SQL:"Structured Query Language",IEEE:"Institute of Electrical and Electronics Engineers",RFC:"Request for Comments",CIDR:"Classless Inter-Domain Routing",ISM:"Industrial, Scientific and Medical (radio band)",DSL:"Digital Subscriber Line",ONT:"Optical Network Terminal",SMF:"Single-Mode Fiber",MMF:"Multimode Fiber",RJ45:"Registered Jack 45",RJ11:"Registered Jack 11",ATX:"Advanced Technology eXtended",ITX:"Information Technology eXtended",ARM:"Advanced RISC Machine",RISC:"Reduced Instruction Set Computing",SMT:"Simultaneous Multithreading",MFD:"Multifunction Device",ADF:"Automatic Document Feeder",PCL:"Printer Command Language",DPI:"Dots Per Inch",PPM:"Pages Per Minute",NetBIOS:"Network Basic Input/Output System",OSI:"Open Systems Interconnection",TFTP:"Trivial File Transfer Protocol",VoIP:"Voice over IP",QoS:"Quality of Service",IPv4:"Internet Protocol version 4",IPv6:"Internet Protocol version 6",SSO:"Single Sign-On",BYOD:"Bring Your Own Device",UPnP:"Universal Plug and Play",SMS:"Short Message Service",RMA:"Return Merchandise Authorization",ISO:"disc image file (named for the International Organization for Standardization)",WWAN:"Wireless Wide Area Network",SCP:"Secure Copy Protocol",EMI:"Electromagnetic Interference",FEP:"Fluorinated Ethylene Polymer",PVC:"Polyvinyl Chloride"};
+const ACRRE=new RegExp("\\b("+Object.keys(ACR).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[+]/g,"\\+")).join("|")+")\\b","g");
+function acrCard(card){if(card.dataset.acr)return;card.dataset.acr="1";const txt=card.textContent.toLowerCase(),seen=new Set();
+ const w=document.createTreeWalker(card,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest(".lead,li,h2")&&!n.parentElement.closest("abbr,button,.fig,svg")?1:3});const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+ nodes.forEach(n=>{const s=n.nodeValue;let out="",last=0,hit=false;s.replace(ACRRE,(m,k,off)=>{const full=ACR[k];if(seen.has(k))return m;seen.add(k);
+   const near=s.slice(off+k.length,off+k.length+full.length+4).toLowerCase(),before=s.slice(Math.max(0,off-full.length-3),off).toLowerCase();
+   if(near.includes(full.toLowerCase())||before.includes(full.toLowerCase()))return m;hit=true;
+   out+=esc(s.slice(last,off))+`<abbr class="acr" title="${esc(full)}">${esc(k)}</abbr><span class="acrx"> (${esc(full)})</span>`;last=off+k.length;return m});
+  if(hit){const sp=document.createElement("span");sp.innerHTML=out+esc(s.slice(last));n.replaceWith(sp)}})}
+(function(){const a=document.getElementById("app");if(!a)return;new MutationObserver(()=>a.querySelectorAll(".teach:not([data-acr])").forEach(acrCard)).observe(a,{childList:true,subtree:true});
+ const c=document.createElement("style");c.textContent=`abbr.acr{text-decoration:none;font-weight:700}.acrx{color:var(--muted);font-size:.92em}.teach h2 .acrx{font-size:.6em;font-weight:500}`;document.head.appendChild(c)})();
+
+window.__mem={MEMBY,memCheck,LB:()=>LBYOBJ};
+/* ===== MEM-END ===== */
 /* ---------- boot ---------- */
 renderStats();
 fetch("content.dat").then(r=>r.arrayBuffer()).then(b=>{const u=new Uint8Array(b);if(u[0]===0x1f&&u[1]===0x8b)return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).json();return JSON.parse(new TextDecoder().decode(b))}).then(j=>{C=j;indexContent();route();initSync()}).catch(()=>{app.innerHTML=`<div class="empty"><p class="big" style="font-size:26px">Couldn't load lessons</p><p class="muted">Reload the page to try again.</p></div>`});
